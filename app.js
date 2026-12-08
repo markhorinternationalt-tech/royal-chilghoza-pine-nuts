@@ -6,9 +6,12 @@ function renderCaptionWithSeeMore(text) {
     const isRTL = (state.lang === 'ar' || state.lang === 'ur');
     const dir = isRTL ? 'rtl' : 'ltr';
     
+    // 🟢 نیا کوڈ: پہلے ٹیکسٹ کو سیف کریں، پھر لنک بنائیں
+    const formattedText = linkify(escapeHtml(text));
+
     return `
         <div class="fb-caption-wrapper" dir="${dir}">
-            <span class="fb-clamped-text-fixed">${escapeHtml(text)}</span>
+            <span class="fb-clamped-text-fixed">${formattedText}</span>
             <span class="fb-see-more-btn" onclick="toggleFBCaption(this, event)">See more...</span>
         </div>
     `;
