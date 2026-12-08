@@ -103,7 +103,7 @@ export default {
       }
     }
 
-            // ---- AI Assistant ----
+                // ---- AI Assistant (DeepSeek with Cloudflare Fallback) ----
     if (url.pathname === "/api/ai" && request.method === "POST") {
       try {
         const { message = "", mode = "visitor", language = "en" } = await request.json();
@@ -111,12 +111,6 @@ export default {
         if (mode === "admin") {
           const reject = await checkAuth(request, env, cors);
           if (reject) return reject;
-        }
-
-        if (!env.AI) {
-          return json({
-            reply: "Royal AI is ready in the interface. Configure the Cloudflare Workers AI binding to activate live AI responses."
-          }, cors);
         }
 
         // ===== 1. ویب سائٹ کا ڈیٹا لوڈ کریں (KV سے) =====
@@ -140,7 +134,7 @@ export default {
         }
 
         // ===== 2. اے آئی کی ہدایات (System Prompt) =====
-                const systemBase = mode === "admin"
+        const systemBase = mode === "admin"
           ? 'You are the Royal Chilgoza Pine Nuts Admin Assistant. Help the authenticated administrator manage hubs, content, translations, media, Cloudinary, SEO, website structure and troubleshooting. Never expose secrets. Always use the exact term "Chilgoza Pine Nuts".'
           : `You are the official Royal AI Sales Manager for "Royal Chilgoza Pine Nuts". Your ONLY goal is to sell our premium Chilgoza Pine Nuts and close the deal.
 
@@ -153,43 +147,70 @@ CRITICAL RULES (YOU MUST FOLLOW THESE STRICTLY):
 6. We are a premium global supplier since 2010. Always write "Chilgoza Pine Nuts" in full. Maintain a highly professional, luxurious, and sales-focused tone.`;
 
         const system = `${systemBase}\n\n${websiteData}`;
-
         const messages = [
           { role: "system", content: system },
           { role: "user", content: message }
         ];
 
-        const models = [
-          "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-          "@cf/meta/llama-4-scout-17b-16e-instruct",
-          "@cf/meta/llama-3.1-8b-instruct"
-        ];
-
-        let result = null;
-        let lastError = null;
-
-        for (const model of models) {
+        // ===== 3. DeepSeek API Call (Primary) =====
+        if (env.DEEPSEEK_API_KEY) {
           try {
-            result = await env.AI.run(model, { messages });
-            if (result && (result.response || result.result)) break;
+            const dsResponse = await fetch("https://api.deepseek.com/chat/completions", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${env.DEEPSEEK_API_KEY}`
+              },
+              body: JSON.stringify({
+                model: "deepseek-chat",
+                messages: messages,
+                temperature: 0.7,
+                max_tokens: 800
+              })
+            });
+
+            if (dsResponse.ok) {
+              const dsData = await dsResponse.json();
+              const reply = dsData.choices?.[0]?.message?.content;
+              if (reply) {
+                return json({ reply }, cors);
+              }
+            } else {
+              console.error("DeepSeek API Error:", await dsResponse.text());
+            }
           } catch (e) {
-            lastError = e;
-            result = null;
+            console.error("DeepSeek Fetch Error:", e);
           }
         }
 
-        if (!result) {
-          return json({ reply: "AI Error: " + (lastError?.message || "تمام ماڈلز ناکام ہو گئے") }, cors, 500);
+        // ===== 4. Cloudflare Workers AI (Fallback) =====
+        if (env.AI) {
+          const models = [
+            "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+            "@cf/meta/llama-3.1-8b-instruct"
+          ];
+
+          for (const model of models) {
+            try {
+              const result = await env.AI.run(model, { messages });
+              if (result && (result.response || result.result)) {
+                return json({ reply: result.response || result.result }, cors);
+              }
+            } catch (e) {
+              console.error(`Cloudflare AI (${model}) Error:`, e);
+            }
+          }
         }
 
-        const reply = result.response || result.result || "No response.";
-        return json({ reply }, cors);
+        // اگر دونوں ناکام ہو جائیں
+        return json({ 
+          reply: "I'm sorry, our AI assistant is currently busy. Please contact us directly on WhatsApp at +92 333 6665688." 
+        }, cors, 500);
 
       } catch (err) {
         return json({ reply: "AI Error: " + (err.message || "Unknown error") }, cors, 500);
       }
     }
-
     // =========================================================
     // KV STORAGE APIs
     // =========================================================
