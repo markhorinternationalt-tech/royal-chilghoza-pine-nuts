@@ -1865,19 +1865,19 @@ function escapeHtml(s) {
 }
 function linkify(text) {
   if (!text) return "";
-  // 🟢 نیا Regex: یہ https:// کے بغیر بھی لنکس کو پکڑ لے گا
-  const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|facebook\.com\/[^\s]+)/gi;
+  // 🟢 Regex: https, www, facebook.com اور fb.com سب کو پکڑے گا
+  const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|facebook\.com\/[^\s]+|fb\.com\/[^\s]+)/gi;
   
   return text.replace(urlRegex, function(url) {
-    // اگر لنک میں https:// نہیں ہے تو خود بخود لگا دو
     let href = url;
     if (!href.startsWith('http')) {
-      href = 'https://' + href;
+      href = 'https://' + url;
     }
-    
-    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37; text-decoration: underline; font-weight: bold;">' + url + '</a>';
+    // 🟢 صرف رنگ اور انڈر لائن، کوئی ڈسپلے اسٹائل نہیں تاکہ See More خراب نہ ہو
+    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important;">' + url + '</a>';
   });
 }
+
 /* =========================================================
    SLUG GENERATOR — Converts hub title to URL slug
 ========================================================= */
