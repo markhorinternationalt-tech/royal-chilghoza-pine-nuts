@@ -1865,9 +1865,17 @@ function escapeHtml(s) {
 }
 function linkify(text) {
   if (!text) return "";
-  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  // 🟢 نیا Regex: یہ https:// کے بغیر بھی لنکس کو پکڑ لے گا
+  const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|facebook\.com\/[^\s]+)/gi;
+  
   return text.replace(urlRegex, function(url) {
-    return '<a href="' + url + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37; text-decoration: underline; font-weight: bold;">' + url + '</a>';
+    // اگر لنک میں https:// نہیں ہے تو خود بخود لگا دو
+    let href = url;
+    if (!href.startsWith('http')) {
+      href = 'https://' + href;
+    }
+    
+    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37; text-decoration: underline; font-weight: bold;">' + url + '</a>';
   });
 }
 /* =========================================================
