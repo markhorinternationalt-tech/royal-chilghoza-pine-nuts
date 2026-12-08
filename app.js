@@ -2085,7 +2085,7 @@ async function renderHubMedia(type, index) {
         </div>
       ` : "";
 
-      const captionHtml = caption ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(linkify(caption))}</div>` : "";
+      const captionHtml = caption ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(caption)}</div>` : "";
 
       return `
         <div class="hub-media-item" 
@@ -2203,7 +2203,7 @@ async function renderHubSectionMedia(type, index) {
         </div>
       ` : "";
 
-      const captionHtml = caption ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(linkify(caption))}</div>` : "";
+      const captionHtml = caption ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(caption)}</div>` : "";
 
       return `
         <div class="hub-media-item" 
