@@ -6,20 +6,17 @@ function renderCaptionWithSeeMore(text) {
     const isRTL = (state.lang === 'ar' || state.lang === 'ur');
     const dir = isRTL ? 'rtl' : 'ltr';
     
-    let cleanText = String(text);
-    let bottomLinks = [];
+    // 🟢 لنک کو نہیں کاٹیں گے، وہ اپنی جگہ پر ہی رہے گا اور گولڈن بنے گا
+    const safeText = escapeHtml(text).replace(/\n/g, '<br>');
+    const formattedText = linkify(safeText);
 
-    // 🟢 صرف آخر میں موجود "📘 Facebook: ..." والے لنک کو الگ کریں
-    const fbFooterRegex = /📘\s*Facebook:\s*(https?:\/\/[^\s<]+|www\.[^\s<]+|facebook\.com\/[^\s<]+|fb\.com\/[^\s<]+)\s*$/i;
-    const fbMatch = cleanText.match(fbFooterRegex);
-    
-    if (fbMatch && fbMatch[1]) {
-        bottomLinks.push(fbMatch[1]);
-        cleanText = cleanText.replace(fbFooterRegex, "").trim();
-    } else {
-        // اگر آخر میں خالی "📘 Facebook:" رہ گیا ہو تو صاف کریں
-        cleanText = cleanText.replace(/📘\s*Facebook:\s*$/i, "").trim();
-    }
+    return `
+        <div class="fb-caption-wrapper" dir="${dir}">
+            <span class="fb-clamped-text-fixed">${formattedText}</span>
+            <span class="fb-see-more-btn" onclick="toggleFBCaption(this, event)">See more...</span>
+        </div>
+    `;
+}
 
     // 🟢 باقی تمام لنکس (شروع یا درمیان میں) اپنی جگہ پر رہیں گے
     const safeText = escapeHtml(cleanText).replace(/\n/g, '<br>');
