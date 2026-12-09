@@ -6,9 +6,18 @@ function renderCaptionWithSeeMore(text) {
     const isRTL = (state.lang === 'ar' || state.lang === 'ur');
     const dir = isRTL ? 'rtl' : 'ltr';
     
-    // 🟢 لنک کو نہیں کاٹیں گے، وہ اپنی جگہ پر ہی رہے گا اور گولڈن بنے گا
-    const safeText = escapeHtml(text).replace(/\n/g, '<br>');
-    const formattedText = linkify(safeText);
+    // 🟢 صرف لنک کو گولڈن کریں، باقی ٹیکسٹ کو نہ چھیڑیں
+    const urlRegex = /(https?:\/\/[^\s<]+|www\.[^\s<]+|facebook\.com\/[^\s<]+|fb\.com\/[^\s<]+|ep\.gov\.pk[^\s<]*)/gi;
+    
+    let formattedText = String(text).replace(urlRegex, function(url) {
+        let href = url;
+        if (!href.startsWith('http')) {
+            href = 'https://' + url;
+        }
+        return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37; text-decoration: underline; font-weight: bold; word-break: break-all;">' + url + '</a>';
+    });
+
+    formattedText = formattedText.replace(/\n/g, '<br>');
 
     return `
         <div class="fb-caption-wrapper" dir="${dir}">
