@@ -1037,7 +1037,7 @@ function renderHubSSR(gateway, slug, hubTitle, hubDesc, hubIndex, hubMedia) {
   let jsonLdImages = [];
   if (Array.isArray(hubMedia) && hubMedia.length > 0) {
     const mediaItems = hubMedia.map(m => {
-      const caption = (m.name && typeof m.name === 'object' ? (m.name.en || "") : (m.name || ""));
+      const caption = (m.name && typeof m.name === "object" ? `${m.name.en || ""} ${m.name.zh || ""}` : (m.name || "")).replace(/"/g, "&quot;");
       const shortCaption = caption;
       mediaTextContent += `<p style="margin-bottom: 15px; font-size: 1.1rem; line-height: 1.8; color: #e8e4d9;">${caption}</p>`;
       if (m.type === "image") {
