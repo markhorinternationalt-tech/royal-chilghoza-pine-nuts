@@ -2096,9 +2096,9 @@ async function renderHubMedia(type, index) {
         </div>
       ` : "";
 
-      const finalCaption = caption ? caption.replace(/(facebook\.com\/[^\s<]+)/gi, 'https://$1') : "";
-const captionHtml = finalCaption ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(finalCaption)}</div>` : "";
-
+      const captionHtml = caption
+  ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(caption)}</div>`
+  : "";
       return `
         <div class="hub-media-item" 
              data-lightbox-src="${cloudinaryOptimize(m.url, 1600, 2000, 'limit')}"
@@ -2215,9 +2215,9 @@ async function renderHubSectionMedia(type, index) {
         </div>
       ` : "";
 
-      const finalCaption = caption ? caption.replace(/(facebook\.com\/[^\s<]+)/gi, 'https://$1') : "";
-const captionHtml = finalCaption ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(finalCaption)}</div>` : "";
-
+      const captionHtml = caption
+  ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(caption)}</div>`
+  : "";
       return `
         <div class="hub-media-item" 
              data-lightbox-src="${cloudinaryOptimize(m.url, 1600, 2000, 'limit')}"
