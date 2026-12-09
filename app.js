@@ -1867,15 +1867,16 @@ function escapeHtml(s) {
 function linkify(text) {
   if (!text) return "";
   
-  // 🟢 یہ Regex لنک کو اسپیس یا نئی لائن کے باوجود پکڑے گا
-  const urlRegex = /((?:https?:\/\/|www\.)[^\s<]+|[a-z0-9.-]+\.(?:com|pk|org|net)(?:\/[^\s<]*)?)/gi;
+  // 🟢 سب سے پکا طریقہ: سیدھا لفظ https://, www., facebook.com کو تلاش کریں
+  const urlRegex = /(https?:\/\/[^\s<]+|www\.[^\s<]+|facebook\.com\/[^\s<]+|fb\.com\/[^\s<]+|ep\.gov\.pk[^\s<]*)/gi;
   
   return text.replace(urlRegex, function(url) {
     let href = url;
+    // اگر لنک میں https:// نہیں ہے تو لگا دیں
     if (!href.startsWith('http')) {
       href = 'https://' + url;
     }
-    // 🟢 لنک کو گولڈن رنگ دیں
+    // لنک کو گولڈن رنگ میں دکھائیں
     return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important; display: inline !important; word-break: break-all;">' + url + '</a>';
   });
 }
