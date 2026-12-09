@@ -1,6 +1,6 @@
 const WHATSAPP_NUMBER = "923336665688";
 
-// ===== See More والا HTML بنانے کا فنکشن (FIXED v2) =====
+// ===== See More والا HTML بنانے کا فنکشن (FIXED v3) =====
 function renderCaptionWithSeeMore(text) {
     if (!text) return "";
     const isRTL = (state.lang === 'ar' || state.lang === 'ur');
@@ -22,7 +22,9 @@ function renderCaptionWithSeeMore(text) {
 
         let cleanUrl = url;
         let trailing = "";
-        while (cleanUrl.length > 0 && /[.,;:!?)\]]$/.test(cleanUrl)) {
+        
+        // ✅ یہاں تبدیلی کی گئی ہے (انڈر سکور اور اسٹار شامل کیا ہے)
+        while (cleanUrl.length > 0 && /[.,;:!?)\]_\*]$/.test(cleanUrl)) {
             trailing = cleanUrl.slice(-1) + trailing;
             cleanUrl = cleanUrl.slice(0, -1);
         }
