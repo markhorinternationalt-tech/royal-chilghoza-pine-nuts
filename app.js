@@ -1,35 +1,19 @@
 const WHATSAPP_NUMBER = "923336665688";
 
+// ===== See More والا HTML بنانے کا فنکشن =====
 function renderCaptionWithSeeMore(text) {
     if (!text) return "";
     const isRTL = (state.lang === 'ar' || state.lang === 'ur');
     const dir = isRTL ? 'rtl' : 'ltr';
     
-    // 1. لنک کو تلاش کریں (فیس بک اور پوسٹ آفس دونوں کے لیے)
-    const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|facebook\.com\/[^\s]+|fb\.com\/[^\s]+|ep\.gov\.pk[^\s]+)/gi;
-    const links = text.match(urlRegex) || [];
-    
-    // 2. لنک کو مین ٹیکسٹ سے ہٹا دیں
-    let cleanText = text;
-    links.forEach(link => {
-        cleanText = cleanText.replace(link, "");
-    });
-    
-    // 3. اضافی الفاظ (جیسے Facebook:) صاف کریں
-    cleanText = cleanText.replace(/📘\s*Facebook:\s*$/i, "").trim();
-
-    // 4. نئی لائنوں کو بریک میں بدلیں
-    const safeText = escapeHtml(cleanText).replace(/\n/g, '<br>');
+    // 🟢 لنک کو الگ نہیں کریں گے، وہ اپنی جگہ پر ہی رہے گا
+    const safeText = escapeHtml(text).replace(/\n/g, '<br>');
     const formattedText = linkify(safeText);
-
-    // 5. لنکس کو الگ سے HTML میں بدلیں
-    const linksHtml = links.map(link => linkify(link)).join("<br>");
 
     return `
         <div class="fb-caption-wrapper" dir="${dir}">
             <span class="fb-clamped-text-fixed">${formattedText}</span>
             <span class="fb-see-more-btn" onclick="toggleFBCaption(this, event)">See more...</span>
-            ${linksHtml ? `<div class="fb-extracted-links" style="display: block !important; margin-top: 10px; width: 100%; clear: both;">${linksHtml}</div>` : ""}
         </div>
     `;
 }
