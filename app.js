@@ -2133,8 +2133,12 @@ async function renderHubMedia(type, index) {
         </div>
       ` : "";
 
-      const captionHtml = caption
-  ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(caption)}</div>`
+      const clickableCaption = caption ? caption.replace(/(https?:\/\/[^\s]+)/g, function(url) {
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important; display: inline !important; word-break: break-all;">${url}</a>`;
+}).replace(/\n/g, '<br>') : "";
+
+const captionHtml = clickableCaption
+  ? `<div class="hub-media-caption"><div class="fb-caption-wrapper" dir="ltr"><span class="fb-clamped-text-fixed">${clickableCaption}</span><span class="fb-see-more-btn" onclick="toggleFBCaption(this, event)">See more...</span></div></div>`
   : "";
       return `
         <div class="hub-media-item" 
@@ -2252,8 +2256,12 @@ async function renderHubSectionMedia(type, index) {
         </div>
       ` : "";
 
-      const captionHtml = caption
-  ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(caption)}</div>`
+      const clickableCaption = caption ? caption.replace(/(https?:\/\/[^\s]+)/g, function(url) {
+  return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important; display: inline !important; word-break: break-all;">${url}</a>`;
+}).replace(/\n/g, '<br>') : "";
+
+const captionHtml = clickableCaption
+  ? `<div class="hub-media-caption"><div class="fb-caption-wrapper" dir="ltr"><span class="fb-clamped-text-fixed">${clickableCaption}</span><span class="fb-see-more-btn" onclick="toggleFBCaption(this, event)">See more...</span></div></div>`
   : "";
       return `
         <div class="hub-media-item" 
