@@ -1865,16 +1865,16 @@ function escapeHtml(s) {
 }
 function linkify(text) {
   if (!text) return "";
-  // 🟢 Regex: https, www, facebook.com اور fb.com سب کو پکڑے گا
-  const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|facebook\.com\/[^\s]+|fb\.com\/[^\s]+)/gi;
+  // 🟢 Regex کو بہتر کیا ہے تاکہ یہ <br> یا دوسرے ٹیگز کو خراب نہ کرے
+  const urlRegex = /(https?:\/\/[^\s<]+|www\.[^\s<]+|facebook\.com\/[^\s<]+|fb\.com\/[^\s<]+|ep\.gov\.pk[^\s<]*)/gi;
   
   return text.replace(urlRegex, function(url) {
     let href = url;
     if (!href.startsWith('http')) {
       href = 'https://' + url;
     }
-    // 🟢 صرف رنگ اور انڈر لائن، کوئی ڈسپلے اسٹائل نہیں تاکہ See More خراب نہ ہو
-    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important;">' + url + '</a>';
+    // لنک کو اپنی جگہ پر دکھائیں
+    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37; text-decoration: underline; font-weight: bold; word-break: break-all;">' + url + '</a>';
   });
 }
 
