@@ -2095,7 +2095,8 @@ async function renderHubMedia(type, index) {
         </div>
       ` : "";
 
-      const captionHtml = caption ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(caption)}</div>` : "";
+      const finalCaption = caption ? caption.replace(/(facebook\.com\/[^\s<]+)/gi, 'https://$1') : "";
+const captionHtml = finalCaption ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(finalCaption)}</div>` : "";
 
       return `
         <div class="hub-media-item" 
@@ -2213,7 +2214,8 @@ async function renderHubSectionMedia(type, index) {
         </div>
       ` : "";
 
-      const captionHtml = caption ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(caption)}</div>` : "";
+      const finalCaption = caption ? caption.replace(/(facebook\.com\/[^\s<]+)/gi, 'https://$1') : "";
+const captionHtml = finalCaption ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(finalCaption)}</div>` : "";
 
       return `
         <div class="hub-media-item" 
