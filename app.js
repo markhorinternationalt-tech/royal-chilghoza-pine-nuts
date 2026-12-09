@@ -1855,7 +1855,7 @@ function renderHub(type, index) {
   const hubWaEl = document.getElementById("hubWhatsapp");
   if (hubNoEl) hubNoEl.textContent = `${type === "trade" ? tx("tradeTitle") : tx("researchTitle")} · ${String(index + 1).padStart(2, "0")}`;
   if (hubTitleEl) hubTitleEl.textContent = title;
-  if (hubDescEl) hubDescEl.textContent = desc;
+  if (hubDescEl) hubDescEl.innerHTML = renderCaptionWithSeeMore(desc);
   if (hubWaEl) hubWaEl.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Inquiry about " + title)}`;
   renderHubMedia(type, index);
 }
