@@ -2636,6 +2636,7 @@ if (fileInput.files[0]) {
       if (!newUrl) { setEditStatus("❌ URL or File required", "error"); return; }
 
       setEditStatus("Saving...", "");
+        delete hubMediaCache[`hub_media_${type}_${index}`];
       const arr2 = await loadHubMedia(type, index);
       
       // ✅ URL, ID اور Type اپڈیٹ کریں
