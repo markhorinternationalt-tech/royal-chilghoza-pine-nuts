@@ -1,27 +1,50 @@
 const WHATSAPP_NUMBER = "923336665688";
 
-// ===== See More والا HTML بنانے کا فنکشن =====
+// ===== See More والا HTML بنانے کا فنکشن (FIXED v2) =====
 function renderCaptionWithSeeMore(text) {
     if (!text) return "";
     const isRTL = (state.lang === 'ar' || state.lang === 'ur');
     const dir = isRTL ? 'rtl' : 'ltr';
-    
-    // 🟢 صرف لنک کو گولڈن کریں، باقی ٹیکسٹ کو نہ چھیڑیں
-    const urlRegex = /(https?:\/\/[^\s<]+|www\.[^\s<]+|facebook\.com\/[^\s<]+|fb\.com\/[^\s<]+|ep\.gov\.pk[^\s<]*)/gi;
-    
-    let formattedText = String(text).replace(urlRegex, function(url) {
-        let href = url;
-        if (!href.startsWith('http')) {
-            href = 'https://' + url;
-        }
-        return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37; text-decoration: underline; font-weight: bold; word-break: break-all;">' + url + '</a>';
-    });
 
-    formattedText = formattedText.replace(/\n/g, '<br>');
+    const raw = String(text);
+    const urlRegex = /(https?:\/\/[^\s<]+|www\.[^\s<]+|(?:facebook\.com|fb\.com|ep\.gov\.pk)\/[^\s<]*)/gi;
+
+    let result = "";
+    let lastIndex = 0;
+    let match;
+    urlRegex.lastIndex = 0;
+
+    while ((match = urlRegex.exec(raw)) !== null) {
+        const url = match[0];
+        const matchIndex = match.index;
+
+        result += escapeHtml(raw.slice(lastIndex, matchIndex)).replace(/\n/g, '<br>');
+
+        let cleanUrl = url;
+        let trailing = "";
+        while (cleanUrl.length > 0 && /[.,;:!?)\]]$/.test(cleanUrl)) {
+            trailing = cleanUrl.slice(-1) + trailing;
+            cleanUrl = cleanUrl.slice(0, -1);
+        }
+
+        if (cleanUrl) {
+            let href = cleanUrl;
+            if (!/^https?:\/\//i.test(href)) href = 'https://' + href;
+
+            result += '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer" '
+                    + 'style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important; display: inline !important; word-break: break-all;">'
+                    + escapeHtml(cleanUrl) + '</a>';
+        }
+
+        result += escapeHtml(trailing);
+        lastIndex = matchIndex + url.length;
+    }
+
+    result += escapeHtml(raw.slice(lastIndex)).replace(/\n/g, '<br>');
 
     return `
         <div class="fb-caption-wrapper" dir="${dir}">
-            <span class="fb-clamped-text-fixed">${formattedText}</span>
+            <span class="fb-clamped-text-fixed">${result}</span>
             <span class="fb-see-more-btn" onclick="toggleFBCaption(this, event)">See more...</span>
         </div>
     `;
