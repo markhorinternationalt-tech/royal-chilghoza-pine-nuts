@@ -18,19 +18,6 @@ function renderCaptionWithSeeMore(text) {
     `;
 }
 
-    // 🟢 باقی تمام لنکس (شروع یا درمیان میں) اپنی جگہ پر رہیں گے
-    const safeText = escapeHtml(cleanText).replace(/\n/g, '<br>');
-    const formattedText = linkify(safeText);
-    const linksHtml = bottomLinks.map(link => linkify(link)).join("<br>");
-
-    return `
-        <div class="fb-caption-wrapper" dir="${dir}">
-            <span class="fb-clamped-text-fixed">${formattedText}</span>
-            <span class="fb-see-more-btn" onclick="toggleFBCaption(this, event)">See more...</span>
-            ${linksHtml ? `<div style="margin-top: 10px; display: block;">${linksHtml}</div>` : ""}
-        </div>
-    `;
-}
 // ===== See More اور See Less کا ٹوگل فنکشن =====
 window.toggleFBCaption = function(btn, event) {
     if (event) {
