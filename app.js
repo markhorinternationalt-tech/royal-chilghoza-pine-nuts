@@ -1879,16 +1879,17 @@ function escapeHtml(s) {
 }
 function linkify(text) {
   if (!text) return "";
-  // 🟢 Regex کو بہتر کیا ہے تاکہ یہ <br> یا دوسرے ٹیگز کو خراب نہ کرے
-  const urlRegex = /(https?:\/\/[^\s<]+|www\.[^\s<]+|facebook\.com\/[^\s<]+|fb\.com\/[^\s<]+|ep\.gov\.pk[^\s<]*)/gi;
+  
+  // 🟢 نیا Regex: یہ http, https, www اور facebook.com سب کو پکڑے گا (چاہے ایموجی ہو یا نہ ہو)
+  const urlRegex = /((?:https?:\/\/|www\.)[^\s<]+|[a-z0-9.-]+\.(?:com|pk|org|net)\/[^\s<]*)/gi;
   
   return text.replace(urlRegex, function(url) {
     let href = url;
     if (!href.startsWith('http')) {
       href = 'https://' + url;
     }
-    // لنک کو اپنی جگہ پر دکھائیں
-    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37; text-decoration: underline; font-weight: bold; word-break: break-all;">' + url + '</a>';
+    // 🟢 لنک کو گولڈن رنگ دیں، انڈر لائن کریں، اور کلک ایبل بنائیں
+    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important; display: inline !important; word-break: break-all;">' + url + '</a>';
   });
 }
 
