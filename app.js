@@ -19,12 +19,12 @@ function renderCaptionWithSeeMore(text) {
     // 3. اضافی الفاظ (جیسے Facebook:) صاف کریں
     cleanText = cleanText.replace(/📘\s*Facebook:\s*$/i, "").trim();
 
-    // 4. نئی لائنوں کو بریک میں بدلیں
+    // 4. نئی لائنوں (Enter) کو بریک میں بدلیں
     const safeText = escapeHtml(cleanText).replace(/\n/g, '<br>');
     const formattedText = linkify(safeText);
 
     // 5. لنکس کو الگ سے HTML میں بدلیں
-    const linksHtml = links.map(link => linkify(link)).join("");
+    const linksHtml = links.map(link => linkify(link)).join("<br>");
 
     return `
         <div class="fb-caption-wrapper" dir="${dir}">
