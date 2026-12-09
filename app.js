@@ -6,8 +6,9 @@ function renderCaptionWithSeeMore(text) {
     const isRTL = (state.lang === 'ar' || state.lang === 'ur');
     const dir = isRTL ? 'rtl' : 'ltr';
     
-    // 🟢 نیا کوڈ: پہلے ٹیکسٹ کو سیف کریں، پھر لنک بنائیں
-    const formattedText = linkify(escapeHtml(text));
+    // 🟢 نیا کوڈ: پہلے ٹیکسٹ کو سیف کریں، پھر \n کو <br> میں بدلیں تاکہ پیراگراف صحیح نظر آئیں
+    const safeText = escapeHtml(text).replace(/\n/g, '<br>');
+    const formattedText = linkify(safeText);
 
     return `
         <div class="fb-caption-wrapper" dir="${dir}">
