@@ -2891,12 +2891,18 @@ body.admin-mode .gallery-item-actions {
 /* ========================================================= */
 
 /* ========================================================= */
-/* Mobile Video Protection (Prevent Long-Press Menu)         */
+/* 🟢 See More Caption Feature (Final Clean Version)         */
 /* ========================================================= */
-/* 🟢 See More Text Fix (No !important) */
+.fb-caption-wrapper {
+    display: block;
+    width: 100%;
+    margin-top: 5px;
+}
+
+/* لائنوں کی حد */
 .fb-clamped-text-fixed {
     display: -webkit-box;
-    -webkit-line-clamp: 3; /* یہاں 3 کر دیا ہے تاکہ لنک چھپے نہیں */
+    -webkit-line-clamp: 5; /* 🟢 یہاں 5 کر دیں تاکہ لنک چھپے نہیں */
     -webkit-box-orient: vertical;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2904,7 +2910,7 @@ body.admin-mode .gallery-item-actions {
     word-break: break-word;
 }
 
-/* 🟢 When See Less is clicked (Force expand) */
+/* جب See less پر کلک ہو تو زبردستی کھولیں */
 .fb-expanded-text {
     display: block !important;
     overflow: visible !important;
@@ -2912,7 +2918,7 @@ body.admin-mode .gallery-item-actions {
     -webkit-box-orient: horizontal !important;
 }
 
-/* 🟢 See more button */
+/* See more بٹن */
 .fb-see-more-btn {
     display: inline-block;
     margin-top: 8px;
@@ -2920,4 +2926,6 @@ body.admin-mode .gallery-item-actions {
     cursor: pointer;
     font-weight: bold;
     text-decoration: underline;
+    position: relative;
+    z-index: 10;
 }
