@@ -2678,10 +2678,14 @@ if (fileInput.files[0]) {
         zh: { bg: bgZH, color: colorZH }
       };
       
-      const ok = await saveHubMedia(type, index, arr2);
+            const ok = await saveHubMedia(type, index, arr2);
 
       if (ok) {
         setEditStatus("✅ Media updated!", "success");
+        
+        // ✅ یہاں کنفرمیشن الرٹ آئے گا
+        alert("✅ کامیابی!\n\nنئی کیپشن اور میڈیا محفوظ ہو گیا ہے۔\nپرانا ڈیٹا (KV سے کیپشن اور Cloudinary سے تصویر) مستقل ڈیلیٹ ہو چکا ہے۔");
+
         if (state.gateway && !state.hub) {
           await renderHubSectionMedia(type, index);
         } else {
