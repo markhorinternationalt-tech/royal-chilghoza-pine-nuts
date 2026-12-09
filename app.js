@@ -6,35 +6,34 @@ function renderCaptionWithSeeMore(text) {
     const isRTL = (state.lang === 'ar' || state.lang === 'ur');
     const dir = isRTL ? 'rtl' : 'ltr';
     
-    // 🟢 1. لنک کو تلاش کریں اور الگ کریں
+    // 1. لنک کو تلاش کریں
     const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|facebook\.com\/[^\s]+|fb\.com\/[^\s]+)/gi;
     const links = text.match(urlRegex) || [];
     
-    // 🟢 2. لنک کو مین ٹیکسٹ سے ہٹا دیں
+    // 2. لنک کو مین ٹیکسٹ سے ہٹا دیں
     let cleanText = text;
     links.forEach(link => {
         cleanText = cleanText.replace(link, "");
     });
     
-    // 🟢 3. آخر میں لکھے ہوئے اضافی "Facebook:" کو صاف کریں
+    // 3. اضافی الفاظ (جیسے Facebook:) صاف کریں
     cleanText = cleanText.replace(/📘\s*Facebook:\s*$/i, "").trim();
 
-    // 🟢 4. نئی لائنوں (Enter) کو بریک میں بدلیں
+    // 4. نئی لائنوں کو بریک میں بدلیں
     const safeText = escapeHtml(cleanText).replace(/\n/g, '<br>');
     const formattedText = linkify(safeText);
 
-    // 🟢 5. لنکس کو الگ سے HTML میں بدلیں
-    const linksHtml = links.map(link => linkify(link)).join("<br>");
+    // 5. لنکس کو الگ سے HTML میں بدلیں
+    const linksHtml = links.map(link => linkify(link)).join("");
 
     return `
         <div class="fb-caption-wrapper" dir="${dir}">
             <span class="fb-clamped-text-fixed">${formattedText}</span>
             <span class="fb-see-more-btn" onclick="toggleFBCaption(this, event)">See more...</span>
-            ${linksHtml ? `<div style="margin-top: 10px;">${linksHtml}</div>` : ""}
+            ${linksHtml ? `<div class="fb-extracted-links">${linksHtml}</div>` : ""}
         </div>
     `;
 }
-
 // ===== See More اور See Less کا ٹوگل فنکشن =====
 window.toggleFBCaption = function(btn, event) {
     if (event) {
