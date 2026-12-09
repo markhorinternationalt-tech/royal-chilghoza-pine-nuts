@@ -1871,7 +1871,7 @@ function escapeHtml(s) {
 function linkify(text) {
   if (!text) return "";
   
-  // 🟢 سب سے پکا طریقہ: لنک کو تلاش کریں اور اسپیس/لائن بریک تک سب کچھ پکڑیں
+  // 🟢 نیا طریقہ: لنک کو HTML ٹیگ میں بدلیں گے نہیں، بلکہ صرف اسپین میں رنگ دیں گے
   const urlRegex = /(https?:\/\/[^\s<]+|www\.[^\s<]+|facebook\.com\/[^\s<]+|fb\.com\/[^\s<]+|ep\.gov\.pk[^\s<]*)/gi;
   
   return text.replace(urlRegex, function(url) {
@@ -1879,6 +1879,7 @@ function linkify(text) {
     if (!href.startsWith('http')) {
       href = 'https://' + url;
     }
+    // لنک کو کلک ایبل بنانے کے لیے <a> ٹیگ استعمال کریں گے
     return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37; text-decoration: underline; font-weight: bold; word-break: break-all;">' + url + '</a>';
   });
 }
