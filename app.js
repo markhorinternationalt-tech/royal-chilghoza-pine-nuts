@@ -1871,15 +1871,14 @@ function escapeHtml(s) {
 function linkify(text) {
   if (!text) return "";
   
-  // 🟢 سب سے پکا طریقہ: سیدھا لفظ https:// یا facebook.com تلاش کریں
-  const urlRegex = /((?:https?:\/\/|www\.)[^\s<]+|[a-z0-9.-]+\.(?:com|pk|org|net)\/[^\s<]*)/gi;
+  // 🟢 سب سے پکا طریقہ: لنک کو تلاش کریں اور اسپیس/لائن بریک تک سب کچھ پکڑیں
+  const urlRegex = /(https?:\/\/[^\s<]+|www\.[^\s<]+|facebook\.com\/[^\s<]+|fb\.com\/[^\s<]+|ep\.gov\.pk[^\s<]*)/gi;
   
   return text.replace(urlRegex, function(url) {
     let href = url;
     if (!href.startsWith('http')) {
       href = 'https://' + url;
     }
-    // 🟢 لنک کو گولڈن رنگ میں دکھائیں (بغیر کسی زبردستی کے)
     return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color: #d4af37; text-decoration: underline; font-weight: bold; word-break: break-all;">' + url + '</a>';
   });
 }
