@@ -1,4 +1,3 @@
-alert("NEW CODE IS RUNNING!");
 const WHATSAPP_NUMBER = "923336665688";
 
 // ===== See More والا HTML بنانے کا فنکشن (FIXED v3) =====
