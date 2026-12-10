@@ -2929,3 +2929,11 @@ body.admin-mode .gallery-item-actions {
     position: relative;
     z-index: 10;
 }
+
+.hub-media-caption .hub-link {
+    color: #d4af37 !important;
+    text-decoration: underline !important;
+    font-weight: bold !important;
+    display: inline !important;
+    word-break: break-all !important;
+}
