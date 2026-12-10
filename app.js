@@ -1911,7 +1911,7 @@ function linkify(text) {
       href = 'https://' + url;
     }
     // ✅ موبائل براؤزر کے بگ کو مارنے کے لیے <a> کی جگہ <span> اور onclick کا استعمال
-    return '<span onclick="window.open(\'' + href + '\', \'_blank\')" style="color: #00e5ff !important; text-decoration: underline !important; font-weight: bold !important; word-break: break-all !important; cursor: pointer !important; display: inline !important; -webkit-text-fill-color: #00e5ff !important;">' + url + '</span>';
+    return '<span onclick="window.open(\'' + href + '\', \'_blank\')" style="color:  #d4af37 !important; text-decoration: underline !important; font-weight: bold !important; word-break: break-all !important; cursor: pointer !important; display: inline !important; -webkit-text-fill-color:  #d4af37 !important;">' + url + '</span>';
   });
 }
 
