@@ -2463,6 +2463,7 @@ async function deleteHubMediaItem(type, index, mediaIndex) {
   arr.splice(mediaIndex, 1);
   const ok = await saveHubMedia(type, index, arr);
   if (ok) {
+    alert("✅ کامیابی!\n\nیہ میڈیا کلاؤڈنری اور ڈیٹا بیس (KV) سے مستقل طور پر ڈیلیٹ ہو گیا ہے۔");
     if (state.gateway && !state.hub) {
       await renderHubSectionMedia(type, index);
     } else {
@@ -2658,8 +2659,11 @@ if (fileInput.files[0]) {
       if (!newUrl) { setEditStatus("❌ URL or File required", "error"); return; }
 
       setEditStatus("Saving...", "");
-        delete hubMediaCache[`hub_media_${type}_${index}`];
-      const arr2 = await loadHubMedia(type, index);
+        // ✅ نیا کوڈ: کیش ڈیلیٹ کرنے کے بجائے موجودہ ڈیٹا استعمال کریں تاکہ پرانی کیپشن واپس نہ آئے
+let arr2 = hubMediaCache[`hub_media_${type}_${index}`];
+if (!arr2) {
+  arr2 = await loadHubMedia(type, index);
+}
       
       // ✅ URL, ID اور Type اپڈیٹ کریں
       arr2[mediaIndex].url = newUrl;
