@@ -2259,8 +2259,11 @@ async function renderHubSectionMedia(type, index) {
         </div>
       ` : "";
 
-      const clickableCaption = caption ? caption.replace(/(https?:\/\/[^\s]+)/g, function(url) {
-  return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important; display: inline !important; word-break: break-all;">${url}</a>`;
+      // لنک کو پہچاننے، https لگانے اور کلک ایبل بنانے کا حتمی فارمولا
+const clickableCaption = caption ? caption.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+|(?:facebook\.com|fb\.com|ep\.gov\.pk)\/[^\s<]*)/gi, function(url) {
+    let href = url;
+    if (!/^https?:\/\//i.test(href)) href = 'https://' + href;
+    return `<a href="${href}" target="_blank" rel="noopener noreferrer" style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important;">${url}</a>`;
 }).replace(/\n/g, '<br>') : "";
 
 const captionHtml = clickableCaption
