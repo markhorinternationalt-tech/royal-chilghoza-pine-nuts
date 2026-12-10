@@ -2837,22 +2837,36 @@ body.admin-mode .gallery-item-actions {
 /* END: MOBILE CROWN POSITION FIX                            */
 /* ========================================================= */
 /* ========================================================= */
-/* 🟢 FINAL FIX: Link Text Visibility (WebKit Bug Fix)       */
+/* 🟢 FINAL MASTER FIX: Link Text Visibility & See More      */
 /* ========================================================= */
+
+/* 1. لنک کو موبائل براؤزر کے بگ سے بچانے کا پکا فارمولا */
 .hub-media-caption a, 
 .fb-clamped-text-fixed a,
-.hub-media-caption .hub-link {
-    color: #00e5ff !important; 
-    -webkit-text-fill-color: #00e5ff !important; 
+.fb-expanded-text a,
+.fb-caption-wrapper a {
+    color: #00e5ff !important; /* لائٹ بلیو کلر */
+    -webkit-text-fill-color: #00e5ff !important; /* ٹیکسٹ کو کٹنے سے روکتا ہے */
     text-decoration: underline !important;
     font-weight: bold !important;
-    display: inline !important; 
+    display: inline !important; /* inline-block سے مسئلہ آتا ہے */
     visibility: visible !important;
     opacity: 1 !important;
     word-break: break-all !important;
-    position: relative !important;
-    z-index: 999 !important; /* ٹیکسٹ کو زبردستی اوپر لانے کے لیے */
     
-    /* یہ لائن براؤزر کو مجبور کرے گی کہ وہ ٹیکسٹ کو نہ کاٹے */
-    -webkit-box-decoration-break: clone !important; 
+    /* یہ 2 لائنیں لنک کو زبردستی اوپر لاتی ہیں تاکہ چھپے نہیں */
+    position: relative !important;
+    z-index: 99 !important; 
+}
+
+/* 2. "See more / See less" بٹن کو اپنی الگ لائن میں لانے کے لیے */
+.fb-see-more-btn {
+    display: block !important; /* block لگانے سے یہ نیچی لائن میں آ جائے گا */
+    margin-top: 10px !important;
+    color: #d4af37 !important; /* گولڈ کلر */
+    cursor: pointer;
+    font-weight: bold;
+    text-decoration: underline;
+    position: relative;
+    z-index: 99 !important;
 }
