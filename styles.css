@@ -2872,23 +2872,22 @@ body.admin-mode .gallery-item-actions {
 }
 
 /* ========================================================= */
-/* 🟢 THE ULTIMATE BUG KILLER (WebKit Link Fix)              */
+/* 🟢 FINAL ULTIMATE FIX: Force Link Rendering               */
 /* ========================================================= */
 
-.hub-media-caption a, 
-.fb-clamped-text-fixed a,
-.fb-expanded-text a {
+/* لنک کو اپنی الگ لائن میں دکھانے کا حکم */
+.hub-link {
+    display: block !important; 
     color: #00e5ff !important; 
     -webkit-text-fill-color: #00e5ff !important; 
     text-decoration: underline !important;
     font-weight: bold !important;
-    
-    /* یہ 4 لائنیں موبائل براؤزر کو ٹیکسٹ دکھانے پر مجبور کرتی ہیں */
-    display: inline-block !important; 
-    -webkit-line-clamp: 1 !important;
-    -webkit-box-orient: vertical !important;
-    text-shadow: 0 0 1px #00e5ff !important; /* یہ جادوئی لائن ٹیکسٹ کو پینٹ کرنے پر مجبور کرتی ہے */
-    
+    font-size: 16px !important; 
+    margin: 8px 0 !important; 
+    padding: 0 !important;
     word-break: break-all !important;
-    vertical-align: middle !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    z-index: 99 !important;
 }
