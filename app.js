@@ -2138,7 +2138,7 @@ const clickableCaption = caption ? caption.replace(/(https?:\/\/[^\s<]+|www\.[^\
     let url = match.trim();
     let href = url;
     if (!/^https?:\/\//i.test(href)) href = 'https://' + href;
-    return `<a href="${href}" target="_blank" rel="noopener noreferrer" style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important; display: inline !important;">${url}</a>`;
+    return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="hub-link">${url}</a>`;
 }).replace(/\n/g, '<br>') : "";
 
 const captionHtml = clickableCaption
