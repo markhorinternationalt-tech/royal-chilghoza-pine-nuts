@@ -242,9 +242,7 @@ const hubData = {
 };
 /* =========================================================
    CLOUDINARY AUTO-OPTIMIZATION
-   ✅ v3: Preserves original aspect ratio (Facebook/Instagram style)
-   ✅ Watermark on both images AND videos
-   ✅ SEO-safe — SSR اور worker.js محفوظ
+   ✅ v4: FAST + BEST QUALITY + WATERMARK SAFE
 ========================================================= */
 function cloudinaryOptimize(url, width, height, crop = 'limit') {
   if (!url || !url.includes('res.cloudinary.com') || !url.includes('/upload/')) return url;
@@ -256,12 +254,11 @@ function cloudinaryOptimize(url, width, height, crop = 'limit') {
   let cleanUrl = url.replace(/\/upload\/w_\d+,h_\d+,c_[a-z]+\//, '/upload/');
   cleanUrl = cleanUrl.replace(/\/upload\/w_\d+\//, '/upload/');
 
-  // 3. واٹر مارک کی سیٹنگ
-  const watermark = 'l_text:Arial_35:Royal%20Chilghoza%20Pine%20Nuts,co_rgb:FFFFFF,o_35,g_south_west,x_30,y_30,a_0';
+  // 3. واٹر مارک (ہلکا اور تیز)
+  const watermark = 'l_text:Arial_30:Royal%20Chilghoza%20Pine%20Nuts,co_rgb:FFFFFF,o_40,g_south_east,x_20,y_20';
 
-  // 4. 🟢 ویڈیوز کے لیے آپٹیمائزیشن (q_auto, vc_auto, اور زیادہ سے زیادہ 720p)
+  // 4. 🟢 ویڈیوز کے لیے (720p تک، کوالٹی آٹو)
   if (url.includes('/video/upload/')) {
-    // ویڈیو کے لیے 720 کی لمٹ سیٹ کی ہے تاکہ سائز بہت کم ہو جائے
     const vidWidth = width && width < 720 ? width : 720;
     return cleanUrl.replace('/upload/', `/upload/w_${vidWidth},c_limit,q_auto,vc_auto/${watermark}/`);
   }
@@ -271,9 +268,9 @@ function cloudinaryOptimize(url, width, height, crop = 'limit') {
     return url;
   }
 
-  // 6. 🟢 تصاویر کے لیے آپٹیمائزیشن (f_auto, q_auto:good, اور 1000px)
-  const imgWidth = width || 1000;
-  return cleanUrl.replace('/upload/', `/upload/w_${imgWidth},c_limit,q_auto:good,f_auto/${watermark}/`);
+  // 6. 🟢 تصاویر کے لیے (ایج ٹو ایج، بہترین کلر، اور تیز لوڈنگ)
+  const imgWidth = width || 1200; // 1200 پکسل ایج ٹو ایج کے لیے بہترین ہے
+  return cleanUrl.replace('/upload/', `/upload/w_${imgWidth},c_limit,q_auto:best,f_auto/${watermark}/`);
 }
 
 /* =========================================================
