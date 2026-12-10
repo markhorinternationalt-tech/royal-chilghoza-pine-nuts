@@ -1045,7 +1045,6 @@ const caption = rawCaption.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+|(?:facebook
     return `<a href="${href}" target="_blank" rel="noopener noreferrer" style="color: #d4af37; text-decoration: underline; font-weight: bold;">${url}</a>`;
 });
 const shortCaption = altText;
-      mediaTextContent += `<p style="margin-bottom: 15px; font-size: 1.1rem; line-height: 1.8; color: #e8e4d9;">${caption}</p>`;
       if (m.type === "image") {
         jsonLdImages.push(m.url);
         return `<figure class="hub-figure"><img src="${m.url}" alt="${altText}" loading="lazy"><figcaption>${caption}</figcaption></figure>`;
