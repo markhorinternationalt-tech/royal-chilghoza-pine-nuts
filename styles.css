@@ -2870,3 +2870,34 @@ body.admin-mode .gallery-item-actions {
     position: relative;
     z-index: 99 !important;
 }
+
+/* ========================================================= */
+/* 🟢 FINAL ULTIMATE FIX: Kill the WebKit Bug                */
+/* ========================================================= */
+
+/* لنک کو موبائل براؤزر کے بگ سے بچانے کا آخری فارمولا */
+.hub-media-caption a, 
+.fb-clamped-text-fixed a,
+.fb-expanded-text a,
+.fb-caption-wrapper a {
+    color: #00e5ff !important; 
+    -webkit-text-fill-color: #00e5ff !important; /* ٹیکسٹ کا رنگ زبردستی */
+    text-decoration: underline !important;
+    font-weight: bold !important;
+    
+    /* یہ 3 لائنیں موبائل براؤزر کو ٹیکسٹ کاٹنے سے روکتی ہیں */
+    display: inline !important; 
+    -webkit-box-decoration-break: clone !important; 
+    position: relative !important;
+    z-index: 999 !important;
+    
+    word-break: break-word !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+/* کیپشن کے ڈبے کو درست رکھیں تاکہ See More ٹھیک کام کرے */
+.fb-caption-wrapper {
+    display: block !important;
+    width: 100% !important;
+}
