@@ -2837,83 +2837,81 @@ body.admin-mode .gallery-item-actions {
 /* END: MOBILE CROWN POSITION FIX                            */
 /* ========================================================= */
 /* ========================================================= */
-/* 🟢 FINAL MASTER FIX: Link Text Visibility & See More      */
+/* 👑 ROYAL LUXURY PACK: 3D GOLD, SHINE & GLOW               */
 /* ========================================================= */
 
-/* 1. لنک کو موبائل براؤزر کے بگ سے بچانے کا پکا فارمولا */
-.hub-media-caption a, 
+/* 1. لنکس کو اصلی 3D سونے جیسی چمک دینا (آپ کا مسئلہ + لگژری) */
+.hub-media-caption a,
+.hub-media-caption span,
 .fb-clamped-text-fixed a,
+.fb-clamped-text-fixed span,
 .fb-expanded-text a,
-.fb-caption-wrapper a {
-    color: #d4af37 !important; /* لائٹ بلیو کلر */
-    -webkit-text-fill-color: #00e5ff !important; /* ٹیکسٹ کو کٹنے سے روکتا ہے */
+.fb-expanded-text span {
+    color: #FFD700 !important; /* برائٹ گولڈ */
+    -webkit-text-fill-color: #FFD700 !important; 
     text-decoration: underline !important;
-    font-weight: bold !important;
-    display: inline !important; /* inline-block سے مسئلہ آتا ہے */
-    visibility: visible !important;
-    opacity: 1 !important;
+    font-weight: 900 !important; /* موٹی لکھائی */
+    display: inline !important;
+    cursor: pointer !important;
     word-break: break-all !important;
     
-    /* یہ 2 لائنیں لنک کو زبردستی اوپر لاتی ہیں تاکہ چھپے نہیں */
-    position: relative !important;
-    z-index: 99 !important; 
+    /* ✨ اصلی 3D اور گلو کا جادو ✨ */
+    text-shadow: 
+        1px 1px 0px #B8860B,   /* نیچے گہرا گولڈ */
+        -1px -1px 0px #FFF8DC, /* اوپر ہلکا گولڈ */
+        0px 0px 10px rgba(255, 215, 0, 0.8), /* زبردست گولڈن گلو */
+        0px 0px 20px rgba(255, 215, 0, 0.4) !important; 
+    transition: all 0.3s ease-in-out !important;
 }
 
-/* 2. "See more / See less" بٹن کو اپنی الگ لائن میں لانے کے لیے */
-.fb-see-more-btn {
-    display: block !important; /* block لگانے سے یہ نیچی لائن میں آ جائے گا */
-    margin-top: 10px !important;
-    color: #d4af37 !important; /* گولڈ کلر */
-    cursor: pointer;
-    font-weight: bold;
-    text-decoration: underline;
-    position: relative;
-    z-index: 99 !important;
+/* لنک پر ہوور (Hover) کرنے پر مزید چمک */
+.hub-media-caption a:hover,
+.fb-clamped-text-fixed a:hover,
+.fb-expanded-text a:hover {
+    color: #FFFACD !important;
+    text-shadow: 0px 0px 15px rgba(255, 255, 255, 1), 0px 0px 25px rgba(255, 215, 0, 1) !important;
 }
 
-/* ========================================================= */
-/* 🟢 FINAL FIX: See More & Gold Link Color                  */
-/* ========================================================= */
-
-/* کیپشن کو 5 لائنوں تک محدود کرنے کے لیے */
+/* 2. کیپشن اور See More کا ڈیزائن (بالکل پرفیکٹ) */
+.fb-caption-wrapper { display: block !important; width: 100% !important; margin-top: 5px !important; }
 .fb-clamped-text-fixed {
-    display: -webkit-box !important;
-    -webkit-line-clamp: 5 !important; 
-    -webkit-box-orient: vertical !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: normal !important; 
-    word-break: break-word !important;
+    display: -webkit-box !important; -webkit-line-clamp: 5 !important;
+    -webkit-box-orient: vertical !important; overflow: hidden !important;
+    text-overflow: ellipsis !important; white-space: normal !important; word-break: break-word !important;
 }
-
-/* جب See more پر کلک ہو تو پوری کھل جائے */
 .fb-expanded-text {
-    display: block !important;
-    overflow: visible !important;
-    -webkit-line-clamp: unset !important;
-    -webkit-box-orient: horizontal !important;
+    display: block !important; overflow: visible !important;
+    -webkit-line-clamp: unset !important; -webkit-box-orient: horizontal !important;
 }
-
-/* See more بٹن */
 .fb-see-more-btn {
-    display: block !important; 
-    margin-top: 8px !important;
-    color: #d4af37 !important; /* گولڈ کلر */
-    cursor: pointer;
-    font-weight: bold;
-    text-decoration: underline;
-    position: relative;
-    z-index: 99 !important;
+    display: block !important; margin-top: 10px !important;
+    color: #D4AF37 !important; cursor: pointer !important;
+    font-weight: bold !important; text-decoration: none !important;
+    border-bottom: 1px solid #D4AF37 !important; width: fit-content !important;
+    text-shadow: 0px 0px 5px rgba(212, 175, 55, 0.5) !important;
 }
 
-/* لنک کا رنگ گولڈ اور ٹیکسٹ زبردستی شو کرنے کے لیے */
-.hub-link, 
-.fb-clamped-text-fixed span,
-.fb-expanded-text span {
-    color: #d4af37 !important; /* گولڈ کلر */
-    -webkit-text-fill-color: #d4af37 !important; 
-    text-decoration: underline !important;
-    font-weight: bold !important;
-    display: inline !important; 
-    cursor: pointer !important;
+/* 3. گولڈ بٹنز (Open Gateway, Explore etc.) کو 3D شائن دینا */
+.btn-gold {
+    background: linear-gradient(180deg, #FCEABB 0%, #F8B500 50%, #B8860B 100%) !important; /* لگژری گولڈ گریڈینٹ */
+    color: #0A1810 !important;
+    border: 1px solid #D4AF37 !important;
+    box-shadow: 0 4px 15px rgba(248, 181, 0, 0.4), inset 0 2px 2px rgba(255,255,255,0.8) !important; /* اندرونی چمک اور باہر گلو */
+    text-shadow: 0px 1px 1px rgba(255,255,255,0.5) !important;
+    transition: all 0.3s ease !important;
+}
+.btn-gold:hover {
+    box-shadow: 0 6px 20px rgba(248, 181, 0, 0.8), inset 0 2px 4px rgba(255,255,255,1) !important; /* ہوور پر مزید چمک */
+    transform: translateY(-2px) !important;
+}
+
+/* 4. ویب سائٹ کے کارڈز (Gateways) کو ہلکی سی گولڈن گلو دینا */
+.gateway-card, .royal-profile-shell {
+    box-shadow: inset 0 0 20px rgba(212, 175, 55, 0.05), 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 40px rgba(212, 175, 55, 0.1) !important;
+    border: 1px solid rgba(212, 175, 55, 0.3) !important;
+}
+
+/* 5. ہیڈنگز (Headings) کو تھوڑا سا نمایاں کرنا */
+.hero h1, .gateway-card h2, .royal-profile-content h2 {
+    text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.8), 0px 0px 20px rgba(212, 175, 55, 0.3) !important;
 }
