@@ -2261,6 +2261,7 @@ async function renderHubSectionMedia(type, index) {
       ` : "";
 
       // لنک کو پہچاننے اور کلک ایبل بنانے کا حتمی فارمولا
+        alert("CAPTION DATA: " + caption);
 const clickableCaption = caption ? caption.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+|(?:facebook\.com|fb\.com|ep\.gov\.pk)\/[^\s<]*)/gi, function(match) {
     let url = match.trim();
     let href = url;
