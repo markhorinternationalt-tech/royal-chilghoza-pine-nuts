@@ -2261,14 +2261,14 @@ async function renderHubSectionMedia(type, index) {
       ` : "";
 
       // لنک کو پہچاننے اور کلک ایبل بنانے کا حتمی فارمولا
-        alert("CAPTION DATA: " + caption);
 const clickableCaption = caption ? caption.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+|(?:facebook\.com|fb\.com|ep\.gov\.pk)\/[^\s<]*)/gi, function(match) {
     let url = match.trim();
     let href = url;
     if (!/^https?:\/\//i.test(href)) href = 'https://' + href;
-    return `<a href="${href}" target="_blank" rel="noopener noreferrer" style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important; display: inline-block !important;">${url}</a>`;
+    return `<a href="${href}" target="_blank" rel="noopener noreferrer" style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important; display: inline !important;">${url}</a>`;
 }).replace(/\n/g, '<br>') : "";
 
+// ✅ یہ حصہ آپ سے رہ گیا تھا، اب اسے چیک کریں
 const captionHtml = clickableCaption
   ? `<div class="hub-media-caption"><div class="fb-caption-wrapper" dir="ltr"><span class="fb-clamped-text-fixed">${clickableCaption}</span><span class="fb-see-more-btn" onclick="toggleFBCaption(this, event)">See more...</span></div></div>`
   : "";
