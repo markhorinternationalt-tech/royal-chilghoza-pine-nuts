@@ -1048,7 +1048,7 @@ const shortCaption = altText;
       mediaTextContent += `<p style="margin-bottom: 15px; font-size: 1.1rem; line-height: 1.8; color: #e8e4d9;">${caption}</p>`;
       if (m.type === "image") {
         jsonLdImages.push(m.url);
-        return `<figure class="hub-figure"><img src="${m.url}" alt="${caption}" loading="lazy"><figcaption>${caption}</figcaption></figure>`;
+        return `<figure class="hub-figure"><img src="${m.url}" alt="${altText}" loading="lazy"><figcaption>${caption}</figcaption></figure>`;
       } else if (m.type === "video") {
         return `<div class="hub-video"><video src="${m.url}" controls preload="metadata"></video><p class="caption">${caption}</p></div>`;
       } else {
