@@ -2837,42 +2837,43 @@ body.admin-mode .gallery-item-actions {
 /* END: MOBILE CROWN POSITION FIX                            */
 /* ========================================================= */
 /* ========================================================= */
-/* 👑 ROYAL LUXURY PACK: 3D GOLD, SHINE & GLOW               */
+/* 👑 ROYAL LUXURY PACK (V2): PERFECT 3D GOLD LINKS ONLY     */
 /* ========================================================= */
 
-/* 1. لنکس کو اصلی 3D سونے جیسی چمک دینا (آپ کا مسئلہ + لگژری) */
+/* 1. صرف لنکس کو گولڈ اور تھری ڈی بنائیں (پوری کیپشن کو نہیں) */
 .hub-media-caption a,
-.hub-media-caption span,
+.hub-media-caption .hub-link,
 .fb-clamped-text-fixed a,
-.fb-clamped-text-fixed span,
+.fb-clamped-text-fixed .hub-link,
 .fb-expanded-text a,
-.fb-expanded-text span {
+.fb-expanded-text .hub-link {
     color: #FFD700 !important; /* برائٹ گولڈ */
     -webkit-text-fill-color: #FFD700 !important; 
     text-decoration: underline !important;
-    font-weight: 900 !important; /* موٹی لکھائی */
+    font-weight: bold !important; /* موٹی لکھائی (900 سے کم، تاکہ گیلری میں خراب نہ لگے) */
     display: inline !important;
     cursor: pointer !important;
     word-break: break-all !important;
     
-    /* ✨ اصلی 3D اور گلو کا جادو ✨ */
+    /* ✨ نرم اور خوبصورت 3D شائن (جس سے فونٹ خراب نہیں ہوگا) ✨ */
     text-shadow: 
-        1px 1px 0px #B8860B,   /* نیچے گہرا گولڈ */
-        -1px -1px 0px #FFF8DC, /* اوپر ہلکا گولڈ */
-        0px 0px 10px rgba(255, 215, 0, 0.8), /* زبردست گولڈن گلو */
-        0px 0px 20px rgba(255, 215, 0, 0.4) !important; 
+        0px 1px 2px rgba(0, 0, 0, 0.9), /* گہرا سایہ تاکہ پڑھا جا سکے */
+        0px 0px 8px rgba(255, 215, 0, 0.7) !important; /* گولڈن گلو */
     transition: all 0.3s ease-in-out !important;
 }
 
 /* لنک پر ہوور (Hover) کرنے پر مزید چمک */
 .hub-media-caption a:hover,
+.hub-media-caption .hub-link:hover,
 .fb-clamped-text-fixed a:hover,
-.fb-expanded-text a:hover {
+.fb-clamped-text-fixed .hub-link:hover,
+.fb-expanded-text a:hover,
+.fb-expanded-text .hub-link:hover {
     color: #FFFACD !important;
-    text-shadow: 0px 0px 15px rgba(255, 255, 255, 1), 0px 0px 25px rgba(255, 215, 0, 1) !important;
+    text-shadow: 0px 0px 12px rgba(255, 255, 255, 1), 0px 0px 20px rgba(255, 215, 0, 1) !important;
 }
 
-/* 2. کیپشن اور See More کا ڈیزائن (بالکل پرفیکٹ) */
+/* 2. کیپشن کا ڈھانچہ اور See More (بالکل ویسا ہی رہے گا) */
 .fb-caption-wrapper { display: block !important; width: 100% !important; margin-top: 5px !important; }
 .fb-clamped-text-fixed {
     display: -webkit-box !important; -webkit-line-clamp: 5 !important;
@@ -2891,27 +2892,27 @@ body.admin-mode .gallery-item-actions {
     text-shadow: 0px 0px 5px rgba(212, 175, 55, 0.5) !important;
 }
 
-/* 3. گولڈ بٹنز (Open Gateway, Explore etc.) کو 3D شائن دینا */
+/* 3. گولڈ بٹنز (Open Gateway, Explore etc.) کو 3D شائن */
 .btn-gold {
-    background: linear-gradient(180deg, #FCEABB 0%, #F8B500 50%, #B8860B 100%) !important; /* لگژری گولڈ گریڈینٹ */
+    background: linear-gradient(180deg, #FCEABB 0%, #F8B500 50%, #B8860B 100%) !important; 
     color: #0A1810 !important;
     border: 1px solid #D4AF37 !important;
-    box-shadow: 0 4px 15px rgba(248, 181, 0, 0.4), inset 0 2px 2px rgba(255,255,255,0.8) !important; /* اندرونی چمک اور باہر گلو */
+    box-shadow: 0 4px 15px rgba(248, 181, 0, 0.4), inset 0 2px 2px rgba(255,255,255,0.8) !important; 
     text-shadow: 0px 1px 1px rgba(255,255,255,0.5) !important;
     transition: all 0.3s ease !important;
 }
 .btn-gold:hover {
-    box-shadow: 0 6px 20px rgba(248, 181, 0, 0.8), inset 0 2px 4px rgba(255,255,255,1) !important; /* ہوور پر مزید چمک */
+    box-shadow: 0 6px 20px rgba(248, 181, 0, 0.8), inset 0 2px 4px rgba(255,255,255,1) !important; 
     transform: translateY(-2px) !important;
 }
 
-/* 4. ویب سائٹ کے کارڈز (Gateways) کو ہلکی سی گولڈن گلو دینا */
+/* 4. ویب سائٹ کے کارڈز (Gateways) کو گولڈن گلو */
 .gateway-card, .royal-profile-shell {
     box-shadow: inset 0 0 20px rgba(212, 175, 55, 0.05), 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 40px rgba(212, 175, 55, 0.1) !important;
     border: 1px solid rgba(212, 175, 55, 0.3) !important;
 }
 
-/* 5. ہیڈنگز (Headings) کو تھوڑا سا نمایاں کرنا */
+/* 5. ہیڈنگز (Headings) کو نمایاں کرنا */
 .hero h1, .gateway-card h2, .royal-profile-content h2 {
     text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.8), 0px 0px 20px rgba(212, 175, 55, 0.3) !important;
 }
