@@ -2133,13 +2133,17 @@ async function renderHubMedia(type, index) {
         </div>
       ` : "";
 
-      // لنک کو پہچاننے اور کلک ایبل بنانے کا حتمی فارمولا (ٹیکسٹ کے غائب ہونے کا حل)
+      // لنک کو پہچاننے اور کلک ایبل بنانے کا حتمی فارمولا
 const clickableCaption = caption ? caption.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+|(?:facebook\.com|fb\.com|ep\.gov\.pk)\/[^\s<]*)/gi, function(match) {
     let url = match.trim();
     let href = url;
     if (!/^https?:\/\//i.test(href)) href = 'https://' + href;
     return `<a href="${href}" target="_blank" rel="noopener noreferrer" style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important; display: inline-block !important;">${url}</a>`;
 }).replace(/\n/g, '<br>') : "";
+
+const captionHtml = clickableCaption
+  ? `<div class="hub-media-caption"><div class="fb-caption-wrapper" dir="ltr"><span class="fb-clamped-text-fixed">${clickableCaption}</span><span class="fb-see-more-btn" onclick="toggleFBCaption(this, event)">See more...</span></div></div>`
+  : "";
       return `
         <div class="hub-media-item" 
              data-lightbox-src="${cloudinaryOptimize(m.url, 1600, 2000, 'limit')}"
@@ -2256,7 +2260,7 @@ async function renderHubSectionMedia(type, index) {
         </div>
       ` : "";
 
-      // لنک کو پہچاننے اور کلک ایبل بنانے کا حتمی فارمولا (ٹیکسٹ کے غائب ہونے کا حل)
+      // لنک کو پہچاننے اور کلک ایبل بنانے کا حتمی فارمولا
 const clickableCaption = caption ? caption.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+|(?:facebook\.com|fb\.com|ep\.gov\.pk)\/[^\s<]*)/gi, function(match) {
     let url = match.trim();
     let href = url;
