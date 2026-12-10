@@ -2845,7 +2845,7 @@ body.admin-mode .gallery-item-actions {
 .fb-clamped-text-fixed a,
 .fb-expanded-text a,
 .fb-caption-wrapper a {
-    color: #00e5ff !important; /* لائٹ بلیو کلر */
+    color: #d4af37 !important; /* لائٹ بلیو کلر */
     -webkit-text-fill-color: #00e5ff !important; /* ٹیکسٹ کو کٹنے سے روکتا ہے */
     text-decoration: underline !important;
     font-weight: bold !important;
@@ -2872,22 +2872,48 @@ body.admin-mode .gallery-item-actions {
 }
 
 /* ========================================================= */
-/* 🟢 FINAL ULTIMATE FIX: Force Link Rendering               */
+/* 🟢 FINAL FIX: See More & Gold Link Color                  */
 /* ========================================================= */
 
-/* لنک کو اپنی الگ لائن میں دکھانے کا حکم */
-.hub-link {
+/* کیپشن کو 5 لائنوں تک محدود کرنے کے لیے */
+.fb-clamped-text-fixed {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 5 !important; 
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: normal !important; 
+    word-break: break-word !important;
+}
+
+/* جب See more پر کلک ہو تو پوری کھل جائے */
+.fb-expanded-text {
+    display: block !important;
+    overflow: visible !important;
+    -webkit-line-clamp: unset !important;
+    -webkit-box-orient: horizontal !important;
+}
+
+/* See more بٹن */
+.fb-see-more-btn {
     display: block !important; 
-    color: #00e5ff !important; 
-    -webkit-text-fill-color: #00e5ff !important; 
+    margin-top: 8px !important;
+    color: #d4af37 !important; /* گولڈ کلر */
+    cursor: pointer;
+    font-weight: bold;
+    text-decoration: underline;
+    position: relative;
+    z-index: 99 !important;
+}
+
+/* لنک کا رنگ گولڈ اور ٹیکسٹ زبردستی شو کرنے کے لیے */
+.hub-link, 
+.fb-clamped-text-fixed span,
+.fb-expanded-text span {
+    color: #d4af37 !important; /* گولڈ کلر */
+    -webkit-text-fill-color: #d4af37 !important; 
     text-decoration: underline !important;
     font-weight: bold !important;
-    font-size: 16px !important; 
-    margin: 8px 0 !important; 
-    padding: 0 !important;
-    word-break: break-all !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    position: relative !important;
-    z-index: 99 !important;
+    display: inline !important; 
+    cursor: pointer !important;
 }
