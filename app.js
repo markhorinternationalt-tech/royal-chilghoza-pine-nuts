@@ -33,9 +33,7 @@ function renderCaptionWithSeeMore(text) {
             let href = cleanUrl;
             if (!/^https?:\/\//i.test(href)) href = 'https://' + href;
 
-            result += '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer" '
-                    + 'style="color: #d4af37 !important; text-decoration: underline !important; font-weight: bold !important; display: inline !important; word-break: break-all;">'
-                    + escapeHtml(cleanUrl) + '</a>';
+            result += '<span onclick="window.open(\'' + escapeHtml(href) + '\', \'_blank\')" style="color: #00e5ff !important; text-decoration: underline !important; font-weight: bold !important; display: inline !important; word-break: break-all !important; cursor: pointer !important; -webkit-text-fill-color: #00e5ff !important;">' + escapeHtml(cleanUrl) + '</span>';
         }
 
         result += escapeHtml(trailing);
