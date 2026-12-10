@@ -2133,16 +2133,8 @@ async function renderHubMedia(type, index) {
         </div>
       ` : "";
 
-      // لنک کو پہچاننے اور کلک ایبل بنانے کا حتمی فارمولا
-const clickableCaption = caption ? caption.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+|(?:facebook\.com|fb\.com|ep\.gov\.pk)\/[^\s<]*)/gi, function(match) {
-    let url = match.trim();
-    let href = url;
-    if (!/^https?:\/\//i.test(href)) href = 'https://' + href;
-    return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="hub-link">${url}</a>`;
-}).replace(/\n/g, '<br>') : "";
-
-const captionHtml = clickableCaption
-  ? `<div class="hub-media-caption"><div class="fb-caption-wrapper" dir="ltr"><span class="fb-clamped-text-fixed">${clickableCaption}</span><span class="fb-see-more-btn" onclick="toggleFBCaption(this, event)">See more...</span></div></div>`
+      const captionHtml = caption
+  ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(caption)}</div>`
   : "";
       return `
         <div class="hub-media-item" 
@@ -2260,16 +2252,8 @@ async function renderHubSectionMedia(type, index) {
         </div>
       ` : "";
 
-      // لنک کو پہچاننے اور کلک ایبل بنانے کا حتمی فارمولا
-const clickableCaption = caption ? caption.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+|(?:facebook\.com|fb\.com|ep\.gov\.pk)\/[^\s<]*)/gi, function(match) {
-    let url = match.trim();
-    let href = url;
-    if (!/^https?:\/\//i.test(href)) href = 'https://' + href;
-    return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="hub-link">${url}</a>`;
-}).replace(/\n/g, '<br>') : "";
-
-const captionHtml = clickableCaption
-  ? `<div class="hub-media-caption"><div class="fb-caption-wrapper" dir="ltr"><span class="fb-clamped-text-fixed">${clickableCaption}</span><span class="fb-see-more-btn" onclick="toggleFBCaption(this, event)">See more...</span></div></div>`
+      const captionHtml = caption
+  ? `<div class="hub-media-caption">${renderCaptionWithSeeMore(caption)}</div>`
   : "";
       return `
         <div class="hub-media-item" 
