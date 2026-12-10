@@ -2837,61 +2837,7 @@ body.admin-mode .gallery-item-actions {
 /* END: MOBILE CROWN POSITION FIX                            */
 /* ========================================================= */
 /* ========================================================= */
-/* START: See More Caption Feature (Facebook Style)          */
-/* ========================================================= */
-.fb-caption-wrapper {
-    display: block;
-    width: 100%;
-    margin-top: 5px;
-    font-family: inherit;
-    font-size: inherit;
-    font-style: inherit;
-    color: inherit;
-    line-height: inherit;
-}
-
-.fb-clamped-text {
-    display: -webkit-box;
-    -webkit-line-clamp: 3; /* 3 لائنوں کی حد */
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: pre-line; /* لائن بریک کو صحیح کرنے کے لیے */
-}
-
-.fb-expanded-text {
-    display: block;
-    -webkit-line-clamp: unset;
-    overflow: visible;
-    white-space: pre-line;
-}
-
-.fb-see-more-btn {
-    color: var(--gold);
-    cursor: pointer;
-    font-weight: 600;
-    font-style: normal; /* اٹالک ہونے سے روکنے کے لیے */
-    background: none;
-    border: none;
-    padding: 0;
-    margin-top: 6px;
-    font-size: 0.9em;
-    text-decoration: underline;
-    display: inline-block;
-    position: relative;
-    z-index: 10; /* تاکہ لائٹ باکس کے نیچے نہ دبے */
-    pointer-events: auto;
-}
-
-.fb-see-more-btn:hover {
-    color: #fff;
-}
-/* ========================================================= */
-/* END: See More Caption Feature                             */
-/* ========================================================= */
-
-/* ========================================================= */
-/* 🟢 See More Caption Feature (Final Clean Version)         */
+/* 🟢 See More Caption Feature (Final Single Version)        */
 /* ========================================================= */
 .fb-caption-wrapper {
     display: block;
@@ -2902,7 +2848,7 @@ body.admin-mode .gallery-item-actions {
 /* لائنوں کی حد */
 .fb-clamped-text-fixed {
     display: -webkit-box;
-    -webkit-line-clamp: 5; /* 🟢 یہاں 5 کر دیں تاکہ لنک چھپے نہیں */
+    -webkit-line-clamp: 5; 
     -webkit-box-orient: vertical;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2930,10 +2876,14 @@ body.admin-mode .gallery-item-actions {
     z-index: 10;
 }
 
-.hub-media-caption .hub-link {
-    color: #d4af37 !important;
+/* ✅ لنک کو موبائل براؤزر کے بگ سے بچانے کا پکا فارمولا */
+.hub-media-caption a, 
+.fb-clamped-text-fixed a,
+.fb-clamped-text a {
+    color: #00e5ff !important; /* لائٹ بلیو کلر */
+    -webkit-text-fill-color: #00e5ff !important; /* ٹیکسٹ کو زبردستی شو کرائے گا */
     text-decoration: underline !important;
     font-weight: bold !important;
-    display: inline !important;
+    display: inline-block !important; /* inline-block سے لکیر والا مسئلہ ختم ہو جاتا ہے */
     word-break: break-all !important;
 }
