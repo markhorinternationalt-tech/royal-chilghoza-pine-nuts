@@ -5310,6 +5310,11 @@ window.openRoyalCheckout = openCheckoutModal;
     const admin = isAdminNow();
     const s = data.settings || DEFAULT_SETTINGS;
     const th = s.theme || {};
+      if (container) {
+  container.style.setProperty("--rms-store-bg", "linear-gradient(180deg, " + (th.bg || "#0B0C10") + ", #0d0f12)");
+  container.style.background = "linear-gradient(180deg, " + (th.bg || "#0B0C10") + ", #0d0f12)";
+  container.style.borderColor = "rgba(212,175,55,0.5)";
+}
     const visibleSections = (data.sections || []).filter(x => x.visible !== false).sort((a, b) => (a.order || 0) - (b.order || 0));
 
     const title = pickName({ name: s.storeName, nameUr: s.storeNameUr, nameZh: s.storeNameZh });
