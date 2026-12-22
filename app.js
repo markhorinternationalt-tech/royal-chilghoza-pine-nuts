@@ -4788,7 +4788,7 @@ function handleRoute() {
       }
     };
   }
-
+window.openRoyalCheckout = openCheckoutModal;
   /* =====================================================
      B) ADMIN STORE MANAGER (Products, Sections, Settings)
   ===================================================== */
