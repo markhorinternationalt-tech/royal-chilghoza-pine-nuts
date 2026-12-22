@@ -5344,13 +5344,15 @@ window.openRoyalCheckout = openCheckoutModal;
 if (!admin && prods.length === 0) return "";
 
       const adminSecBtns = admin ? `
-        <div class="rms-admin-row">
-          <button type="button" class="rms-admin-btn" data-rms-edit-sec="${esc(sec.id)}" title="Edit Section">✏️</button>
-          <button type="button" class="rms-admin-btn" data-rms-up-sec="${esc(sec.id)}" title="Move Up">⬆</button>
-          <button type="button" class="rms-admin-btn" data-rms-down-sec="${esc(sec.id)}" title="Move Down">⬇</button>
-          <button type="button" class="rms-admin-btn danger" data-rms-del-sec="${esc(sec.id)}" title="Delete Section">🗑</button>
-        </div>
-      ` : "";
+  <div class="rms-admin-row">
+    ${sec.visible === false ? `<span style="font-size:.62rem;background:#555;color:#fff;padding:2px 6px;border-radius:5px;margin-right:4px;">🌫 HIDDEN</span>` : ""}
+    <button type="button" class="rms-admin-btn" data-rms-toggle-sec="${esc(sec.id)}" title="Hide/Show">${sec.visible === false ? "🌫" : "👁"}</button>
+    <button type="button" class="rms-admin-btn" data-rms-edit-sec="${esc(sec.id)}" title="Edit Section">✏️</button>
+    <button type="button" class="rms-admin-btn" data-rms-up-sec="${esc(sec.id)}" title="Move Up">⬆</button>
+    <button type="button" class="rms-admin-btn" data-rms-down-sec="${esc(sec.id)}" title="Move Down">⬇</button>
+    <button type="button" class="rms-admin-btn danger" data-rms-del-sec="${esc(sec.id)}" title="Delete Section">🗑</button>
+  </div>
+` : "";
 
       const cardsHtml = prods.map(p => {
         const vars = Array.isArray(p.variants) && p.variants.length ? p.variants : [{ label: "1 KG", price: 0, oldPrice: 0 }];
@@ -5364,13 +5366,14 @@ if (!admin && prods.length === 0) return "";
         `).join("");
 
         const adminProdBtns = admin ? `
-          <div class="rms-admin-row">
-            <button type="button" class="rms-admin-btn" data-rms-edit-prod="${esc(p.id)}" title="Edit Product">✏️</button>
-            <button type="button" class="rms-admin-btn" data-rms-up-prod="${esc(p.id)}" title="Move Up">⬆</button>
-            <button type="button" class="rms-admin-btn" data-rms-down-prod="${esc(p.id)}" title="Move Down">⬇</button>
-            <button type="button" class="rms-admin-btn danger" data-rms-del-prod="${esc(p.id)}" title="Delete Product">🗑</button>
-          </div>
-        ` : "";
+  <div class="rms-admin-row">
+    <button type="button" class="rms-admin-btn" data-rms-toggle-prod="${esc(p.id)}" title="Hide/Show">${p.visible === false ? "🌫" : "👁"}</button>
+    <button type="button" class="rms-admin-btn" data-rms-edit-prod="${esc(p.id)}" title="Edit Product">✏️</button>
+    <button type="button" class="rms-admin-btn" data-rms-up-prod="${esc(p.id)}" title="Move Up">⬆</button>
+    <button type="button" class="rms-admin-btn" data-rms-down-prod="${esc(p.id)}" title="Move Down">⬇</button>
+    <button type="button" class="rms-admin-btn danger" data-rms-del-prod="${esc(p.id)}" title="Delete Product">🗑</button>
+  </div>
+` : "";
 
         return `
           <article class="rms-card" data-rms-product-id="${esc(p.id)}">
