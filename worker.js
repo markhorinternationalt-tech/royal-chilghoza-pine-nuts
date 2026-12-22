@@ -1510,3 +1510,725 @@ const localBusinessSchema = {
 </body>
 </html>`;
 }
+/* =========================================================
+   ROYAL STORE + CODSaver + AUTO SSR (MASTER MODULE)
+   ⚠️ Existing renderHubSSR / renderGatewaySSR untouched
+========================================================= */
+
+const ROYAL_WA_NUMBER = "923336665688";
+const ROYAL_STORE_BASE = "https://chilgozapinenuts.com";
+
+function __storeKV(env) {
+  return env.ROYAL_DATA || env.KV || env.royal_data;
+}
+
+async function __kvGet(env, key, fallback = null) {
+  try {
+    const kv = __storeKV(env);
+    if (!kv) return fallback;
+    const val = await kv.get(key);
+    if (val === null || val === undefined) return fallback;
+    try { return JSON.parse(val); } catch (e) { return val; }
+  } catch (e) { return fallback; }
+}
+
+async function __kvPut(env, key, value) {
+  const kv = __storeKV(env);
+  if (!kv) return false;
+  const str = typeof value === "string" ? value : JSON.stringify(value);
+  await kv.put(key, str);
+  return true;
+}
+
+function __esc(s) {
+  if (s === null || s === undefined) return "";
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function __slug(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .trim()
+    .replace(/\s+/g, "-")
+    .slice(0, 60) || "section";
+}
+
+function __normPhone(p) {
+  let d = String(p || "").replace(/\D/g, "");
+  if (d.startsWith("92") && d.length >= 12) d = "0" + d.slice(2);
+  if (d.startsWith("0092") && d.length >= 14) d = "0" + d.slice(4);
+  return d;
+}
+
+function __money(n) {
+  const num = Number(n || 0);
+  return "Rs. " + num.toLocaleString("en-PK");
+}
+
+function __jsonResp(obj, status = 200) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+function __defaultStoreSettings() {
+  return {
+    storeName: "Royal Chilgoza & Dry Fruits Store",
+    storeNameUr: "رائل چلغوزہ اور خشک میوہ جات",
+    currency: "PKR",
+    theme: {
+      bg: "#0B0C10",
+      card: "#F7F3EA",
+      gold: "#D4AF37",
+      copper: "#C87D3B",
+      sale: "#9B1B30",
+      textDark: "#1A1A1A",
+      fontHeading: "'Playfair Display', Georgia, serif",
+      fontBody: "'Inter', Arial, sans-serif"
+    },
+    whatsapp: ROYAL_WA_NUMBER,
+    advanceAmount: 500,
+    onlineDiscount: 200,
+    freeDeliveryText: "Free By-Hand Pickup: Committee Chowk, Rawalpindi",
+    payments: {
+      jazzcash: "",
+      easypaisa: "",
+      bankTitle: "",
+      bankIban: ""
+    },
+    updatedAt: Date.now()
+  };
+}
+
+function __defaultSections() {
+  return [
+    { id: "sec_chilgoza", name: "Chilgoza Pine Nuts", nameUr: "چلغوزہ پائن نٹس", badge: "Best Selling", banner: "", visible: true, order: 1 },
+    { id: "sec_shilajit", name: "Shilajit (Pure)", nameUr: "خالص سلاجیت", badge: "Premium", banner: "", visible: true, order: 2 },
+    { id: "sec_dryfruits", name: "Dry Fruits & Nuts", nameUr: "خشک میوہ جات", badge: "Fresh Stock", banner: "", visible: true, order: 3 },
+    { id: "sec_gifts", name: "Gift Boxes", nameUr: "تحفہ باکسز", badge: "Top Trending", banner: "", visible: true, order: 4 }
+  ];
+}
+
+function __defaultProducts() {
+  return [
+    {
+      id: "prod_chilgoza_a",
+      sectionId: "sec_chilgoza",
+      name: "Premium Export Quality Roasted Chilgoza",
+      nameUr: "پریمیم ایکسپورٹ کوالٹی روسٹڈ چلغوزہ",
+      desc: "Hand-harvested from Diamer, Chilas, Gilgit-Baltistan. 100% Natural & Wild-Harvested.",
+      badge: "BEST SELLING",
+      soldCount: "1250+",
+      image: "https://res.cloudinary.com/agnhxdu4/image/upload/q_auto:good,f_auto,w_1000/001.jpg",
+      pdfUrl: "",
+      variants: [
+        { label: "1 KG", price: 7000, oldPrice: 8500 },
+        { label: "500 G", price: 3600, oldPrice: 4200 },
+        { label: "250 G", price: 1850, oldPrice: 2100 }
+      ],
+      visible: true,
+      order: 1
+    },
+    {
+      id: "prod_chilgoza_local",
+      sectionId: "sec_chilgoza",
+      name: "Local Quality Roasted Chilgoza",
+      nameUr: "لوکل کوالٹی روسٹڈ چلغوزہ",
+      desc: "Traditional fire-roasted in Chilas. Crisp, buttery and natural.",
+      badge: "SALE",
+      soldCount: "800+",
+      image: "https://res.cloudinary.com/agnhxdu4/image/upload/q_auto:good,f_auto,w_1000/003-chilghoza-kernel.jpg",
+      pdfUrl: "",
+      variants: [
+        { label: "1 KG", price: 6000, oldPrice: 7000 },
+        { label: "500 G", price: 3100, oldPrice: 3600 }
+      ],
+      visible: true,
+      order: 2
+    }
+  ];
+}
+
+async function __getStoreData(env) {
+  let settings = await __kvGet(env, "store_settings", null);
+  let sections = await __kvGet(env, "store_sections", null);
+  let products = await __kvGet(env, "store_products", null);
+  let reviews = await __kvGet(env, "reviews_data", []);
+
+  if (!settings || typeof settings !== "object") settings = __defaultStoreSettings();
+  if (!Array.isArray(sections) || !sections.length) sections = __defaultSections();
+  if (!Array.isArray(products)) products = __defaultProducts();
+  if (!Array.isArray(reviews)) reviews = [];
+
+  return { settings, sections, products, reviews };
+}
+
+function __storeCss(theme) {
+  const t = Object.assign({
+    bg: "#0B0C10",
+    card: "#F7F3EA",
+    gold: "#D4AF37",
+    copper: "#C87D3B",
+    sale: "#9B1B30",
+    textDark: "#1A1A1A",
+    fontHeading: "'Playfair Display', Georgia, serif",
+    fontBody: "'Inter', Arial, sans-serif"
+  }, theme || {});
+
+  return `
+    :root{
+      --bg:${t.bg}; --card:${t.card}; --gold:${t.gold}; --copper:${t.copper};
+      --sale:${t.sale}; --text-dark:${t.textDark}; --fh:${t.fontHeading}; --fb:${t.fontBody};
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;background:var(--bg);color:#E8E4D9;font-family:var(--fb);line-height:1.5;}
+    a{color:inherit;text-decoration:none;}
+    .wrap{max-width:1120px;margin:0 auto;padding:16px;}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid rgba(212,175,55,.25);}
+    .brand{font-family:var(--fh);font-size:1.3rem;color:var(--gold);letter-spacing:.5px;}
+    .pill{background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.4);color:var(--gold);padding:6px 12px;border-radius:999px;font-size:.8rem;}
+    .hero{background:linear-gradient(135deg,rgba(212,175,55,.14),rgba(200,125,59,.08));border:1px solid rgba(212,175,55,.3);border-radius:18px;padding:22px;margin:16px 0;}
+    .hero h1{font-family:var(--fh);color:var(--gold);margin:0 0 8px;font-size:1.8rem;}
+    .hero p{margin:0;color:#d8d3c6;font-size:.95rem;}
+    .trust{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+    .trust span{background:rgba(30,125,58,.15);border:1px solid rgba(30,125,58,.5);color:#9be3b2;padding:5px 10px;border-radius:8px;font-size:.78rem;}
+    .section-title{font-family:var(--fh);color:var(--gold);font-size:1.35rem;margin:24px 0 12px;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;}
+    .card{background:var(--card);color:var(--text-dark);border-radius:14px;overflow:hidden;border:1px solid rgba(212,175,55,.35);display:flex;flex-direction:column;}
+    .card-img{position:relative;width:100%;aspect-ratio:1/1;background:#eee;overflow:hidden;}
+    .card-img img{width:100%;height:100%;object-fit:cover;display:block;}
+    .sale-badge{position:absolute;top:8px;left:8px;background:var(--sale);color:#fff;font-size:.68rem;font-weight:800;padding:4px 8px;border-radius:6px;letter-spacing:.4px;}
+    .gold-badge{position:absolute;top:8px;right:8px;background:var(--gold);color:#111;font-size:.65rem;font-weight:800;padding:4px 8px;border-radius:6px;}
+    .card-body{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1;}
+    .card-name{font-weight:700;font-size:.9rem;line-height:1.25;}
+    .sold{font-size:.72rem;color:#8a5a1f;font-weight:700;}
+    .price-row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+    .price-now{font-size:1.05rem;font-weight:900;color:#0b3d1f;}
+    .price-old{font-size:.78rem;text-decoration:line-through;color:#8a8a8a;}
+    .variants{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px;}
+    .v-btn{border:1px solid #c9c3b4;background:#fff;color:#222;padding:3px 7px;border-radius:6px;font-size:.7rem;cursor:pointer;}
+    .v-btn.active{background:#111;color:var(--gold);border-color:var(--gold);}
+    .add-btn{margin-top:auto;background:#111;color:var(--gold);border:1px solid var(--gold);padding:8px 10px;border-radius:8px;font-weight:800;font-size:.8rem;cursor:pointer;}
+    .wa-float{position:fixed;right:16px;bottom:16px;background:#25D366;color:#fff;padding:12px 16px;border-radius:999px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.4);z-index:50;}
+    .footer{text-align:center;color:#9c9688;font-size:.8rem;padding:24px 0;border-top:1px solid rgba(212,175,55,.2);margin-top:30px;}
+    @media(min-width:700px){ .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));} }
+  `;
+}
+
+function __renderProductCard(p, settings) {
+  const variants = Array.isArray(p.variants) && p.variants.length ? p.variants : [{ label: "1 KG", price: 0, oldPrice: 0 }];
+  const first = variants[0];
+  const hasSale = Number(first.oldPrice || 0) > Number(first.price || 0);
+  const salePct = hasSale ? Math.round(((first.oldPrice - first.price) / first.oldPrice) * 100) : 0;
+
+  const vHtml = variants.map((v, i) => `
+    <button type="button" class="v-btn ${i === 0 ? "active" : ""}"
+      data-v-label="${__esc(v.label)}"
+      data-v-price="${Number(v.price || 0)}"
+      data-v-old="${Number(v.oldPrice || 0)}">${__esc(v.label)}</button>
+  `).join("");
+
+  return `
+    <article class="card" data-product-id="${__esc(p.id)}">
+      <div class="card-img">
+        ${hasSale ? `<span class="sale-badge">${salePct}% OFF</span>` : ""}
+        ${p.badge ? `<span class="gold-badge">${__esc(p.badge)}</span>` : ""}
+        <img src="${__esc(p.image || "")}" alt="${__esc(p.name)}" loading="lazy">
+      </div>
+      <div class="card-body">
+        <div class="card-name">${__esc(p.name)}</div>
+        ${p.soldCount ? `<div class="sold">🔥 ${__esc(p.soldCount)} Units Sold</div>` : ""}
+        <div class="price-row">
+          <span class="price-now" data-price-now>${__money(first.price)}</span>
+          ${hasSale ? `<span class="price-old" data-price-old>${__money(first.oldPrice)}</span>` : ""}
+        </div>
+        <div class="variants">${vHtml}</div>
+        <button type="button" class="add-btn" data-add-cart>Add to Cart / Order COD</button>
+      </div>
+    </article>
+  `;
+}
+
+function __renderStoreSSRHtml({ settings, sections, products, reviews, activeSection }) {
+  const visibleSections = sections.filter(s => s.visible !== false).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const activeId = activeSection ? activeSection.id : (visibleSections[0] ? visibleSections[0].id : "");
+  const list = products.filter(p => p.visible !== false && (!activeId || p.sectionId === activeId || !p.sectionId)).sort((a, b) => (a.order || 0) - (b.order || 0));
+
+  const title = activeSection
+    ? `${activeSection.name} — Royal Chilgoza & Dry Fruits Store`
+    : `${settings.storeName || "Royal Store"} — 100% Natural & Wild-Harvested`;
+
+  const desc = activeSection
+    ? `Buy ${activeSection.name} online in Pakistan with COD. Hand-harvested from Diamer, Chilas, Gilgit-Baltistan.`
+    : `Royal Chilgoza Pine Nuts, Shilajit and premium Dry Fruits. COD all over Pakistan, By-Hand Rawalpindi, Overseas via Pakistan Post.`;
+
+  const jsonLdProducts = list.slice(0, 10).map(p => {
+    const v = (Array.isArray(p.variants) && p.variants[0]) ? p.variants[0] : { price: 0 };
+    return {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": p.name,
+      "image": p.image || undefined,
+      "description": p.desc || desc,
+      "brand": { "@type": "Brand", "name": "Royal Chilgoza Pine Nuts" },
+      "offers": {
+        "@type": "Offer",
+        "priceCurrency": "PKR",
+        "price": String(v.price || 0),
+        "availability": "https://schema.org/InStock",
+        "url": `${ROYAL_STORE_BASE}/store/${activeSection ? activeSection.id : ""}`
+      }
+    };
+  });
+
+  const catTabs = visibleSections.map(s => `
+    <a class="pill" href="/store/${__esc(s.id)}" style="${s.id === activeId ? 'background:var(--gold);color:#111;font-weight:800;' : ''}">${__esc(s.name)}</a>
+  `).join(" ");
+
+  const cardsHtml = list.length
+    ? list.map(p => __renderProductCard(p, settings)).join("")
+    : `<p style="color:#aaa;">Products coming soon.</p>`;
+
+  const waText = encodeURIComponent("Assalam o Alaikum, mujhe Royal Store se order karna hai.");
+  const waLink = `https://wa.me/${settings.whatsapp || ROYAL_WA_NUMBER}?text=${waText}`;
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${__esc(title)}</title>
+  <meta name="description" content="${__esc(desc)}">
+  <link rel="canonical" href="${ROYAL_STORE_BASE}/store${activeSection ? "/" + __esc(activeSection.id) : ""}">
+  <meta property="og:title" content="${__esc(title)}">
+  <meta property="og:description" content="${__esc(desc)}">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <script type="application/ld+json">${JSON.stringify(jsonLdProducts)}</script>
+  <style>${__storeCss(settings.theme)}</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">${__esc(settings.storeName || "Royal Store")}</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <a class="pill" href="/">Main Website</a>
+        <span class="pill" id="cartCountPill">Cart: 0</span>
+      </div>
+    </div>
+
+    <div class="hero">
+      <h1>${__esc(settings.storeName || "Royal Chilgoza & Dry Fruits")}</h1>
+      <p>From Diamer, Chilas, Gilgit-Baltistan, Pakistan — 100% Natural & Wild-Harvested. Cash on Delivery all over Pakistan, By-Hand pickup in Rawalpindi, Overseas via Pakistan Post.</p>
+      <div class="trust">
+        <span>✓ COD All Pakistan</span>
+        <span>✓ Rawalpindi By-Hand</span>
+        <span>✓ Overseas 104 Countries</span>
+        <span>✓ WhatsApp Confirmed Orders</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">${catTabs}</div>
+
+    <h2 class="section-title">${__esc(activeSection ? activeSection.name : "All Products")}</h2>
+    <div class="grid" id="storeProductGrid">${cardsHtml}</div>
+
+    <div class="footer">
+      Royal Chilgoza Pine Nuts · Chilas (GB) & Committee Chowk, Rawalpindi · WhatsApp: +${__esc(settings.whatsapp || ROYAL_WA_NUMBER)}
+    </div>
+  </div>
+
+  <a class="wa-float" href="${waLink}" target="_blank" rel="noopener">WhatsApp</a>
+
+  <script>
+    window.__ROYAL_STORE_DATA__ = ${JSON.stringify({ settings, sections: visibleSections, products: list })};
+  </script>
+  <script src="/app.js" defer></script>
+</body>
+</html>`;
+}
+
+function __renderOrderPortalHtml(order, settings) {
+  const p = order.product || {};
+  const v = order.variant || {};
+  const waNum = settings.whatsapp || ROYAL_WA_NUMBER;
+  const waMsg = encodeURIComponent(
+    `Assalam o Alaikum. Order ${order.id} | ${p.name || ""} (${v.label || ""}) | Qty: ${order.qty || 1} | Total: PKR ${order.total || 0}`
+  );
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order ${__esc(order.id)} — Royal Chilgoza</title>
+  <style>${__storeCss(settings.theme)}
+    .box{max-width:560px;margin:24px auto;background:var(--card);color:var(--text-dark);border-radius:16px;padding:18px;border:1px solid var(--gold);}
+    .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #ddd;font-size:.9rem;}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;font-weight:800;cursor:pointer;border:none;margin:6px 4px 0 0;font-size:.88rem;}
+    .b-confirm{background:#1E7D3A;color:#fff;}
+    .b-cancel{background:var(--sale);color:#fff;}
+    .b-change{background:var(--copper);color:#fff;}
+    .b-wa{background:#25D366;color:#fff;}
+    input,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #ccc;margin-top:6px;font-family:inherit;}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2 style="margin:0 0 4px;color:var(--sale);">Order #${__esc(order.id)}</h2>
+    <div style="font-size:.8rem;color:#666;margin-bottom:10px;">Status: <b id="ordStatus">${__esc(order.status || "New")}</b></div>
+
+    <div class="row"><span>Product</span><b>${__esc(p.name || "")}</b></div>
+    <div class="row"><span>Size / Weight</span><b>${__esc(v.label || "")}</b></div>
+    <div class="row"><span>Quantity</span><b>${__esc(order.qty || 1)}</b></div>
+    <div class="row"><span>Total</span><b>${__money(order.total || 0)}</b></div>
+    <div class="row"><span>Delivery</span><b>${__esc(order.deliveryMethod || "COD")}</b></div>
+    <div class="row"><span>Name</span><b>${__esc(order.customer?.name || "")}</b></div>
+    <div class="row"><span>Phone</span><b>${__esc(order.customer?.phone || "")}</b></div>
+    <div class="row"><span>Address</span><b>${__esc(order.customer?.address || "")}</b></div>
+
+    <div style="margin-top:12px;">
+      <button class="btn b-confirm" onclick="doAction('confirm')">✅ Confirm Order</button>
+      <button class="btn b-cancel" onclick="doAction('cancel')">❌ Cancel Order</button>
+      <button class="btn b-change" onclick="toggleChange()">✏️ Change Address / Qty</button>
+      <a class="btn b-wa" href="https://wa.me/${__esc(waNum)}?text=${waMsg}" target="_blank" rel="noopener">💬 WhatsApp Us</a>
+    </div>
+
+    <div id="changeBox" style="display:none;margin-top:12px;">
+      <textarea id="newAddr" rows="2" placeholder="New complete address / city"></textarea>
+      <input id="newQty" type="number" min="1" placeholder="New quantity (e.g. 1)">
+      <button class="btn b-change" onclick="doAction('change')">Submit Change Request</button>
+    </div>
+
+    <div id="msg" style="margin-top:10px;font-weight:700;font-size:.85rem;"></div>
+  </div>
+
+  <script>
+    const ORDER_ID = ${JSON.stringify(order.id)};
+    const ORDER_TOKEN = ${JSON.stringify(order.token || "")};
+    function toggleChange(){
+      const b = document.getElementById('changeBox');
+      b.style.display = b.style.display === 'none' ? 'block' : 'none';
+    }
+    async function doAction(action){
+      const address = (document.getElementById('newAddr') || {}).value || '';
+      const qty = (document.getElementById('newQty') || {}).value || '';
+      const msgEl = document.getElementById('msg');
+      msgEl.textContent = 'Please wait...';
+      try {
+        const r = await fetch('/api/order/action', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ id: ORDER_ID, token: ORDER_TOKEN, action, address, qty })
+        });
+        const d = await r.json();
+        if(!d.ok){ msgEl.textContent = '❌ ' + (d.error || 'Failed'); return; }
+        if(d.status) document.getElementById('ordStatus').textContent = d.status;
+        msgEl.textContent = '✅ ' + (d.message || 'Done');
+        if(action === 'cancel' || action === 'confirm'){
+          document.querySelectorAll('.btn').forEach(b => b.disabled = true);
+        }
+      } catch(e){
+        msgEl.textContent = '❌ Network error';
+      }
+    }
+  </script>
+</body>
+</html>`;
+}
+
+async function handleStoreAPIAndSSR(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+
+  if (request.method === "OPTIONS" && path.startsWith("/api/")) {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization"
+      }
+    });
+  }
+
+  // 1) Public Store Data
+  if (path === "/api/store/public" && request.method === "GET") {
+    const data = await __getStoreData(env);
+    const publishedReviews = data.reviews.filter(r => r && r.published === true);
+    const visibleSections = data.sections.filter(s => s.visible !== false);
+    const visibleProducts = data.products.filter(p => p.visible !== false);
+    return __jsonResp({
+      ok: true,
+      settings: data.settings,
+      sections: visibleSections,
+      products: visibleProducts,
+      reviews: publishedReviews
+    });
+  }
+
+  // 2) Place COD / Online Order (Public Safe)
+  if (path === "/api/store/order" && request.method === "POST") {
+    try {
+      const body = await request.json();
+      const data = await __getStoreData(env);
+      const settings = data.settings;
+      const phoneRaw = String(body.phone || "").trim();
+      const phoneNorm = __normPhone(phoneRaw);
+
+      if (!body.name || !phoneRaw || !body.address) {
+        return __jsonResp({ ok: false, error: "Name, phone and address are required." }, 400);
+      }
+
+      // Blacklist check
+      const blocked = await __kvGet(env, "blocked_numbers", []);
+      if (Array.isArray(blocked) && blocked.some(b => __normPhone(b.phone || b) === phoneNorm)) {
+        return __jsonResp({ ok: false, error: "This phone number is blocked due to previous fake/returned orders. Please contact on WhatsApp." }, 403);
+      }
+
+      // Validate product & variant server-side
+      const prod = data.products.find(p => p.id === body.productId);
+      if (!prod) return __jsonResp({ ok: false, error: "Product not found." }, 404);
+
+      const variants = Array.isArray(prod.variants) && prod.variants.length ? prod.variants : [{ label: "1 KG", price: 0 }];
+      const chosenVariant = variants.find(v => v.label === body.variantLabel) || variants[0];
+      const qty = Math.max(1, parseInt(body.qty || 1, 10) || 1);
+      const subtotal = Number(chosenVariant.price || 0) * qty;
+
+      const paymentMode = String(body.paymentMode || "cod_advance");
+      let discount = 0;
+      let advanceDue = 0;
+      if (paymentMode === "full_online") {
+        discount = Number(settings.onlineDiscount || 0);
+      } else if (paymentMode === "cod_advance") {
+        advanceDue = Number(settings.advanceAmount || 0);
+      }
+      const total = Math.max(0, subtotal - discount);
+
+      const orderId = "RC-" + Date.now().toString(36).toUpperCase().slice(-5) + Math.floor(100 + Math.random() * 900);
+      const token = crypto.randomUUID();
+
+      const cf = request.cf || {};
+      const orders = await __kvGet(env, "store_orders", []);
+      const order = {
+        id: orderId,
+        token,
+        createdAt: Date.now(),
+        status: "New",
+        source: "Website Store",
+        product: { id: prod.id, name: prod.name, image: prod.image || "" },
+        variant: { label: chosenVariant.label, price: Number(chosenVariant.price || 0) },
+        qty,
+        subtotal,
+        discount,
+        advanceDue,
+        total,
+        paymentMode,
+        deliveryMethod: body.deliveryMethod || "COD All Pakistan",
+        customer: {
+          name: String(body.name || "").trim(),
+          phone: phoneRaw,
+          phoneNorm,
+          city: String(body.city || "").trim(),
+          address: String(body.address || "").trim(),
+          note: String(body.note || "").trim(),
+          gps: String(body.gps || "").trim()
+        },
+        meta: {
+          country: cf.country || "",
+          city: cf.city || "",
+          region: cf.region || "",
+          timezone: cf.timezone || "",
+          ip: request.headers.get("CF-Connecting-IP") || ""
+        },
+        history: [{ action: "created", at: Date.now(), note: "Order placed via store" }]
+      };
+
+      orders.unshift(order);
+      await __kvPut(env, "store_orders", orders);
+
+      const portalUrl = `${ROYAL_STORE_BASE}/order/${orderId}?token=${token}`;
+      const waText = encodeURIComponent(
+        `Assalam o Alaikum, I placed an order ${orderId}:\n` +
+        `Product: ${prod.name} (${chosenVariant.label}) x${qty}\n` +
+        `Total: PKR ${total}\n` +
+        `Name: ${order.customer.name}\n` +
+        `Address: ${order.customer.address}\n` +
+        `Confirm Portal: ${portalUrl}`
+      );
+      const waLink = `https://wa.me/${settings.whatsapp || ROYAL_WA_NUMBER}?text=${waText}`;
+
+      return __jsonResp({
+        ok: true,
+        orderId,
+        token,
+        total,
+        advanceDue,
+        discount,
+        status: order.status,
+        portalUrl,
+        whatsappLink: waLink,
+        message: "Order received. Please confirm on WhatsApp or via Order Portal."
+      });
+    } catch (e) {
+      return __jsonResp({ ok: false, error: "Invalid request: " + e.message }, 400);
+    }
+  }
+
+  // 3) Customer Order Portal Data
+  if (path.startsWith("/api/order/portal/") && request.method === "GET") {
+    const id = decodeURIComponent(path.split("/").pop() || "");
+    const token = url.searchParams.get("token") || "";
+    const orders = await __kvGet(env, "store_orders", []);
+    const order = orders.find(o => o.id === id && (!o.token || o.token === token));
+    if (!order) return __jsonResp({ ok: false, error: "Order not found or invalid token." }, 404);
+    return __jsonResp({ ok: true, order });
+  }
+
+  // 4) Customer Action (Confirm / Cancel / Change Request)
+  if (path === "/api/order/action" && request.method === "POST") {
+    try {
+      const body = await request.json();
+      const orders = await __kvGet(env, "store_orders", []);
+      const idx = orders.findIndex(o => o.id === body.id && (!o.token || o.token === body.token));
+      if (idx === -1) return __jsonResp({ ok: false, error: "Order not found." }, 404);
+
+      const order = orders[idx];
+      const action = String(body.action || "");
+      const now = Date.now();
+
+      if (action === "confirm") {
+        order.status = "WhatsApp Confirmed";
+        order.history = order.history || [];
+        order.history.push({ action: "customer_confirm", at: now, note: "Confirmed via Order Portal" });
+        orders[idx] = order;
+        await __kvPut(env, "store_orders", orders);
+        return __jsonResp({ ok: true, status: order.status, message: "Order confirmed. Thank you!" });
+      }
+
+      if (action === "cancel") {
+        order.status = "Cancelled";
+        order.history = order.history || [];
+        order.history.push({ action: "customer_cancel", at: now, note: "Cancelled via Order Portal" });
+        orders[idx] = order;
+        await __kvPut(env, "store_orders", orders);
+        return __jsonResp({ ok: true, status: order.status, message: "Order cancelled." });
+      }
+
+      if (action === "change") {
+        const noteParts = [];
+        if (body.address) { order.customer.address = String(body.address).trim(); noteParts.push("Address changed"); }
+        if (body.qty) { order.qty = Math.max(1, parseInt(body.qty, 10) || order.qty); noteParts.push("Qty -> " + order.qty); }
+        order.status = "Change Requested";
+        order.history = order.history || [];
+        order.history.push({ action: "customer_change", at: now, note: noteParts.join("; ") || "Change requested" });
+        orders[idx] = order;
+        await __kvPut(env, "store_orders", orders);
+        return __jsonResp({ ok: true, status: order.status, message: "Change request submitted. We will update you." });
+      }
+
+      return __jsonResp({ ok: false, error: "Unknown action." }, 400);
+    } catch (e) {
+      return __jsonResp({ ok: false, error: e.message }, 400);
+    }
+  }
+
+  // 5) Public Review Submit (Always goes Hidden / Pending)
+  if (path === "/api/store/review" && request.method === "POST") {
+    try {
+      const body = await request.json();
+      const name = String(body.name || "").trim();
+      const text = String(body.text || "").trim();
+      const rating = Math.min(5, Math.max(1, parseInt(body.rating || 5, 10) || 5));
+      if (!name || !text) return __jsonResp({ ok: false, error: "Name and review text required." }, 400);
+
+      const reviews = await __kvGet(env, "reviews_data", []);
+      const arr = Array.isArray(reviews) ? reviews : [];
+      arr.unshift({
+        name,
+        country: String(body.country || "").trim(),
+        role: "Verified / Store Visitor",
+        rating,
+        text,
+        published: false, // Admin approval required
+        createdAt: Date.now()
+      });
+      await __kvPut(env, "reviews_data", arr);
+      return __jsonResp({ ok: true, message: "Thank you! Your review is submitted for moderation." });
+    } catch (e) {
+      return __jsonResp({ ok: false, error: e.message }, 400);
+    }
+  }
+
+  // 6) Order Portal HTML Page (/order/:id?token=...)
+  if (path.startsWith("/order/") && request.method === "GET") {
+    const id = decodeURIComponent(path.split("/")[2] || "");
+    const token = url.searchParams.get("token") || "";
+    const orders = await __kvGet(env, "store_orders", []);
+    const order = orders.find(o => o.id === id && (!o.token || o.token === token));
+    const data = await __getStoreData(env);
+    if (!order) {
+      return new Response("<h2 style='font-family:sans-serif;padding:20px;'>Order not found or invalid link.</h2>", {
+        status: 404,
+        headers: { "Content-Type": "text/html; charset=utf-8" }
+      });
+    }
+    return new Response(__renderOrderPortalHtml(order, data.settings), {
+      status: 200,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+
+  // 7) Sitemap for Store Sections
+  if (path === "/sitemap-store.xml" && request.method === "GET") {
+    const data = await __getStoreData(env);
+    const secs = data.sections.filter(s => s.visible !== false);
+    const urls = [`${ROYAL_STORE_BASE}/store`]
+      .concat(secs.map(s => `${ROYAL_STORE_BASE}/store/${s.id}`))
+      .map(u => `<url><loc>${u}</loc><changefreq>daily</changefreq><priority>0.8</priority></url>`)
+      .join("");
+    const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
+    return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+  }
+
+  // 8) Auto SSR for /store and /store/:slug
+  if ((path === "/store" || path === "/store/" || path.startsWith("/store/")) && request.method === "GET") {
+    const slug = path.startsWith("/store/") ? decodeURIComponent(path.split("/")[2] || "") : "";
+    const data = await __getStoreData(env);
+    const activeSection = slug ? data.sections.find(s => s.id === slug || __slug(s.name) === slug) : null;
+
+    if (slug && !activeSection) {
+      return new Response("<h2 style='font-family:sans-serif;padding:20px;'>Store section not found. <a href='/store'>Go to Store</a></h2>", {
+        status: 404,
+        headers: { "Content-Type": "text/html; charset=utf-8" }
+      });
+    }
+
+    const html = __renderStoreSSRHtml({
+      settings: data.settings,
+      sections: data.sections,
+      products: data.products,
+      reviews: data.reviews,
+      activeSection
+    });
+
+    return new Response(html, {
+      status: 200,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" }
+    });
+  }
+
+  return null;
+}
