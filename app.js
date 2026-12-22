@@ -4516,3 +4516,541 @@ function handleRoute() {
     openHubFromURL();
   }
 }
+/* =========================================================
+   ROYAL STORE FRONTEND + ADMIN MANAGER (STEP 2)
+   ⚠️ Existing site/hubs code untouched
+========================================================= */
+
+(function initRoyalStoreModule() {
+  const isStorePage = window.location.pathname === "/store" || window.location.pathname.startsWith("/store/");
+  const isAdmin = (typeof state !== "undefined" && state && state.admin) || sessionStorage.getItem("royalAdmin") === "1";
+  const token = (typeof state !== "undefined" && state && state.token) || sessionStorage.getItem("royalAdminToken") || "";
+
+  // Helpers
+  function esc(s) {
+    if (typeof escapeHtml === "function") return escapeHtml(s);
+    return String(s || "").replace(/[&<>'"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[c]));
+  }
+  function money(n) {
+    return "Rs. " + Number(n || 0).toLocaleString("en-PK");
+  }
+  async function kvGet(key, fallback) {
+    if (typeof getFromKV === "function") {
+      const v = await getFromKV(key);
+      return v === null || v === undefined ? fallback : v;
+    }
+    try {
+      const r = await fetch("/api/kv/get/" + encodeURIComponent(key));
+      const d = await r.json();
+      return d.ok && d.value !== null ? d.value : fallback;
+    } catch (e) { return fallback; }
+  }
+  async function kvSet(key, value) {
+    if (typeof saveToKV === "function") return await saveToKV(key, value);
+    try {
+      const r = await fetch("/api/kv/set", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({ key, value })
+      });
+      const d = await r.json();
+      return !!d.ok;
+    } catch (e) { return false; }
+  }
+  async function uploadImage(file) {
+    if (typeof uploadToCloudinary === "function") {
+      return await uploadToCloudinary(file, "store");
+    }
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("folder", "store");
+      const r = await fetch("/api/media/upload", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+        body: fd
+      });
+      const d = await r.json();
+      return d.ok ? d.url : null;
+    } catch (e) { return null; }
+  }
+
+  // Global store cache
+  let storeCache = { settings: null, sections: [], products: [] };
+
+  async function loadStorePublic() {
+    if (window.__ROYAL_STORE_DATA__) {
+      storeCache = window.__ROYAL_STORE_DATA__;
+      return storeCache;
+    }
+    try {
+      const r = await fetch("/api/store/public");
+      const d = await r.json();
+      if (d.ok) {
+        storeCache = { settings: d.settings, sections: d.sections || [], products: d.products || [] };
+      }
+    } catch (e) {}
+    return storeCache;
+  }
+
+  /* =====================================================
+     A) STORE FRONTEND: Variants + Cart + Checkout
+  ===================================================== */
+  let cart = [];
+  try { cart = JSON.parse(sessionStorage.getItem("royalStoreCart") || "[]"); } catch (e) { cart = []; }
+
+  function saveCart() {
+    sessionStorage.setItem("royalStoreCart", JSON.stringify(cart));
+    updateCartBadge();
+  }
+
+  function updateCartBadge() {
+    const pill = document.getElementById("cartCountPill");
+    if (pill) pill.textContent = "Cart: " + cart.reduce((a, b) => a + (b.qty || 1), 0);
+  }
+
+  function calcSalePct(price, oldPrice) {
+    const p = Number(price || 0), o = Number(oldPrice || 0);
+    if (o > p && o > 0) return Math.round(((o - p) / o) * 100);
+    return 0;
+  }
+
+  function bindStoreCards() {
+    const grid = document.getElementById("storeProductGrid");
+    if (!grid) return;
+
+    // Variant buttons
+    grid.querySelectorAll(".v-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".card");
+        if (!card) return;
+        card.querySelectorAll(".v-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const price = Number(btn.dataset.vPrice || 0);
+        const oldPrice = Number(btn.dataset.vOld || 0);
+        const nowEl = card.querySelector("[data-price-now]");
+        const oldEl = card.querySelector("[data-price-old]");
+        if (nowEl) nowEl.textContent = money(price);
+        if (oldEl) {
+          oldEl.textContent = money(oldPrice);
+          oldEl.style.display = oldPrice > price ? "inline" : "none";
+        }
+        const saleBadge = card.querySelector(".sale-badge");
+        if (saleBadge) {
+          const pct = calcSalePct(price, oldPrice);
+          saleBadge.textContent = pct > 0 ? pct + "% OFF" : "";
+          saleBadge.style.display = pct > 0 ? "inline-block" : "none";
+        }
+      });
+    });
+
+    // Add to Cart / Order COD
+    grid.querySelectorAll("[data-add-cart]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".card");
+        if (!card) return;
+        const prodId = card.dataset.productId;
+        const activeV = card.querySelector(".v-btn.active") || card.querySelector(".v-btn");
+        const variantLabel = activeV ? activeV.dataset.vLabel : "1 KG";
+        const price = activeV ? Number(activeV.dataset.vPrice || 0) : 0;
+        const oldPrice = activeV ? Number(activeV.dataset.vOld || 0) : 0;
+        const nameEl = card.querySelector(".card-name");
+        const imgEl = card.querySelector("img");
+        const product = {
+          id: prodId,
+          name: nameEl ? nameEl.textContent.trim() : "Product",
+          image: imgEl ? imgEl.src : "",
+          variantLabel,
+          price,
+          oldPrice,
+          qty: 1
+        };
+        openCheckoutModal(product);
+      });
+    });
+
+    updateCartBadge();
+  }
+
+  function openCheckoutModal(product) {
+    const existing = document.getElementById("royalCheckoutModal");
+    if (existing) existing.remove();
+
+    const s = storeCache.settings || {};
+    const advance = Number(s.advanceAmount || 500);
+    const onlineDiscount = Number(s.onlineDiscount || 200);
+
+    const modal = document.createElement("div");
+    modal.id = "royalCheckoutModal";
+    modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;";
+    modal.innerHTML = `
+      <div style="background:#F7F3EA;color:#1A1A1A;width:100%;max-width:480px;border-radius:16px;padding:18px;border:2px solid #D4AF37;max-height:92vh;overflow:auto;font-family:Arial,sans-serif;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;color:#9B1B30;font-size:1.1rem;">Order / Checkout (COD)</h3>
+          <button type="button" id="rcCloseBtn" style="border:none;background:#eee;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">✕</button>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #ddd;border-radius:10px;padding:8px;margin-bottom:10px;">
+          ${product.image ? `<img src="${esc(product.image)}" style="width:58px;height:58px;object-fit:cover;border-radius:8px;">` : ""}
+          <div style="flex:1;">
+            <div style="font-weight:800;font-size:.88rem;">${esc(product.name)}</div>
+            <div style="font-size:.78rem;color:#555;">Size: <b>${esc(product.variantLabel)}</b> · ${money(product.price)}</div>
+          </div>
+        </div>
+
+        <label style="font-size:.78rem;font-weight:700;">Full Name *</label>
+        <input id="rcName" type="text" placeholder="Aap ka naam" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+
+        <label style="font-size:.78rem;font-weight:700;">WhatsApp / Mobile Number *</label>
+        <input id="rcPhone" type="tel" placeholder="03XXXXXXXXX" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+
+        <label style="font-size:.78rem;font-weight:700;">City</label>
+        <input id="rcCity" type="text" placeholder="City / District" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+
+        <label style="font-size:.78rem;font-weight:700;">Complete Address *</label>
+        <textarea id="rcAddress" rows="2" placeholder="House, street, area, landmark..." style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;"></textarea>
+
+        <label style="font-size:.78rem;font-weight:700;">Delivery Method</label>
+        <select id="rcDelivery" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+          <option value="COD All Pakistan">COD All Pakistan (Leopards / TCS / PakPost)</option>
+          <option value="Rawalpindi By-Hand Pickup">Rawalpindi / Islamabad By-Hand (Committee Chowk)</option>
+          <option value="Overseas Pakistan Post">Overseas Gift Parcel (Pakistan Post)</option>
+        </select>
+
+        <label style="font-size:.78rem;font-weight:700;">Quantity (Kg / Packs)</label>
+        <input id="rcQty" type="number" min="1" value="1" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+
+        <label style="font-size:.78rem;font-weight:700;">Payment Option</label>
+        <select id="rcPayment" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+          <option value="cod_advance">COD + Rs.${advance} Advance (JazzCash/EasyPaisa/Bank)</option>
+          <option value="cod_only">Pure COD (WhatsApp Confirmation)</option>
+          <option value="full_online">Full Online Payment (Rs.${onlineDiscount} OFF)</option>
+        </select>
+
+        <button type="button" id="rcSubmitBtn" style="width:100%;background:#111;color:#D4AF37;border:1px solid #D4AF37;padding:12px;border-radius:10px;font-weight:900;font-size:.95rem;margin-top:8px;cursor:pointer;">
+          Place Order (Confirm via WhatsApp / Portal)
+        </button>
+        <div id="rcMsg" style="margin-top:8px;font-size:.82rem;font-weight:700;text-align:center;"></div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    modal.querySelector("#rcCloseBtn").onclick = () => modal.remove();
+    modal.querySelector("#rcSubmitBtn").onclick = async () => {
+      const msg = modal.querySelector("#rcMsg");
+      const name = modal.querySelector("#rcName").value.trim();
+      const phone = modal.querySelector("#rcPhone").value.trim();
+      const city = modal.querySelector("#rcCity").value.trim();
+      const address = modal.querySelector("#rcAddress").value.trim();
+      const deliveryMethod = modal.querySelector("#rcDelivery").value;
+      const qty = Math.max(1, parseInt(modal.querySelector("#rcQty").value || 1, 10));
+      const paymentMode = modal.querySelector("#rcPayment").value;
+
+      if (!name || !phone || !address) {
+        msg.style.color = "#9B1B30";
+        msg.textContent = "❌ Name, phone aur address zaroori hain.";
+        return;
+      }
+      msg.style.color = "#333";
+      msg.textContent = "Placing order...";
+
+      try {
+        const r = await fetch("/api/store/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            productId: product.id,
+            variantLabel: product.variantLabel,
+            qty,
+            name, phone, city, address,
+            deliveryMethod, paymentMode
+          })
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          msg.style.color = "#9B1B30";
+          msg.textContent = "❌ " + (d.error || "Order failed");
+          return;
+        }
+        modal.querySelector("div").innerHTML = `
+          <h3 style="margin:0 0 8px;color:#1E7D3A;">✅ Order Placed: ${esc(d.orderId)}</h3>
+          <p style="font-size:.9rem;margin:6px 0;">Total: <b>${money(d.total)}</b>${d.advanceDue ? ` · Advance due: <b>${money(d.advanceDue)}</b>` : ""}</p>
+          <p style="font-size:.85rem;color:#444;">Please confirm your order on WhatsApp ya neeche Customer Portal khol kar Confirm dabayein:</p>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+            <a href="${esc(d.whatsappLink)}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;text-align:center;padding:11px;border-radius:10px;font-weight:800;text-decoration:none;">💬 Send on WhatsApp</a>
+            <a href="${esc(d.portalUrl)}" target="_blank" rel="noopener" style="background:#D4AF37;color:#111;text-align:center;padding:11px;border-radius:10px;font-weight:800;text-decoration:none;">📦 Open Order Portal (Confirm / Change)</a>
+            <button type="button" onclick="document.getElementById('royalCheckoutModal').remove()" style="background:#eee;color:#111;border:none;padding:10px;border-radius:10px;font-weight:700;cursor:pointer;">Close</button>
+          </div>
+        `;
+      } catch (e) {
+        msg.style.color = "#9B1B30";
+        msg.textContent = "❌ Network error: " + e.message;
+      }
+    };
+  }
+
+  /* =====================================================
+     B) ADMIN STORE MANAGER (Products, Sections, Settings)
+  ===================================================== */
+  function ensureAdminFloatBtn() {
+    if (!isAdmin) return;
+    if (document.getElementById("royalStoreAdminFab")) return;
+    const btn = document.createElement("button");
+    btn.id = "royalStoreAdminFab";
+    btn.type = "button";
+    btn.textContent = "🛠 Store Admin";
+    btn.style.cssText = "position:fixed;left:14px;bottom:16px;z-index:9998;background:#111;color:#D4AF37;border:2px solid #D4AF37;padding:10px 14px;border-radius:999px;font-weight:900;font-size:.82rem;box-shadow:0 4px 16px rgba(0,0,0,.5);cursor:pointer;";
+    btn.onclick = openAdminPanel;
+    document.body.appendChild(btn);
+  }
+
+  async function openAdminPanel() {
+    const existing = document.getElementById("royalAdminPanelModal");
+    if (existing) existing.remove();
+
+    const settings = await kvGet("store_settings", storeCache.settings || {});
+    const sections = await kvGet("store_sections", storeCache.sections || []);
+    const products = await kvGet("store_products", storeCache.products || []);
+
+    const modal = document.createElement("div");
+    modal.id = "royalAdminPanelModal";
+    modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:10000;display:flex;align-items:center;justify-content:center;padding:10px;overflow:auto;";
+    modal.innerHTML = `
+      <div style="background:#14161A;color:#E8E4D9;width:100%;max-width:560px;border-radius:16px;border:2px solid #D4AF37;padding:16px;max-height:94vh;overflow:auto;font-family:Arial,sans-serif;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;color:#D4AF37;">🛠 Royal Store Admin</h3>
+          <button type="button" id="raClose" style="background:#333;color:#fff;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;">✕</button>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" data-ra-tab="products" class="ra-tab" style="background:#D4AF37;color:#111;border:none;padding:7px 10px;border-radius:8px;font-weight:800;cursor:pointer;">Products</button>
+          <button type="button" data-ra-tab="sections" class="ra-tab" style="background:#333;color:#D4AF37;border:none;padding:7px 10px;border-radius:8px;font-weight:800;cursor:pointer;">Sections</button>
+          <button type="button" data-ra-tab="settings" class="ra-tab" style="background:#333;color:#D4AF37;border:none;padding:7px 10px;border-radius:8px;font-weight:800;cursor:pointer;">Settings</button>
+        </div>
+
+        <div id="raBody"></div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal.querySelector("#raClose").onclick = () => modal.remove();
+
+    const body = modal.querySelector("#raBody");
+
+    function renderProductsTab() {
+      body.innerHTML = `
+        <button type="button" id="raAddProd" style="background:#1E7D3A;color:#fff;border:none;padding:9px 12px;border-radius:8px;font-weight:800;margin-bottom:10px;cursor:pointer;">➕ Add New Product</button>
+        <div id="raProdList"></div>
+      `;
+      const listEl = body.querySelector("#raProdList");
+      listEl.innerHTML = products.map((p, idx) => {
+        const v0 = (p.variants && p.variants[0]) || { label: "1 KG", price: 0, oldPrice: 0 };
+        return `
+          <div style="background:#1f2329;border:1px solid #333;border-radius:10px;padding:10px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;gap:8px;">
+              <b style="color:#D4AF37;font-size:.9rem;">${esc(p.name)}</b>
+              <span style="font-size:.75rem;color:#aaa;">${esc(p.sectionId || "")}</span>
+            </div>
+            <div style="font-size:.8rem;margin:4px 0;color:#ccc;">${esc(v0.label)}: <b>${money(v0.price)}</b> ${v0.oldPrice > v0.price ? `<s>${money(v0.oldPrice)}</s>` : ""}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+              <button type="button" data-edit-prod="${idx}" style="background:#D4AF37;color:#111;border:none;padding:5px 9px;border-radius:6px;font-weight:700;cursor:pointer;">✏️ Edit</button>
+              <button type="button" data-del-prod="${idx}" style="background:#9B1B30;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-weight:700;cursor:pointer;">🗑 Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("") || `<p style="color:#aaa;font-size:.85rem;">No products yet.</p>`;
+
+      body.querySelector("#raAddProd").onclick = () => openProductForm(null);
+      listEl.querySelectorAll("[data-edit-prod]").forEach(b => b.onclick = () => openProductForm(+b.dataset.editProd));
+      listEl.querySelectorAll("[data-del-prod]").forEach(b => b.onclick = async () => {
+        if (!confirm("Delete product?")) return;
+        products.splice(+b.dataset.delProd, 1);
+        await kvSet("store_products", products);
+        renderProductsTab();
+      });
+    }
+
+    function openProductForm(index) {
+      const isNew = index === null || index === undefined || index === -1;
+      const p = isNew ? {
+        id: "prod_" + Date.now(),
+        sectionId: (sections[0] && sections[0].id) || "sec_chilgoza",
+        name: "", nameUr: "", desc: "", badge: "SALE", soldCount: "", image: "", pdfUrl: "",
+        variants: [{ label: "1 KG", price: 7000, oldPrice: 8500 }],
+        visible: true, order: products.length + 1
+      } : JSON.parse(JSON.stringify(products[index]));
+
+      const variantsStr = (p.variants || []).map(v => `${v.label}|${v.price}|${v.oldPrice || 0}`).join("\n");
+
+      body.innerHTML = `
+        <h4 style="color:#D4AF37;margin:6px 0;">${isNew ? "Add Product" : "Edit Product"}</h4>
+        <label style="font-size:.78rem;">Name (EN) *</label>
+        <input id="rpName" value="${esc(p.name)}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+        <label style="font-size:.78rem;">Name (UR)</label>
+        <input id="rpNameUr" value="${esc(p.nameUr || "")}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+        <label style="font-size:.78rem;">Section</label>
+        <select id="rpSection" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+          ${sections.map(s => `<option value="${esc(s.id)}" ${s.id === p.sectionId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}
+        </select>
+        <label style="font-size:.78rem;">Description</label>
+        <textarea id="rpDesc" rows="2" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">${esc(p.desc || "")}</textarea>
+        <label style="font-size:.78rem;">Badge (SALE / BEST SELLING / Premium)</label>
+        <input id="rpBadge" value="${esc(p.badge || "")}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+        <label style="font-size:.78rem;">Sold Count (e.g. 1250+)</label>
+        <input id="rpSold" value="${esc(p.soldCount || "")}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+        <label style="font-size:.78rem;">Image URL</label>
+        <input id="rpImage" value="${esc(p.image || "")}" style="width:100%;padding:8px;margin:4px 0 4px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+        <input id="rpFile" type="file" accept="image/*" style="margin:4px 0 8px;color:#ccc;">
+        <label style="font-size:.78rem;">Variants (each line: Label|Price|OldPrice)</label>
+        <textarea id="rpVariants" rows="3" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">${esc(variantsStr)}</textarea>
+        <div id="rpMsg" style="font-size:.8rem;margin-bottom:8px;"></div>
+        <button type="button" id="rpSave" style="background:#1E7D3A;color:#fff;border:none;padding:10px 14px;border-radius:8px;font-weight:800;cursor:pointer;">Save Product</button>
+        <button type="button" id="rpCancel" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer;margin-left:6px;">Cancel</button>
+      `;
+
+      body.querySelector("#rpCancel").onclick = renderProductsTab;
+      body.querySelector("#rpSave").onclick = async () => {
+        const msg = body.querySelector("#rpMsg");
+        const name = body.querySelector("#rpName").value.trim();
+        if (!name) { msg.textContent = "❌ Name required"; msg.style.color = "#ff6b6b"; return; }
+
+        let img = body.querySelector("#rpImage").value.trim();
+        const file = body.querySelector("#rpFile").files[0];
+        if (file) {
+          msg.textContent = "Uploading image..."; msg.style.color = "#D4AF37";
+          const url = await uploadImage(file);
+          if (!url) { msg.textContent = "❌ Upload failed"; msg.style.color = "#ff6b6b"; return; }
+          img = url;
+        }
+
+        const variants = body.querySelector("#rpVariants").value.split("\n").map(line => {
+          const parts = line.split("|").map(x => x.trim());
+          return { label: parts[0] || "1 KG", price: Number(parts[1] || 0), oldPrice: Number(parts[2] || 0) };
+        }).filter(v => v.label);
+
+        p.name = name;
+        p.nameUr = body.querySelector("#rpNameUr").value.trim();
+        p.sectionId = body.querySelector("#rpSection").value;
+        p.desc = body.querySelector("#rpDesc").value.trim();
+        p.badge = body.querySelector("#rpBadge").value.trim();
+        p.soldCount = body.querySelector("#rpSold").value.trim();
+        p.image = img;
+        p.variants = variants.length ? variants : [{ label: "1 KG", price: 0, oldPrice: 0 }];
+
+        if (isNew) products.push(p); else products[index] = p;
+
+        msg.textContent = "Saving..."; msg.style.color = "#D4AF37";
+        const ok = await kvSet("store_products", products);
+        if (ok) {
+          msg.textContent = "✅ Saved! Reloading store...";
+          setTimeout(() => window.location.reload(), 800);
+        } else {
+          msg.textContent = "❌ Save failed";
+          msg.style.color = "#ff6b6b";
+        }
+      };
+    }
+
+    function renderSectionsTab() {
+      body.innerHTML = `
+        <button type="button" id="raAddSec" style="background:#1E7D3A;color:#fff;border:none;padding:9px 12px;border-radius:8px;font-weight:800;margin-bottom:10px;cursor:pointer;">➕ Add New Section</button>
+        <div id="raSecList"></div>
+      `;
+      const listEl = body.querySelector("#raSecList");
+      listEl.innerHTML = sections.map((s, i) => `
+        <div style="background:#1f2329;border:1px solid #333;border-radius:10px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <b style="color:#D4AF37;">${esc(s.name)}</b>
+            <div style="font-size:.72rem;color:#aaa;">ID: ${esc(s.id)} · Order: ${esc(s.order || i + 1)}</div>
+          </div>
+          <div>
+            <button type="button" data-del-sec="${i}" style="background:#9B1B30;color:#fff;border:none;padding:5px 9px;border-radius:6px;cursor:pointer;">🗑</button>
+          </div>
+        </div>
+      `).join("");
+      listEl.querySelectorAll("[data-del-sec]").forEach(b => b.onclick = async () => {
+        if (!confirm("Delete section?")) return;
+        sections.splice(+b.dataset.delSec, 1);
+        await kvSet("store_sections", sections);
+        renderSectionsTab();
+      });
+      body.querySelector("#raAddSec").onclick = async () => {
+        const name = prompt("Section Name (e.g. Shilajit, Dry Fruits, Gift Boxes):");
+        if (!name) return;
+        const id = "sec_" + name.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 20) + "_" + Date.now().toString(36).slice(-3);
+        sections.push({ id, name, nameUr: "", badge: "New", banner: "", visible: true, order: sections.length + 1 });
+        await kvSet("store_sections", sections);
+        renderSectionsTab();
+      };
+    }
+
+    function renderSettingsTab() {
+      const th = settings.theme || {};
+      body.innerHTML = `
+        <label style="font-size:.78rem;">Store Name</label>
+        <input id="rsName" value="${esc(settings.storeName || "")}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+        <label style="font-size:.78rem;">WhatsApp Number</label>
+        <input id="rsWa" value="${esc(settings.whatsapp || "923336665688")}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+        <label style="font-size:.78rem;">COD Advance Amount (PKR)</label>
+        <input id="rsAdv" type="number" value="${Number(settings.advanceAmount || 500)}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+        <label style="font-size:.78rem;">Full Online Discount (PKR)</label>
+        <input id="rsDisc" type="number" value="${Number(settings.onlineDiscount || 200)}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+        <label style="font-size:.78rem;">Gold Color</label>
+        <input id="rsGold" type="color" value="${esc(th.gold || "#D4AF37")}" style="width:100%;height:36px;margin:4px 0 8px;">
+        <label style="font-size:.78rem;">Sale Badge Color</label>
+        <input id="rsSale" type="color" value="${esc(th.sale || "#9B1B30")}" style="width:100%;height:36px;margin:4px 0 8px;">
+        <div id="rsMsg" style="font-size:.8rem;margin-bottom:8px;"></div>
+        <button type="button" id="rsSave" style="background:#1E7D3A;color:#fff;border:none;padding:10px 14px;border-radius:8px;font-weight:800;cursor:pointer;">Save Settings</button>
+      `;
+      body.querySelector("#rsSave").onclick = async () => {
+        const msg = body.querySelector("#rsMsg");
+        settings.storeName = body.querySelector("#rsName").value.trim();
+        settings.whatsapp = body.querySelector("#rsWa").value.replace(/\D/g, "");
+        settings.advanceAmount = Number(body.querySelector("#rsAdv").value || 500);
+        settings.onlineDiscount = Number(body.querySelector("#rsDisc").value || 200);
+        settings.theme = Object.assign({}, settings.theme || {}, {
+          gold: body.querySelector("#rsGold").value,
+          sale: body.querySelector("#rsSale").value
+        });
+        msg.textContent = "Saving..."; msg.style.color = "#D4AF37";
+        const ok = await kvSet("store_settings", settings);
+        if (ok) {
+          msg.textContent = "✅ Settings saved!";
+          setTimeout(() => window.location.reload(), 800);
+        } else {
+          msg.textContent = "❌ Failed";
+          msg.style.color = "#ff6b6b";
+        }
+      };
+    }
+
+    modal.querySelectorAll(".ra-tab").forEach(btn => {
+      btn.onclick = () => {
+        modal.querySelectorAll(".ra-tab").forEach(b => {
+          b.style.background = "#333"; b.style.color = "#D4AF37";
+        });
+        btn.style.background = "#D4AF37"; btn.style.color = "#111";
+        const tab = btn.dataset.raTab;
+        if (tab === "products") renderProductsTab();
+        if (tab === "sections") renderSectionsTab();
+        if (tab === "settings") renderSettingsTab();
+      };
+    });
+
+    renderProductsTab();
+  }
+
+  // Init on DOM ready
+  async function boot() {
+    await loadStorePublic();
+    if (isStorePage) {
+      bindStoreCards();
+    }
+    ensureAdminFloatBtn();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
