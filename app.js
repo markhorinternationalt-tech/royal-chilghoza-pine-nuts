@@ -5339,8 +5339,9 @@ window.openRoyalCheckout = openCheckoutModal;
       ].join(" ");
 
       const prods = (data.products || [])
-        .filter(p => p.sectionId === sec.id && p.visible !== false)
-        .sort((a, b) => (a.order || 0) - (b.order || 0));
+  .filter(p => p.sectionId === sec.id && (admin || p.visible !== false))
+  .sort((a, b) => (a.order || 0) - (b.order || 0));
+if (!admin && prods.length === 0) return "";
 
       const adminSecBtns = admin ? `
         <div class="rms-admin-row">
