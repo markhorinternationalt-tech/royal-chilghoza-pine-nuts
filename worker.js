@@ -1748,7 +1748,7 @@ function __renderProductCard(p, settings) {
       <div class="card-img">
         ${hasSale ? `<span class="sale-badge">${salePct}% OFF</span>` : ""}
         ${p.badge ? `<span class="gold-badge">${__esc(p.badge)}</span>` : ""}
-        <img src="${__esc(p.image || "")}" alt="${__esc(p.name)}" loading="lazy">
+        <img src="${__esc(p.image || "")}" alt="" loading="lazy" onerror="this.remove()">
       </div>
       <div class="card-body">
         <div class="card-name">${__esc(p.name)}</div>
