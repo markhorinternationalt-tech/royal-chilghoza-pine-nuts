@@ -5502,7 +5502,29 @@ if (!admin && prods.length === 0) return "";
     root.querySelectorAll("[data-rms-add-prod]").forEach(el => {
       el.onclick = () => openProductModal(null, el.dataset.rmsAddProd);
     });
+    root.querySelectorAll("[data-rms-toggle-sec]").forEach(b => {
+  b.onclick = async (e) => {
+    e.stopPropagation();
+    const id = b.dataset.rmsToggleSec;
+    const sec = data.sections.find(x => x.id === id);
+    if (!sec) return;
+    sec.visible = (sec.visible === false) ? true : false;
+    await kvSetSafe("store_sections", data.sections);
+    render();
+  };
+});
 
+root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
+  b.onclick = async (e) => {
+    e.stopPropagation();
+    const id = b.dataset.rmsToggleProd;
+    const p = data.products.find(x => x.id === id);
+    if (!p) return;
+    p.visible = (p.visible === false) ? true : false;
+    await kvSetSafe("store_products", data.products);
+    render();
+  };
+});
     root.querySelectorAll("[data-rms-edit-sec]").forEach(b => {
       b.onclick = () => openSectionModal(b.dataset.rmsEditSec);
     });
