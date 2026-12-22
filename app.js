@@ -5377,7 +5377,7 @@ window.openRoyalCheckout = openCheckoutModal;
             <div class="rms-card-img">
               ${pct > 0 ? `<span class="rms-sale">${pct}% OFF</span>` : ""}
               ${p.badge ? `<span class="rms-goldtag">${esc(p.badge)}</span>` : ""}
-              ${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : ""}
+              ${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
             </div>
             <div class="rms-card-body">
               <div class="rms-card-name">${esc(pickName(p))}</div>
