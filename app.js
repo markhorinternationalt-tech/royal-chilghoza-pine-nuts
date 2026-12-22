@@ -5054,3 +5054,705 @@ function handleRoute() {
     boot();
   }
 })();
+
+/* =========================================================
+   ROYAL MAIN PAGE INLINE STORE SECTION (STEP 2B)
+   Gateways کے نیچے اور Gallery سے اوپر ڈائنامک اسٹور
+========================================================= */
+(function initMainPageRoyalStore() {
+  if (window.__royalMainStoreLoaded) return;
+  window.__royalMainStoreLoaded = true;
+
+  function esc(s) {
+    if (typeof escapeHtml === "function") return escapeHtml(s);
+    return String(s || "").replace(/[&<>'"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[c]));
+  }
+  function money(n) {
+    return "Rs. " + Number(n || 0).toLocaleString("en-PK");
+  }
+  function isAdminNow() {
+    return (typeof state !== "undefined" && state && state.admin) || sessionStorage.getItem("royalAdmin") === "1";
+  }
+  async function kvGetSafe(key, fallback) {
+    try {
+      if (typeof getFromKV === "function") {
+        const v = await getFromKV(key);
+        return v === null || v === undefined ? fallback : v;
+      }
+      const r = await fetch("/api/kv/get/" + encodeURIComponent(key));
+      const d = await r.json();
+      return d.ok && d.value !== null ? d.value : fallback;
+    } catch (e) { return fallback; }
+  }
+  async function kvSetSafe(key, value) {
+    try {
+      if (typeof saveToKV === "function") return await saveToKV(key, value);
+      const token = (typeof state !== "undefined" && state && state.token) || sessionStorage.getItem("royalAdminToken") || "";
+      const r = await fetch("/api/kv/set", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({ key, value })
+      });
+      const d = await r.json();
+      return !!d.ok;
+    } catch (e) { return false; }
+  }
+  async function uploadMediaFile(file, folder) {
+    try {
+      if (typeof uploadToCloudinary === "function") {
+        const url = await uploadToCloudinary(file, folder || "store");
+        if (url) return url;
+      }
+      const token = (typeof state !== "undefined" && state && state.token) || sessionStorage.getItem("royalAdminToken") || "";
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("folder", folder || "store");
+      const r = await fetch("/api/media/upload", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+        body: fd
+      });
+      const d = await r.json();
+      return d.ok ? d.url : null;
+    } catch (e) { return null; }
+  }
+
+  const DEFAULT_SETTINGS = {
+    storeName: "Royal Chilgoza & Dry Fruits Store",
+    storeNameUr: "رائل چلغوزہ اور خشک میوہ جات",
+    storeNameZh: "皇家松子与干果商店",
+    storeTagline: "From the wild mountains of Chilas to your doorstep — 100% Natural & Wild-Harvested.",
+    storeTaglineUr: "چلاس کے جنگلات سے آپ کے دروازے تک — 100% قدرتی اور جنگلی طور پر حاصل کردہ۔",
+    storeTaglineZh: "源自奇拉斯野生山林，直达您的家门 — 100% 天然野生采摘。",
+    whatsapp: "923336665688",
+    advanceAmount: 500,
+    onlineDiscount: 200,
+    theme: {
+      bg: "#07140c",
+      card: "#f7f3ea",
+      gold: "#d4af37",
+      copper: "#c87d3b",
+      sale: "#9b1b30",
+      fontHeading: "'Playfair Display', Georgia, serif",
+      fontBody: "'Inter', Arial, sans-serif"
+    }
+  };
+
+  const DEFAULT_SECTIONS = [
+    { id: "sec_chilgoza", name: "Chilgoza Pine Nuts", nameUr: "چلغوزہ پائن نٹس", nameZh: "巴基斯坦松子", badge: "BEST SELLING", banner: "", visible: true, order: 1, style: {} },
+    { id: "sec_shilajit", name: "Shilajit (Pure)", nameUr: "خالص سلاجیت", nameZh: "纯天然喜来芝", badge: "PREMIUM", banner: "", visible: true, order: 2, style: {} },
+    { id: "sec_dryfruits", name: "Dry Fruits & Nuts", nameUr: "خشک میوہ جات", nameZh: "干果与坚果", badge: "FRESH STOCK", banner: "", visible: true, order: 3, style: {} },
+    { id: "sec_gifts", name: "Gift Boxes", nameUr: "تحفہ باکسز", nameZh: "礼盒系列", badge: "TOP TRENDING", banner: "", visible: true, order: 4, style: {} }
+  ];
+
+  const DEFAULT_PRODUCTS = [
+    {
+      id: "prod_chilgoza_export",
+      sectionId: "sec_chilgoza",
+      name: "Premium Export Quality Roasted Chilgoza",
+      nameUr: "پریمیم ایکسپورٹ کوالٹی روسٹڈ چلغوزہ",
+      nameZh: "特级出口烘焙松子",
+      desc: "Hand-harvested from Diamer, Chilas, Gilgit-Baltistan. 100% Natural & Wild-Harvested.",
+      badge: "BEST SELLING",
+      soldCount: "1250+",
+      image: "https://res.cloudinary.com/agnhxdu4/image/upload/q_auto:good,f_auto,w_1000/001.jpg",
+      pdfUrl: "",
+      variants: [
+        { label: "1 KG", price: 7000, oldPrice: 8500 },
+        { label: "500 G", price: 3600, oldPrice: 4200 },
+        { label: "250 G", price: 1850, oldPrice: 2100 }
+      ],
+      visible: true,
+      order: 1
+    },
+    {
+      id: "prod_chilgoza_local",
+      sectionId: "sec_chilgoza",
+      name: "Local Quality Roasted Chilgoza",
+      nameUr: "لوکل کوالٹی روسٹڈ چلغوزہ",
+      nameZh: "传统烘焙松子",
+      desc: "Traditional fire-roasted in Chilas. Crisp, buttery and natural.",
+      badge: "SALE",
+      soldCount: "800+",
+      image: "https://res.cloudinary.com/agnhxdu4/image/upload/q_auto:good,f_auto,w_1000/003-chilghoza-kernel.jpg",
+      pdfUrl: "",
+      variants: [
+        { label: "1 KG", price: 6000, oldPrice: 7000 },
+        { label: "500 G", price: 3100, oldPrice: 3600 }
+      ],
+      visible: true,
+      order: 2
+    }
+  ];
+
+  let data = { settings: null, sections: [], products: [] };
+
+  function getLang() {
+    return (typeof state !== "undefined" && state && state.lang) ? state.lang : "en";
+  }
+  function pickName(obj) {
+    const lang = getLang();
+    if (lang === "zh" && obj.nameZh) return obj.nameZh;
+    if (lang === "ur" && obj.nameUr) return obj.nameUr;
+    return obj.name || obj.nameUr || obj.nameZh || "";
+  }
+  function pickTagline(s) {
+    const lang = getLang();
+    if (lang === "zh" && s.storeTaglineZh) return s.storeTaglineZh;
+    if (lang === "ur" && s.storeTaglineUr) return s.storeTaglineUr;
+    return s.storeTagline || "";
+  }
+  function calcPct(price, oldPrice) {
+    const p = Number(price || 0), o = Number(oldPrice || 0);
+    return o > p && o > 0 ? Math.round(((o - p) / o) * 100) : 0;
+  }
+
+  function findInsertPoint() {
+    const gallery = document.getElementById("galleryGrid");
+    if (gallery) {
+      // galleryGrid سے اوپر والا سیکشن ڈھونڈیں
+      let node = gallery;
+      while (node && node.parentNode && node.parentNode.id !== "mainPage") {
+        node = node.parentNode;
+      }
+      if (node && node.parentNode) return { parent: node.parentNode, before: node };
+    }
+    const main = document.getElementById("mainPage");
+    return { parent: main, before: null };
+  }
+
+  function ensureContainer() {
+    let el = document.getElementById("royalMainStoreSection");
+    if (el) return el;
+    const point = findInsertPoint();
+    if (!point.parent) return null;
+    el = document.createElement("section");
+    el.id = "royalMainStoreSection";
+    el.className = "royal-store-inline-section";
+    if (point.before) point.parent.insertBefore(el, point.before);
+    else point.parent.appendChild(el);
+    return el;
+  }
+
+  function injectStyle() {
+    if (document.getElementById("royalInlineStoreStyle")) return;
+    const st = document.createElement("style");
+    st.id = "royalInlineStoreStyle";
+    st.textContent = `
+      .royal-store-inline-section {
+        margin: 34px auto;
+        padding: 22px 16px;
+        border-radius: 20px;
+        background: linear-gradient(180deg, rgba(8,24,15,0.96), rgba(5,14,9,0.98));
+        border: 1px solid rgba(212,175,55,0.38);
+        box-shadow: 0 18px 50px rgba(0,0,0,0.45);
+        color: #e8e4d9;
+      }
+      .rms-head { text-align:center; margin-bottom: 18px; }
+      .rms-eyebrow { color:#d4af37; letter-spacing:2px; font-size:.72rem; font-weight:700; text-transform:uppercase; }
+      .rms-title { font-family: var(--heading-font, 'Playfair Display', serif); color:#d4af37; font-size: clamp(1.35rem, 4vw, 2rem); margin:6px 0 8px; }
+      .rms-tagline { color:#cfc9ba; font-size:.88rem; max-width:680px; margin:0 auto 10px; }
+      .rms-quickbar { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:12px 0 18px; }
+      .rms-pill-btn { background:rgba(212,175,55,0.12); border:1px solid rgba(212,175,55,0.55); color:#d4af37; padding:7px 13px; border-radius:999px; font-size:.78rem; font-weight:700; cursor:pointer; text-decoration:none; }
+      .rms-block { margin: 22px 0; padding:16px; border-radius:16px; background: rgba(255,255,255,0.03); border:1px solid rgba(212,175,55,0.22); position:relative; }
+      .rms-block-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+      .rms-block-title { color: var(--rms-gold, #d4af37); font-family: var(--rms-font, 'Playfair Display', serif); font-size:1.22rem; margin:0; }
+      .rms-badge { background:#d4af37; color:#0a1810; font-size:.65rem; font-weight:800; padding:3px 8px; border-radius:6px; margin-left:6px; vertical-align:middle; }
+      .rms-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap:12px; }
+      .rms-card { background: var(--rms-card-bg, #f7f3ea); color:#1a1a1a; border-radius:14px; overflow:hidden; border:1px solid rgba(212,175,55,0.45); display:flex; flex-direction:column; position:relative; }
+      .rms-card-img { position:relative; aspect-ratio:1/1; background:#ece7da; overflow:hidden; }
+      .rms-card-img img { width:100%; height:100%; object-fit:cover; display:block; }
+      .rms-sale { position:absolute; top:8px; left:8px; background: var(--rms-sale, #9b1b30); color:#fff; font-size:.66rem; font-weight:800; padding:3px 7px; border-radius:5px; }
+      .rms-goldtag { position:absolute; top:8px; right:8px; background:#d4af37; color:#111; font-size:.62rem; font-weight:800; padding:3px 7px; border-radius:5px; }
+      .rms-card-body { padding:10px; display:flex; flex-direction:column; gap:5px; flex:1; }
+      .rms-card-name { font-weight:800; font-size:.86rem; line-height:1.25; color:#111; }
+      .rms-sold { font-size:.7rem; color:#8a5a1f; font-weight:700; }
+      .rms-price-row { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+      .rms-price-now { font-size:1.02rem; font-weight:900; color:#0b3d1f; }
+      .rms-price-old { font-size:.74rem; text-decoration:line-through; color:#8a8a8a; }
+      .rms-variants { display:flex; gap:5px; flex-wrap:wrap; margin-top:2px; }
+      .rms-vbtn { border:1px solid #c9c3b4; background:#fff; color:#222; padding:3px 7px; border-radius:6px; font-size:.68rem; cursor:pointer; }
+      .rms-vbtn.active { background:#111; color:#d4af37; border-color:#d4af37; }
+      .rms-order-btn { margin-top:auto; background:#0a1810; color:#d4af37; border:1px solid #d4af37; padding:8px; border-radius:8px; font-weight:800; font-size:.78rem; cursor:pointer; }
+      .rms-admin-row { display:flex; gap:6px; justify-content:flex-end; margin-bottom:6px; }
+      .rms-admin-btn { background:#d4af37; color:#0a1810; border:none; border-radius:999px; width:30px; height:30px; font-weight:900; cursor:pointer; }
+      .rms-admin-btn.danger { background:#b3263a; color:#fff; }
+      .rms-create-box { border:2px dashed rgba(212,175,55,0.55); border-radius:16px; padding:22px 14px; text-align:center; color:#d4af37; cursor:pointer; margin-top:14px; background:rgba(212,175,55,0.04); }
+      .rms-create-box:hover { background:rgba(212,175,55,0.1); }
+      .rms-modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:10050; display:flex; align-items:center; justify-content:center; padding:12px; }
+      .rms-modal { background:#14161a; color:#e8e4d9; width:100%; max-width:520px; max-height:92vh; overflow:auto; border-radius:16px; border:2px solid #d4af37; padding:16px; font-family:Arial,sans-serif; }
+      .rms-modal label { display:block; font-size:.76rem; margin:8px 0 3px; color:#d4af37; font-weight:700; }
+      .rms-modal input, .rms-modal textarea, .rms-modal select { width:100%; padding:8px; border-radius:7px; border:1px solid #444; background:#0b0c10; color:#fff; font-size:.86rem; }
+      .rms-modal-actions { display:flex; gap:8px; margin-top:12px; }
+      @media(min-width:720px) { .rms-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } }
+    `;
+    document.head.appendChild(st);
+  }
+
+  async function loadData() {
+    let settings = await kvGetSafe("store_settings", null);
+    let sections = await kvGetSafe("store_sections", null);
+    let products = await kvGetSafe("store_products", null);
+
+    if (!settings || typeof settings !== "object") settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+    if (!Array.isArray(sections) || !sections.length) sections = JSON.parse(JSON.stringify(DEFAULT_SECTIONS));
+    if (!Array.isArray(products)) products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+
+    data = { settings, sections, products };
+    return data;
+  }
+
+  function render() {
+    injectStyle();
+    const container = ensureContainer();
+    if (!container) return;
+
+    const admin = isAdminNow();
+    const s = data.settings || DEFAULT_SETTINGS;
+    const th = s.theme || {};
+    const visibleSections = (data.sections || []).filter(x => x.visible !== false).sort((a, b) => (a.order || 0) - (b.order || 0));
+
+    const title = pickName({ name: s.storeName, nameUr: s.storeNameUr, nameZh: s.storeNameZh });
+    const tagline = pickTagline(s);
+
+    const quickBar = `
+      <div class="rms-quickbar">
+        <a class="rms-pill-btn" href="/store">🛍 Full Store Page (SSR)</a>
+        <a class="rms-pill-btn" href="https://wa.me/${esc(s.whatsapp || "923336665688")}" target="_blank" rel="noopener">💬 WhatsApp Order</a>
+        ${admin ? `<button type="button" class="rms-pill-btn" id="rmsEditSettingsBtn">⚙ Store Theme / Settings</button>` : ""}
+      </div>
+    `;
+
+    const sectionsHtml = visibleSections.map((sec, secIdx) => {
+      const secStyle = sec.style || {};
+      const blockStyle = [
+        secStyle.bg ? `background:${secStyle.bg};` : "",
+        secStyle.gold ? `--rms-gold:${secStyle.gold};` : `--rms-gold:${th.gold || "#d4af37"};`,
+        secStyle.cardBg ? `--rms-card-bg:${secStyle.cardBg};` : "",
+        secStyle.sale ? `--rms-sale:${secStyle.sale};` : "",
+        secStyle.font ? `--rms-font:${secStyle.font};` : ""
+      ].join(" ");
+
+      const prods = (data.products || [])
+        .filter(p => p.sectionId === sec.id && p.visible !== false)
+        .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+      const adminSecBtns = admin ? `
+        <div class="rms-admin-row">
+          <button type="button" class="rms-admin-btn" data-rms-edit-sec="${esc(sec.id)}" title="Edit Section">✏️</button>
+          <button type="button" class="rms-admin-btn" data-rms-up-sec="${esc(sec.id)}" title="Move Up">⬆</button>
+          <button type="button" class="rms-admin-btn" data-rms-down-sec="${esc(sec.id)}" title="Move Down">⬇</button>
+          <button type="button" class="rms-admin-btn danger" data-rms-del-sec="${esc(sec.id)}" title="Delete Section">🗑</button>
+        </div>
+      ` : "";
+
+      const cardsHtml = prods.map(p => {
+        const vars = Array.isArray(p.variants) && p.variants.length ? p.variants : [{ label: "1 KG", price: 0, oldPrice: 0 }];
+        const v0 = vars[0];
+        const pct = calcPct(v0.price, v0.oldPrice);
+        const vButtons = vars.map((v, i) => `
+          <button type="button" class="rms-vbtn ${i === 0 ? "active" : ""}"
+            data-rms-vlabel="${esc(v.label)}"
+            data-rms-vprice="${Number(v.price || 0)}"
+            data-rms-vold="${Number(v.oldPrice || 0)}">${esc(v.label)}</button>
+        `).join("");
+
+        const adminProdBtns = admin ? `
+          <div class="rms-admin-row">
+            <button type="button" class="rms-admin-btn" data-rms-edit-prod="${esc(p.id)}" title="Edit Product">✏️</button>
+            <button type="button" class="rms-admin-btn" data-rms-up-prod="${esc(p.id)}" title="Move Up">⬆</button>
+            <button type="button" class="rms-admin-btn" data-rms-down-prod="${esc(p.id)}" title="Move Down">⬇</button>
+            <button type="button" class="rms-admin-btn danger" data-rms-del-prod="${esc(p.id)}" title="Delete Product">🗑</button>
+          </div>
+        ` : "";
+
+        return `
+          <article class="rms-card" data-rms-product-id="${esc(p.id)}">
+            ${adminProdBtns}
+            <div class="rms-card-img">
+              ${pct > 0 ? `<span class="rms-sale">${pct}% OFF</span>` : ""}
+              ${p.badge ? `<span class="rms-goldtag">${esc(p.badge)}</span>` : ""}
+              ${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : ""}
+            </div>
+            <div class="rms-card-body">
+              <div class="rms-card-name">${esc(pickName(p))}</div>
+              ${p.soldCount ? `<div class="rms-sold">🔥 ${esc(p.soldCount)} Units Sold</div>` : ""}
+              <div class="rms-price-row">
+                <span class="rms-price-now" data-rms-price-now>${money(v0.price)}</span>
+                ${v0.oldPrice > v0.price ? `<span class="rms-price-old" data-rms-price-old>${money(v0.oldPrice)}</span>` : `<span class="rms-price-old" style="display:none;" data-rms-price-old></span>`}
+              </div>
+              <div class="rms-variants">${vButtons}</div>
+              <button type="button" class="rms-order-btn" data-rms-order>Order Now (COD)</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      const createProdBox = admin ? `
+        <div class="rms-create-box" data-rms-add-prod="${esc(sec.id)}">
+          <div style="font-size:1.4rem;">➕</div>
+          <b>Add New Product to ${esc(pickName(sec))}</b>
+        </div>
+      ` : "";
+
+      return `
+        <div class="rms-block" data-rms-section-id="${esc(sec.id)}" style="${blockStyle}">
+          ${adminSecBtns}
+          <div class="rms-block-head">
+            <h3 class="rms-block-title">${esc(pickName(sec))} ${sec.badge ? `<span class="rms-badge">${esc(sec.badge)}</span>` : ""}</h3>
+          </div>
+          <div class="rms-grid">${cardsHtml || (admin ? "" : `<p style="color:#999;font-size:.85rem;">Products coming soon.</p>`)}</div>
+          ${createProdBox}
+        </div>
+      `;
+    }).join("");
+
+    const createSectionBox = admin ? `
+      <div class="rms-create-box" id="rmsAddSectionBox">
+        <div style="font-size:1.6rem;">➕</div>
+        <b>Create New Store Section</b>
+        <div style="font-size:.78rem;opacity:.85;margin-top:4px;">Chilgoza • Shilajit • Dry Fruits • Gift Boxes</div>
+      </div>
+    ` : "";
+
+    container.innerHTML = `
+      <div class="rms-head">
+        <div class="rms-eyebrow">ROYAL DRY FRUITS &amp; NUTS STORE</div>
+        <h2 class="rms-title">${esc(title)}</h2>
+        <p class="rms-tagline">${esc(tagline)}</p>
+        ${quickBar}
+      </div>
+      ${sectionsHtml}
+      ${createSectionBox}
+    `;
+
+    bindEvents(container, admin);
+  }
+
+  function bindEvents(root, admin) {
+    // Variant pills + Order button
+    root.querySelectorAll(".rms-vbtn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".rms-card");
+        if (!card) return;
+        card.querySelectorAll(".rms-vbtn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const price = Number(btn.dataset.rmsVprice || 0);
+        const oldPrice = Number(btn.dataset.rmsVold || 0);
+        const nowEl = card.querySelector("[data-rms-price-now]");
+        const oldEl = card.querySelector("[data-rms-price-old]");
+        const saleEl = card.querySelector(".rms-sale");
+        if (nowEl) nowEl.textContent = money(price);
+        if (oldEl) {
+          oldEl.textContent = money(oldPrice);
+          oldEl.style.display = oldPrice > price ? "inline" : "none";
+        }
+        if (saleEl) {
+          const pct = calcPct(price, oldPrice);
+          saleEl.textContent = pct > 0 ? pct + "% OFF" : "";
+          saleEl.style.display = pct > 0 ? "inline-block" : "none";
+        }
+      });
+    });
+
+    root.querySelectorAll("[data-rms-order]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".rms-card");
+        const pid = card.dataset.rmsProductId;
+        const prod = (data.products || []).find(p => p.id === pid);
+        if (!prod) return;
+        const activeV = card.querySelector(".rms-vbtn.active") || card.querySelector(".rms-vbtn");
+        const variantLabel = activeV ? activeV.dataset.rmsVlabel : (prod.variants[0] ? prod.variants[0].label : "1 KG");
+        const price = activeV ? Number(activeV.dataset.rmsVprice || 0) : 0;
+        const oldPrice = activeV ? Number(activeV.dataset.rmsVold || 0) : 0;
+        const payload = {
+          id: prod.id,
+          name: pickName(prod),
+          image: prod.image || "",
+          variantLabel,
+          price,
+          oldPrice,
+          qty: 1
+        };
+        if (typeof window.openRoyalCheckout === "function") {
+          window.openRoyalCheckout(payload);
+        } else if (typeof window.openCheckoutModal === "function") {
+          window.openCheckoutModal(payload);
+        } else {
+          // Fallback: redirect to /store
+          window.location.href = "/store";
+        }
+      });
+    });
+
+    if (!admin) return;
+
+    const addSec = root.querySelector("#rmsAddSectionBox");
+    if (addSec) addSec.onclick = () => openSectionModal(null);
+
+    root.querySelectorAll("[data-rms-add-prod]").forEach(el => {
+      el.onclick = () => openProductModal(null, el.dataset.rmsAddProd);
+    });
+
+    root.querySelectorAll("[data-rms-edit-sec]").forEach(b => {
+      b.onclick = () => openSectionModal(b.dataset.rmsEditSec);
+    });
+    root.querySelectorAll("[data-rms-del-sec]").forEach(b => {
+      b.onclick = async () => {
+        const id = b.dataset.rmsDelSec;
+        if (!confirm("Delete this store section?")) return;
+        data.sections = data.sections.filter(x => x.id !== id);
+        await kvSetSafe("store_sections", data.sections);
+        render();
+      };
+    });
+    root.querySelectorAll("[data-rms-up-sec]").forEach(b => {
+      b.onclick = async () => {
+        const id = b.dataset.rmsUpSec;
+        const arr = data.sections.filter(x => x.visible !== false).sort((a, c) => (a.order || 0) - (c.order || 0));
+        const i = arr.findIndex(x => x.id === id);
+        if (i <= 0) return;
+        [arr[i - 1].order, arr[i].order] = [arr[i].order, arr[i - 1].order];
+        data.sections.sort((a, c) => (a.order || 0) - (c.order || 0));
+        await kvSetSafe("store_sections", data.sections);
+        render();
+      };
+    });
+    root.querySelectorAll("[data-rms-down-sec]").forEach(b => {
+      b.onclick = async () => {
+        const id = b.dataset.rmsDownSec;
+        const arr = data.sections.filter(x => x.visible !== false).sort((a, c) => (a.order || 0) - (c.order || 0));
+        const i = arr.findIndex(x => x.id === id);
+        if (i < 0 || i >= arr.length - 1) return;
+        [arr[i + 1].order, arr[i].order] = [arr[i].order, arr[i + 1].order];
+        data.sections.sort((a, c) => (a.order || 0) - (c.order || 0));
+        await kvSetSafe("store_sections", data.sections);
+        render();
+      };
+    });
+
+    root.querySelectorAll("[data-rms-edit-prod]").forEach(b => {
+      b.onclick = () => openProductModal(b.dataset.rmsEditProd, null);
+    });
+    root.querySelectorAll("[data-rms-del-prod]").forEach(b => {
+      b.onclick = async () => {
+        const id = b.dataset.rmsDelProd;
+        if (!confirm("Delete this product?")) return;
+        data.products = data.products.filter(x => x.id !== id);
+        await kvSetSafe("store_products", data.products);
+        render();
+      };
+    });
+    root.querySelectorAll("[data-rms-up-prod]").forEach(b => {
+      b.onclick = async () => {
+        const id = b.dataset.rmsUpProd;
+        const p = data.products.find(x => x.id === id);
+        if (!p) return;
+        const same = data.products.filter(x => x.sectionId === p.sectionId).sort((a, c) => (a.order || 0) - (c.order || 0));
+        const i = same.findIndex(x => x.id === id);
+        if (i <= 0) return;
+        [same[i - 1].order, same[i].order] = [same[i].order, same[i - 1].order];
+        await kvSetSafe("store_products", data.products);
+        render();
+      };
+    });
+    root.querySelectorAll("[data-rms-down-prod]").forEach(b => {
+      b.onclick = async () => {
+        const id = b.dataset.rmsDownProd;
+        const p = data.products.find(x => x.id === id);
+        if (!p) return;
+        const same = data.products.filter(x => x.sectionId === p.sectionId).sort((a, c) => (a.order || 0) - (c.order || 0));
+        const i = same.findIndex(x => x.id === id);
+        if (i < 0 || i >= same.length - 1) return;
+        [same[i + 1].order, same[i].order] = [same[i].order, same[i + 1].order];
+        await kvSetSafe("store_products", data.products);
+        render();
+      };
+    });
+
+    const setBtn = root.querySelector("#rmsEditSettingsBtn");
+    if (setBtn) setBtn.onclick = openSettingsModal;
+  }
+
+  function openModal(html, onMount) {
+    const old = document.getElementById("rmsModalBg");
+    if (old) old.remove();
+    const bg = document.createElement("div");
+    bg.id = "rmsModalBg";
+    bg.className = "rms-modal-bg";
+    bg.innerHTML = `<div class="rms-modal">${html}</div>`;
+    document.body.appendChild(bg);
+    bg.addEventListener("click", e => { if (e.target === bg) bg.remove(); });
+    if (onMount) onMount(bg);
+    return bg;
+  }
+
+  function openSettingsModal() {
+    const s = data.settings || DEFAULT_SETTINGS;
+    const th = s.theme || {};
+    openModal(`
+      <h3 style="margin:0 0 8px;color:#d4af37;">⚙ Store Theme &amp; Settings</h3>
+      <label>Store Name (EN)</label><input id="rmsSetName" value="${esc(s.storeName || "")}">
+      <label>Store Name (UR)</label><input id="rmsSetNameUr" value="${esc(s.storeNameUr || "")}">
+      <label>Store Name (ZH)</label><input id="rmsSetNameZh" value="${esc(s.storeNameZh || "")}">
+      <label>Tagline (EN)</label><textarea id="rmsSetTag" rows="2">${esc(s.storeTagline || "")}</textarea>
+      <label>WhatsApp Number</label><input id="rmsSetWa" value="${esc(s.whatsapp || "923336665688")}">
+      <label>Gold Color</label><input type="color" id="rmsSetGold" value="${esc(th.gold || "#d4af37")}">
+      <label>Sale Badge Color</label><input type="color" id="rmsSetSale" value="${esc(th.sale || "#9b1b30")}">
+      <label>COD Advance (PKR)</label><input type="number" id="rmsSetAdv" value="${Number(s.advanceAmount || 500)}">
+      <div class="rms-modal-actions">
+        <button type="button" id="rmsSetSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;">Save</button>
+        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;">Close</button>
+      </div>
+    `, bg => {
+      bg.querySelector("#rmsSetSave").onclick = async () => {
+        s.storeName = bg.querySelector("#rmsSetName").value.trim();
+        s.storeNameUr = bg.querySelector("#rmsSetNameUr").value.trim();
+        s.storeNameZh = bg.querySelector("#rmsSetNameZh").value.trim();
+        s.storeTagline = bg.querySelector("#rmsSetTag").value.trim();
+        s.whatsapp = bg.querySelector("#rmsSetWa").value.replace(/\D/g, "");
+        s.advanceAmount = Number(bg.querySelector("#rmsSetAdv").value || 500);
+        s.theme = Object.assign({}, th, {
+          gold: bg.querySelector("#rmsSetGold").value,
+          sale: bg.querySelector("#rmsSetSale").value
+        });
+        await kvSetSafe("store_settings", s);
+        bg.remove();
+        render();
+      };
+    });
+  }
+
+  function openSectionModal(secId) {
+    const isNew = !secId;
+    const sec = isNew ? { id: "sec_" + Date.now().toString(36), name: "", nameUr: "", nameZh: "", badge: "NEW", visible: true, order: (data.sections.length + 1), style: {} } : JSON.parse(JSON.stringify(data.sections.find(x => x.id === secId) || {}));
+    const st = sec.style || {};
+    openModal(`
+      <h3 style="margin:0 0 8px;color:#d4af37;">${isNew ? "➕ Create New Store Section" : "✏️ Edit Store Section"}</h3>
+      <label>Section Name (EN)</label><input id="rmsSecName" value="${esc(sec.name || "")}">
+      <label>Section Name (UR)</label><input id="rmsSecNameUr" value="${esc(sec.nameUr || "")}">
+      <label>Section Name (ZH)</label><input id="rmsSecNameZh" value="${esc(sec.nameZh || "")}">
+      <label>Badge (BEST SELLING / PREMIUM)</label><input id="rmsSecBadge" value="${esc(sec.badge || "")}">
+      <label>Banner Image Upload</label><input type="file" id="rmsSecFile" accept="image/*">
+      <label>OR Banner URL</label><input id="rmsSecBanner" value="${esc(sec.banner || "")}">
+      <label>Section Font (CSS font-family)</label><input id="rmsSecFont" value="${esc(st.font || "")}" placeholder="'Playfair Display', serif">
+      <label>Section Gold/Heading Color</label><input type="color" id="rmsSecGold" value="${esc(st.gold || "#d4af37")}">
+      <label>Card Background Color</label><input type="color" id="rmsSecCardBg" value="${esc(st.cardBg || "#f7f3ea")}">
+      <div class="rms-modal-actions">
+        <button type="button" id="rmsSecSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;">Save Section</button>
+        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;">Close</button>
+      </div>
+    `, bg => {
+      bg.querySelector("#rmsSecSave").onclick = async () => {
+        const name = bg.querySelector("#rmsSecName").value.trim();
+        if (!name) { alert("Section name required"); return; }
+        let banner = bg.querySelector("#rmsSecBanner").value.trim();
+        const file = bg.querySelector("#rmsSecFile").files[0];
+        if (file) {
+          const url = await uploadMediaFile(file, "store_sections");
+          if (url) banner = url;
+        }
+        sec.name = name;
+        sec.nameUr = bg.querySelector("#rmsSecNameUr").value.trim();
+        sec.nameZh = bg.querySelector("#rmsSecNameZh").value.trim();
+        sec.badge = bg.querySelector("#rmsSecBadge").value.trim();
+        sec.banner = banner;
+        sec.style = {
+          font: bg.querySelector("#rmsSecFont").value.trim(),
+          gold: bg.querySelector("#rmsSecGold").value,
+          cardBg: bg.querySelector("#rmsSecCardBg").value
+        };
+        if (isNew) data.sections.push(sec);
+        else {
+          const i = data.sections.findIndex(x => x.id === sec.id);
+          if (i >= 0) data.sections[i] = sec;
+        }
+        await kvSetSafe("store_sections", data.sections);
+        bg.remove();
+        render();
+      };
+    });
+  }
+
+  function openProductModal(prodId, defaultSectionId) {
+    const isNew = !prodId;
+    const p = isNew ? {
+      id: "prod_" + Date.now().toString(36),
+      sectionId: defaultSectionId || (data.sections[0] && data.sections[0].id) || "sec_chilgoza",
+      name: "", nameUr: "", nameZh: "", desc: "", badge: "SALE", soldCount: "",
+      image: "", pdfUrl: "",
+      variants: [{ label: "1 KG", price: 7000, oldPrice: 8500 }],
+      visible: true, order: 99
+    } : JSON.parse(JSON.stringify(data.products.find(x => x.id === prodId) || {}));
+
+    const varStr = (p.variants || []).map(v => `${v.label}|${v.price}|${v.oldPrice || 0}`).join("\n");
+
+    openModal(`
+      <h3 style="margin:0 0 8px;color:#d4af37;">${isNew ? "➕ Add New Product" : "✏️ Edit Product"}</h3>
+      <label>Product Name (EN) *</label><input id="rmsPName" value="${esc(p.name || "")}">
+      <label>Product Name (UR)</label><input id="rmsPNameUr" value="${esc(p.nameUr || "")}">
+      <label>Product Name (ZH)</label><input id="rmsPNameZh" value="${esc(p.nameZh || "")}">
+      <label>Section</label>
+      <select id="rmsPSec">${(data.sections || []).map(s => `<option value="${esc(s.id)}" ${s.id === p.sectionId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
+      <label>Short Description</label><textarea id="rmsPDesc" rows="2">${esc(p.desc || "")}</textarea>
+      <label>Badge (BEST SELLING / SALE / PREMIUM)</label><input id="rmsPBadge" value="${esc(p.badge || "")}">
+      <label>Sold Count (e.g. 1250+)</label><input id="rmsPSold" value="${esc(p.soldCount || "")}">
+      <label>Image Upload (Cloudinary)</label><input type="file" id="rmsPFile" accept="image/*">
+      <label>OR Image URL</label><input id="rmsPImage" value="${esc(p.image || "")}">
+      <label>PDF / Catalog URL (optional)</label><input id="rmsPPdf" value="${esc(p.pdfUrl || "")}">
+      <label>Variants (each line: Label|Price|OldPrice)</label>
+      <textarea id="rmsPVars" rows="4">${esc(varStr)}</textarea>
+      <div class="rms-modal-actions">
+        <button type="button" id="rmsPSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;">Save Product</button>
+        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;">Close</button>
+      </div>
+    `, bg => {
+      bg.querySelector("#rmsPSave").onclick = async () => {
+        const name = bg.querySelector("#rmsPName").value.trim();
+        if (!name) { alert("Name required"); return; }
+        let image = bg.querySelector("#rmsPImage").value.trim();
+        const file = bg.querySelector("#rmsPFile").files[0];
+        if (file) {
+          const url = await uploadMediaFile(file, "store_products");
+          if (url) image = url;
+        }
+        const vars = bg.querySelector("#rmsPVars").value.split("\n").map(line => {
+          const parts = line.split("|").map(x => x.trim());
+          return { label: parts[0] || "1 KG", price: Number(parts[1] || 0), oldPrice: Number(parts[2] || 0) };
+        }).filter(v => v.label);
+
+        p.name = name;
+        p.nameUr = bg.querySelector("#rmsPNameUr").value.trim();
+        p.nameZh = bg.querySelector("#rmsPNameZh").value.trim();
+        p.sectionId = bg.querySelector("#rmsPSec").value;
+        p.desc = bg.querySelector("#rmsPDesc").value.trim();
+        p.badge = bg.querySelector("#rmsPBadge").value.trim();
+        p.soldCount = bg.querySelector("#rmsPSold").value.trim();
+        p.image = image;
+        p.pdfUrl = bg.querySelector("#rmsPPdf").value.trim();
+        p.variants = vars.length ? vars : [{ label: "1 KG", price: 0, oldPrice: 0 }];
+
+        if (isNew) data.products.push(p);
+        else {
+          const i = data.products.findIndex(x => x.id === p.id);
+          if (i >= 0) data.products[i] = p;
+        }
+        await kvSetSafe("store_products", data.products);
+        bg.remove();
+        render();
+      };
+    });
+  }
+
+  async function bootMainStore() {
+    if (!document.getElementById("mainPage")) return;
+    await loadData();
+    render();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootMainStore);
+  } else {
+    bootMainStore();
+  }
+})();
