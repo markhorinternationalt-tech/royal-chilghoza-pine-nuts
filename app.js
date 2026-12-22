@@ -5315,7 +5315,7 @@ window.openRoyalCheckout = openCheckoutModal;
   container.style.background = "linear-gradient(180deg, " + (th.bg || "#0B0C10") + ", #0d0f12)";
   container.style.borderColor = "rgba(212,175,55,0.5)";
 }
-    const visibleSections = (data.sections || []).filter(x => x.visible !== false).sort((a, b) => (a.order || 0) - (b.order || 0));
+    const visibleSections = (data.sections || []).filter(x => admin || x.visible !== false).sort((a, b) => (a.order || 0) - (b.order || 0));
 
     const title = pickName({ name: s.storeName, nameUr: s.storeNameUr, nameZh: s.storeNameZh });
     const tagline = pickTagline(s);
