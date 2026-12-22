@@ -27,6 +27,10 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: cors });
     }
+    // ===== ROYAL STORE ROUTER =====
+const __royalStoreResponse = await handleStoreAPIAndSSR(request, env);
+if (__royalStoreResponse) return __royalStoreResponse;
+// ==============================
 
     // ---- Health Check ----
     if (url.pathname === "/api/health") {
