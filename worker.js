@@ -1523,7 +1523,7 @@ const ROYAL_WA_NUMBER = "923336665688";
 const ROYAL_STORE_BASE = "https://chilgozapinenuts.com";
 
 function __storeKV(env) {
-  return env.ROYAL_DATA || env.KV || env.royal_data;
+  return env.ROYAL_KV || env.ROYAL_DATA || env.KV || env.royal_data;
 }
 
 async function __kvGet(env, key, fallback = null) {
