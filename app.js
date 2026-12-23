@@ -6092,15 +6092,16 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
   }
 
   function ensureOrdersFab() {
-    if (!isAdminNow()) return;
-    if (document.getElementById("royalOrdersFab")) return;
-    const btn = document.createElement("button");
-    btn.id = "royalOrdersFab";
-    btn.type = "button";
-    btn.textContent = "📦 Orders / CODSaver";
-    btn.onclick = openOrdersPanel;
-    document.body.appendChild(btn);
-  }
+  injectOrdersStyle();
+  if (!isAdminNow()) return;
+  if (document.getElementById("royalOrdersFab")) return;
+  const btn = document.createElement("button");
+  btn.id = "royalOrdersFab";
+  btn.type = "button";
+  btn.textContent = "📦 Orders / CODSaver";
+  btn.onclick = openOrdersPanel;
+  document.body.appendChild(btn);
+}
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", ensureOrdersFab);
