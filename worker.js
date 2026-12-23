@@ -1765,7 +1765,7 @@ function __renderProductCard(p, settings) {
 }
 
 function __renderStoreSSRHtml({ settings, sections, products, reviews, activeSection }) {
-  const visibleSections = sections.filter(s => s.visible !== false).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const visibleSections = sections.filter(s => s.visible !== false).filter(s => products.some(p => p.visible !== false && p.sectionId === s.id)).sort((a, b) => (a.order || 0) - (b.order || 0));
   const activeId = activeSection ? activeSection.id : (visibleSections[0] ? visibleSections[0].id : "");
   const list = products.filter(p => p.visible !== false && (!activeId || p.sectionId === activeId || !p.sectionId)).sort((a, b) => (a.order || 0) - (b.order || 0));
 
