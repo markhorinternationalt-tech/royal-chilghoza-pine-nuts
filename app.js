@@ -5197,6 +5197,12 @@ window.openRoyalCheckout = openCheckoutModal;
     if (lang === "ur" && obj.nameUr) return obj.nameUr;
     return obj.name || obj.nameUr || obj.nameZh || "";
   }
+    function pickDesc(obj) {
+  const lang = getLang();
+  if (lang === "zh" && obj.descZh) return obj.descZh;
+  if (lang === "ur" && obj.descUr) return obj.descUr;
+  return obj.desc || obj.descUr || obj.descZh || "";
+}
   function pickTagline(s) {
     const lang = getLang();
     if (lang === "zh" && s.storeTaglineZh) return s.storeTaglineZh;
