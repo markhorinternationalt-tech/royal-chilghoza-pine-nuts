@@ -6270,7 +6270,17 @@ ${o.paymentSlip ? `<div class="ro-row"><span>Slip</span><a href="${esc(o.payment
               renderPanel();
             };
           });
-
+          listEl.querySelectorAll("[data-ro-verify]").forEach(b => {
+  b.onclick = async () => {
+    const idx = +b.dataset.roVerify;
+    orders[idx].paymentVerified = !orders[idx].paymentVerified;
+    if (orders[idx].paymentVerified && orders[idx].status === "New") orders[idx].status = "Payment Verified";
+    orders[idx].history = orders[idx].history || [];
+    orders[idx].history.push({ action: "payment_verify", verified: orders[idx].paymentVerified, at: Date.now() });
+    await kvSetSafe("store_orders", orders);
+    renderPanel();
+  };
+});
           listEl.querySelectorAll("[data-ro-save-track]").forEach(b => {
             b.onclick = async () => {
               const idx = +b.dataset.roSaveTrack;
