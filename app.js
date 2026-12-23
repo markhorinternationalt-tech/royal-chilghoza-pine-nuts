@@ -5785,7 +5785,10 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
     await loadData();
     render();
   }
-
+window.refreshRoyalMainStore = async function() {
+  await loadData();
+  render();
+};
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", bootMainStore);
   } else {
