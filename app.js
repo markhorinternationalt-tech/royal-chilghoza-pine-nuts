@@ -5396,7 +5396,7 @@ if (!admin && prods.length === 0) return "";
                 ${v0.oldPrice > v0.price ? `<span class="rms-price-old" data-rms-price-old>${money(v0.oldPrice)}</span>` : `<span class="rms-price-old" style="display:none;" data-rms-price-old></span>`}
               </div>
               <div class="rms-variants">${vButtons}</div>
-              <button type="button" class="rms-order-btn" data-rms-order>Order Now (COD)</button>
+              <button type="button" class="rms-order-btn" data-rms-order>${uiT("Order Now (COD)", "ابھی آرڈر کریں (COD)", "立即下单 (COD)")}</button>
             </div>
           </article>
         `;
