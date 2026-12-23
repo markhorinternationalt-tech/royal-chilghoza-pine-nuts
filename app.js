@@ -5258,7 +5258,9 @@ window.openRoyalCheckout = openCheckoutModal;
       .rms-block-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
       .rms-block-title { color: var(--rms-gold, #d4af37); font-family: var(--rms-font, 'Playfair Display', serif); font-size:1.22rem; margin:0; }
       .rms-badge { background:#d4af37; color:#0a1810; font-size:.65rem; font-weight:800; padding:3px 8px; border-radius:6px; margin-left:6px; vertical-align:middle; }
-      .rms-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap:12px; }
+      .rms-grid { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; padding:4px 2px 10px; scrollbar-width:none; }
+      .rms-grid::-webkit-scrollbar { display:none; }
+      .rms-grid .rms-card { flex:0 0 78%; max-width:78%; scroll-snap-align:start; }
       .rms-card { background: var(--rms-card-bg, #f7f3ea); color:#1a1a1a; border-radius:14px; overflow:hidden; border:1px solid rgba(212,175,55,0.45); display:flex; flex-direction:column; position:relative; }
       .rms-card-img { position:relative; aspect-ratio:1/1; background:radial-gradient(circle at center, rgba(212,175,55,0.18), #121418 70%); overflow:hidden; display:flex; align-items:center; justify-content:center; }
       .rms-card-img img { width:100%; height:100%; object-fit:cover; display:block; font-size:0; color:transparent; }
