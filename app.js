@@ -6236,6 +6236,9 @@ window.refreshRoyalMainStore = async function() {
                 <div class="ro-row"><span>Address</span><b>${esc(o.customer?.address || "")}, ${esc(o.customer?.city || "")}</b></div>
                 <div class="ro-row"><span>Delivery</span><b>${esc(o.deliveryMethod || "COD")}</b></div>
                 ${metaStr ? `<div class="ro-row"><span>Location/IP</span><span>${esc(metaStr)}</span></div>` : ""}
+                ${(o.paymentChannel || o.paymentTid) ? `<div class="ro-row"><span>Payment</span><b>${esc(o.paymentChannel || "-")} · TID: ${esc(o.paymentTid || "-")}</b></div>` : ""}
+${o.paymentVerified ? `<div class="ro-row"><span>Verification</span><b style="color:#1E7D3A;">✅ Payment Verified</b></div>` : ""}
+${o.paymentSlip ? `<div class="ro-row"><span>Slip</span><a href="${esc(o.paymentSlip)}" target="_blank" rel="noopener" style="color:#d4af37;text-decoration:underline;">View Slip</a></div>` : ""}
                 ${o.tracking ? `<div class="ro-row"><span>Tracking</span><b>${esc(o.tracking)}</b></div>` : ""}
 
                 <div style="margin-top:8px;">
