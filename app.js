@@ -5415,7 +5415,7 @@ if (!admin && prods.length === 0) return "";
           <div class="rms-block-head">
             <h3 class="rms-block-title">${esc(pickName(sec))} ${sec.badge ? `<span class="rms-badge">${esc(sec.badge)}</span>` : ""}</h3>
           </div>
-          <div class="rms-grid">${cardsHtml || (admin ? "" : `<p style="color:#999;font-size:.85rem;">Products coming soon.</p>`)}</div>
+          <div class="rms-grid">${cardsHtml || (admin ? "" : `<p style="color:#999;font-size:.85rem;">${uiT("Products coming soon.", "پروڈکٹس جلد آ رہی ہیں۔", "产品即将上架。")}</p>`)}</div>
           ${createProdBox}
         </div>
       `;
