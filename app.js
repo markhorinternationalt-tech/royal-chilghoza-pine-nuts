@@ -5669,6 +5669,13 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
           gold: bg.querySelector("#rmsSetGold").value,
           sale: bg.querySelector("#rmsSetSale").value
         });
+          s.payments = {
+  jazzcash: bg.querySelector("#rmsSetJazz").value.trim(),
+  easypaisa: bg.querySelector("#rmsSetEasy").value.trim(),
+  sadapay: bg.querySelector("#rmsSetSada").value.trim(),
+  bankTitle: bg.querySelector("#rmsSetBankTitle").value.trim(),
+  bankIban: bg.querySelector("#rmsSetBankIban").value.trim()
+};
         await kvSetSafe("store_settings", s);
         bg.remove();
         render();
