@@ -5737,7 +5737,9 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
       <label>Product Name (ZH)</label><input id="rmsPNameZh" value="${esc(p.nameZh || "")}">
       <label>Section</label>
       <select id="rmsPSec">${(data.sections || []).map(s => `<option value="${esc(s.id)}" ${s.id === p.sectionId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
-      <label>Short Description</label><textarea id="rmsPDesc" rows="2">${esc(p.desc || "")}</textarea>
+      <label>Short Description (English)</label><textarea id="rmsPDesc" rows="2">${esc(p.desc || "")}</textarea>
+<label>مختصر تفصیل (اردو)</label><textarea id="rmsPDescUr" rows="2">${esc(p.descUr || "")}</textarea>
+<label>简短描述 (中文)</label><textarea id="rmsPDescZh" rows="2">${esc(p.descZh || "")}</textarea>
       <label>Badge (BEST SELLING / SALE / PREMIUM)</label><input id="rmsPBadge" value="${esc(p.badge || "")}">
       <label>Sold Count (e.g. 1250+)</label><input id="rmsPSold" value="${esc(p.soldCount || "")}">
       <label>Image Upload (Cloudinary)</label><input type="file" id="rmsPFile" accept="image/*">
