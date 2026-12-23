@@ -6244,7 +6244,7 @@ ${o.paymentSlip ? `<div class="ro-row"><span>Slip</span><a href="${esc(o.payment
                 <div style="margin-top:8px;">
                   <a class="ro-btn ro-btn-wa" href="https://wa.me/${esc(waNum)}?text=${waText}" target="_blank" rel="noopener">📲 WhatsApp Confirm</a>
                   <button type="button" class="ro-btn ro-btn-gold" data-ro-set-status="WhatsApp Confirmed" data-idx="${idx}">✅ Confirmed</button>
-                  <button type="button" class="ro-btn ro-btn-gold" data-ro-set-status="Payment Verified" data-idx="${idx}">💰 Paid</button>
+                  <button type="button" class="ro-btn ro-btn-gold" data-ro-verify="${idx}">${o.paymentVerified ? "✅ Verified" : "💰 Verify Payment"}</button>
                   <button type="button" class="ro-btn ro-btn-dark" data-ro-set-status="Dispatched" data-idx="${idx}">🚚 Dispatched</button>
                   <button type="button" class="ro-btn ro-btn-dark" data-ro-set-status="Delivered" data-idx="${idx}">📦 Delivered</button>
                   <button type="button" class="ro-btn ro-btn-danger" data-ro-set-status="Returned" data-idx="${idx}">↩ Returned</button>
