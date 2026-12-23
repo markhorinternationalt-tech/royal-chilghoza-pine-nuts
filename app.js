@@ -880,6 +880,7 @@ function applyLanguage() {
   renderGateways();
   renderOffices();
   renderGallery();
+    if (typeof window.refreshRoyalMainStore === "function") window.refreshRoyalMainStore();
   if (state.gateway) renderGateway(state.gateway);
   if (state.hub) renderHub(state.hub.type, state.hub.index);
 }
