@@ -5646,6 +5646,13 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
       <label>Gold Color</label><input type="color" id="rmsSetGold" value="${esc(th.gold || "#d4af37")}">
       <label>Sale Badge Color</label><input type="color" id="rmsSetSale" value="${esc(th.sale || "#9b1b30")}">
       <label>COD Advance (PKR)</label><input type="number" id="rmsSetAdv" value="${Number(s.advanceAmount || 500)}">
+      <label>COD Advance (PKR)</label><input type="number" id="rmsSetAdv" value="${Number(s.advanceAmount || 500)}">
+<label>JazzCash Number</label><input id="rmsSetJazz" value="${esc((s.payments && s.payments.jazzcash) || "")}" placeholder="03XXXXXXXXX">
+<label>EasyPaisa Number</label><input id="rmsSetEasy" value="${esc((s.payments && s.payments.easypaisa) || "")}" placeholder="03XXXXXXXXX">
+<label>SadaPay Number / IBAN</label><input id="rmsSetSada" value="${esc((s.payments && s.payments.sadapay) || "")}" placeholder="03XXXXXXXXX / PK...">
+<label>Bank Account Title</label><input id="rmsSetBankTitle" value="${esc((s.payments && s.payments.bankTitle) || "")}" placeholder="Account Title">
+<label>Bank IBAN / Account No</label><input id="rmsSetBankIban" value="${esc((s.payments && s.payments.bankIban) || "")}" placeholder="PK00XXXX0000000000000000">
+<div class="rms-modal-actions">
       <div class="rms-modal-actions">
         <button type="button" id="rmsSetSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;">Save</button>
         <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;">Close</button>
