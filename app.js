@@ -5949,6 +5949,44 @@ window.refreshRoyalMainStore = async function() {
   await loadData();
   render();
 };
+    window.openMyOrdersModal = function() {
+  const arr = (() => { try { return JSON.parse(localStorage.getItem("royalMyOrders") || "[]"); } catch(e) { return []; } })();
+  const lang = (typeof state !== "undefined" && state && state.lang) ? state.lang : "en";
+  const tt = (en, ur, zh) => lang === "ur" ? ur : (lang === "zh" ? zh : en);
+  const isUr = (lang === "ur" || lang === "ar");
+  const old = document.getElementById("myOrdersModal");
+  if (old) old.remove();
+
+  const modal = document.createElement("div");
+  modal.id = "myOrdersModal";
+  modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;";
+
+  const rows = arr.length
+    ? arr.map(o => `
+        <a href="${esc(o.portalUrl)}" style="display:block;background:#1b1e24;border:1px solid #d4af37;border-radius:10px;padding:12px;margin-bottom:8px;text-decoration:none;color:#e8e4d9;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <b style="color:#d4af37;">#${esc(o.id)}</b>
+            <span style="font-size:.72rem;color:#aaa;">${new Date(o.at).toLocaleDateString()}</span>
+          </div>
+          <div style="font-size:.82rem;margin:4px 0;">${esc(o.product)} · ${esc(o.variant)} × ${esc(o.qty)}</div>
+          <div style="font-size:.82rem;color:#d4af37;font-weight:800;text-align:right;">${money(o.total)}</div>
+        </a>
+      `).join("")
+    : `<p style="color:#aaa;text-align:center;padding:20px;font-size:.9rem;">${tt("No orders on this device yet. Place your first order.", "اس ڈیوائس پر ابھی کوئی آرڈر نہیں۔ پہلا آرڈر کریں۔", "此设备暂无订单。")}</p>`;
+
+  modal.innerHTML = `
+    <div dir="${isUr ? 'rtl' : 'ltr'}" style="background:#14161a;color:#e8e4d9;width:100%;max-width:480px;border-radius:16px;padding:18px;border:2px solid #d4af37;max-height:92vh;overflow:auto;font-family:${isUr ? "'Noto Nastaliq Urdu',Arial,sans-serif" : "Arial,sans-serif"};">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;color:#d4af37;">📋 ${tt("My Orders", "میرے آرڈرز", "我的订单")}</h3>
+        <button type="button" id="myOrdersCloseBtn" style="border:none;background:#333;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;color:#fff;">✕</button>
+      </div>
+      <div>${rows}</div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  modal.querySelector("#myOrdersCloseBtn").onclick = () => modal.remove();
+  modal.addEventListener("click", e => { if (e.target === modal) modal.remove(); });
+};
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", bootMainStore);
   } else {
