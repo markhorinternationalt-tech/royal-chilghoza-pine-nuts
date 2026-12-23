@@ -4684,6 +4684,7 @@ function handleRoute() {
   const walletTitle = String(pay.walletTitle || "").trim();
   const bankTitle = String(pay.bankTitle || "").trim();
   const bankIban = String(pay.bankIban || "").trim();
+  const raastQrUrl = String(pay.raastQrUrl || "").trim();
 
   const lang = (typeof state !== "undefined" && state && state.lang) ? state.lang : "en";
   const isUr = (lang === "ur" || lang === "ar");
@@ -4698,15 +4699,24 @@ function handleRoute() {
   if (bankIban) channels.push({ name: tt("Bank Transfer", "بینک ٹرانسفر", "银行转账"), title: bankTitle, value: bankIban });
 
   const channelsHtml = channels.length
-    ? channels.map((c) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:6px 8px;margin-bottom:6px;">
-          <div style="font-size:.78rem;line-height:1.35;">
-            <b>${esc(c.name)}</b>${c.title ? ` · ${esc(c.title)}` : ""}<br>
-            <span dir="ltr" style="font-weight:800;font-size:.82rem;">${esc(c.value)}</span>
+    ? channels.map((c) => {
+        const qrData = encodeURIComponent(c.value);
+        const qrImg = raastQrUrl || `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${qrData}`;
+        return `
+        <div style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="font-size:.78rem;line-height:1.35;">
+              <b>${esc(c.name)}</b>${c.title ? ` · ${esc(c.title)}` : ""}<br>
+              <span dir="ltr" style="font-weight:800;font-size:.82rem;">${esc(c.value)}</span>
+            </div>
+            <button type="button" data-copy-val="${esc(c.value)}" style="border:1px solid #D4AF37;background:#111;color:#D4AF37;border-radius:6px;padding:4px 9px;font-size:.7rem;font-weight:800;cursor:pointer;">${tt("Copy", "کاپی", "复制")}</button>
           </div>
-          <button type="button" data-copy-val="${esc(c.value)}" style="border:1px solid #D4AF37;background:#111;color:#D4AF37;border-radius:6px;padding:4px 9px;font-size:.7rem;font-weight:800;cursor:pointer;">${tt("Copy", "کاپی", "复制")}</button>
-        </div>
-      `).join("")
+          <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+            <img src="${qrImg}" alt="QR" style="width:110px;height:110px;border-radius:6px;border:1px solid #eee;">
+            <div style="font-size:.72rem;color:#555;">${tt("Scan QR in your banking/wallet app to pay.", "ادائیگی کے لیے اپنی بینک/والٹ ایپ میں QR اسکین کریں۔", "请用银行/钱包应用扫码付款。")}</div>
+          </div>
+        </div>`;
+      }).join("")
     : `<p style="font-size:.78rem;color:#9B1B30;font-weight:700;">${tt("Payment details are not set yet. Please choose Pure COD or contact us on WhatsApp.", "ادائیگی کی تفصیلات ابھی سیٹ نہیں ہیں۔ خالص COD چنیں یا واٹس ایپ پر رابطہ کریں۔", "支付信息尚未设置。")}</p>`;
 
   const channelSelectHtml = channels.length > 1
@@ -4778,11 +4788,16 @@ function handleRoute() {
         <div id="rcPayAmountLine" style="font-size:.85rem;font-weight:800;margin-bottom:6px;color:#9B1B30;"></div>
         <div id="rcChannels">${channelsHtml}</div>
         ${channelSelectHtml}
-        <label style="font-size:.76rem;font-weight:700;">${tt("Transaction ID / TID (after sending)", "ٹرانزیکشن آئی ڈی (پیسے بھیجنے کے بعد)", "交易号 (转账后填写)")}</label>
-        <input id="rcTid" type="text" dir="ltr" placeholder="TID / Ref No" style="width:100%;padding:8px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;text-align:left;">
-        <label style="font-size:.76rem;font-weight:700;">${tt("Payment Slip / Screenshot (optional)", "ادائیگی کی سلپ / اسکرین شاٹ (اختیاری)", "付款截图 (可选)")}</label>
-        <input id="rcSlip" type="file" accept="image/*" style="width:100%;margin:4px 0 8px;">
-        <div style="font-size:.72rem;color:#777;">${tt("Send the advance/amount to the account above, then enter TID or attach the slip screenshot.", "اوپر دیے گئے اکاؤنٹ میں پیشگی/رقم بھیجیں، پھر TID لکھیں یا سلپ کا اسکرین شاٹ منسلک کریں۔", "请将款项转到上述账户，然后填写交易号或附上截图。")}</div>
+
+        <label style="font-size:.76rem;font-weight:700;">${tt("1. Payment Slip / Screenshot", "1. ادائیگی کی سلپ / اسکرین شاٹ", "1. 付款截图")}</label>
+        <input id="rcSlip" type="file" accept="image/*" style="width:100%;margin:4px 0 6px;">
+        <div id="rcOcrStatus" style="font-size:.72rem;color:#777;margin-bottom:6px;">${tt("Select receipt, TID will be read automatically.", "رسید منتخب کریں، TID خود پڑھ لیا جائے گا۔", "选择截图后自动读取交易号。")}</div>
+        <img id="rcSlipPreview" style="display:none;width:100%;max-height:180px;object-fit:contain;border:1px solid #ddd;border-radius:8px;margin-bottom:6px;" alt="receipt preview">
+
+        <label style="font-size:.76rem;font-weight:700;">${tt("2. Transaction ID / TID", "2. ٹرانزیکشن آئی ڈی", "2. 交易号")}</label>
+        <input id="rcTid" type="text" dir="ltr" placeholder="TID / Ref No" style="width:100%;padding:8px;margin:4px 0 6px;border:1px solid #bbb;border-radius:8px;text-align:left;">
+
+        <div style="font-size:.72rem;color:#777;">${tt("Send the advance/amount to the account above, attach receipt or enter TID. Receipt will be sent via WhatsApp (not stored on server).", "اوپر دیے گئے اکاؤنٹ میں رقم بھیجیں، سلپ منسلک کریں یا TID لکھیں۔ سلپ واٹس ایپ پر بھیجی جائے گی (سرور پر محفوظ نہیں ہوگی)۔", "请将款项转到上述账户，附上截图或填写交易号。截图通过 WhatsApp 发送。")}</div>
       </div>
 
       <button type="button" id="rcSubmitBtn" style="width:100%;background:#111;color:#D4AF37;border:1px solid #D4AF37;padding:12px;border-radius:10px;font-weight:900;font-size:.95rem;margin-top:8px;cursor:pointer;">
@@ -4799,6 +4814,12 @@ function handleRoute() {
   const payBox = modal.querySelector("#rcPayBox");
   const payAmountLine = modal.querySelector("#rcPayAmountLine");
   const qtyInput = modal.querySelector("#rcQty");
+  const slipInput = modal.querySelector("#rcSlip");
+  const slipPreview = modal.querySelector("#rcSlipPreview");
+  const ocrStatus = modal.querySelector("#rcOcrStatus");
+  const tidInput = modal.querySelector("#rcTid");
+
+  let slipFile = null;
 
   function refreshPayBox() {
     const mode = paySel.value;
@@ -4819,6 +4840,40 @@ function handleRoute() {
   paySel.onchange = refreshPayBox;
   qtyInput.oninput = refreshPayBox;
   refreshPayBox();
+
+  async function loadTesseract() {
+    if (window.Tesseract) return;
+    await new Promise((resolve, reject) => {
+      const sc = document.createElement("script");
+      sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+      sc.onload = resolve;
+      sc.onerror = reject;
+      document.head.appendChild(sc);
+    });
+  }
+
+  slipInput.onchange = async () => {
+    const f = slipInput.files && slipInput.files[0];
+    if (!f) { slipFile = null; slipPreview.style.display = "none"; return; }
+    slipFile = f;
+    slipPreview.src = URL.createObjectURL(f);
+    slipPreview.style.display = "block";
+    ocrStatus.textContent = tt("Reading receipt...", "رسید پڑھی جا رہی ہے...", "正在读取截图...");
+    try {
+      await loadTesseract();
+      const res = await window.Tesseract.recognize(f, "eng");
+      const text = (res && res.data && res.data.text) || "";
+      const nums = text.match(/\b\d{8,15}\b/g) || [];
+      if (nums.length) {
+        tidInput.value = nums[0];
+        ocrStatus.textContent = tt("TID detected: ", "TID مل گئی: ", "已识别交易号: ") + nums[0];
+      } else {
+        ocrStatus.textContent = tt("Could not read TID, please type manually.", "TID نہیں پڑھی جا سکی، براہ کرم خود لکھیں۔", "无法读取交易号，请手动输入。");
+      }
+    } catch (e) {
+      ocrStatus.textContent = tt("OCR failed, please type TID manually.", "OCR ناکام، TID خود لکھیں۔", "识别失败，请手动输入。");
+    }
+  };
 
   modal.querySelectorAll("[data-copy-val]").forEach(b => {
     b.onclick = () => {
@@ -4842,10 +4897,7 @@ function handleRoute() {
     const paymentMode = modal.querySelector("#rcPayment").value;
     const payChannelEl = modal.querySelector("#rcPayChannel");
     const paymentChannel = payChannelEl ? payChannelEl.value : "";
-    const tidEl = modal.querySelector("#rcTid");
-    const paymentTid = tidEl ? tidEl.value.trim() : "";
-    const slipInput = modal.querySelector("#rcSlip");
-    const slipFile = slipInput && slipInput.files ? slipInput.files[0] : null;
+    const paymentTid = tidInput ? tidInput.value.trim() : "";
 
     if (!name || !phone || !address) {
       msg.style.color = "#9B1B30";
@@ -4853,22 +4905,18 @@ function handleRoute() {
       return;
     }
 
-    if (paymentMode !== "cod_only" && channels.length && !paymentTid && !slipFile) {
-      const ok = confirm(tt("You have not entered Transaction ID or attached slip. Place order anyway?", "آپ نے ٹرانزیکشن آئی ڈی نہیں لکھی اور نہ سلپ لگائی۔ کیا پھر بھی آرڈر دے دیں؟", "您尚未填写交易号或上传截图。仍要下单吗？"));
-      if (!ok) return;
-    }
-
-    let paymentSlip = "";
-    if (slipFile) {
-      msg.style.color = "#333";
-      msg.textContent = tt("Uploading payment slip...", "ادائیگی کی سلپ اپلوڈ ہو رہی ہے...", "正在上传付款截图...");
-      const uploaded = await uploadImage(slipFile);
-      if (!uploaded) {
+    if (paymentMode !== "cod_only" && channels.length) {
+      if (!slipFile && !paymentTid) {
         msg.style.color = "#9B1B30";
-        msg.textContent = tt("❌ Slip upload failed. Try again or place order without slip.", "❌ سلپ اپلوڈ نہیں ہو سکی۔ دوبارہ کوشش کریں یا بغیر سلپ آرڈر دیں۔", "❌ 截图上传失败。");
+        msg.textContent = tt("❌ Please attach slip or enter TID for advance/online payment.", "❌ پیشگی/آن لائن پیمنٹ کے لیے سلپ لگائیں یا TID لکھیں۔", "❌ 请上传截图或填写交易号。");
         return;
       }
-      paymentSlip = uploaded;
+      const confirmText = tt(
+        "Please confirm:\nName: " + name + "\nAddress: " + address + "\nTID: " + (paymentTid || "(no TID)") + "\n\nAre details correct?",
+        "تصدیق کریں:\nنام: " + name + "\nپتہ: " + address + "\nTID: " + (paymentTid || "(کوئی نہیں)") + "\n\nکیا تفصیلات درست ہیں؟",
+        "请确认:\n姓名: " + name + "\n地址: " + address + "\n交易号: " + (paymentTid || "(无)") + "\n\n信息是否正确？"
+      );
+      if (!confirm(confirmText)) return;
     }
 
     msg.style.color = "#333";
@@ -4884,7 +4932,7 @@ function handleRoute() {
           qty,
           name, phone, city, address,
           deliveryMethod, paymentMode,
-          paymentChannel, paymentTid, paymentSlip
+          paymentChannel, paymentTid, paymentSlip: ""
         })
       });
       const d = await r.json();
@@ -4893,26 +4941,42 @@ function handleRoute() {
         msg.textContent = "❌ " + (d.error || "Order failed");
         return;
       }
-        try {
-  const myOrders = JSON.parse(localStorage.getItem("royalMyOrders") || "[]");
-  const filtered = myOrders.filter(x => x.id !== d.orderId);
-  filtered.unshift({
-    id: d.orderId, token: d.token || "", total: d.total,
-    portalUrl: d.portalUrl, product: product.name,
-    variant: product.variantLabel, qty: qty, at: Date.now()
-  });
-  localStorage.setItem("royalMyOrders", JSON.stringify(filtered.slice(0, 30)));
-} catch (e) { console.error("save order:", e); }
+      try {
+        const myOrders = JSON.parse(localStorage.getItem("royalMyOrders") || "[]");
+        const filtered = myOrders.filter(x => x.id !== d.orderId);
+        filtered.unshift({
+          id: d.orderId, token: d.token || "", total: d.total,
+          portalUrl: d.portalUrl, product: product.name,
+          variant: product.variantLabel, qty: qty, at: Date.now()
+        });
+        localStorage.setItem("royalMyOrders", JSON.stringify(filtered.slice(0, 30)));
+      } catch (e) { console.error("save order:", e); }
+
       modal.querySelector("div").innerHTML = `
         <h3 style="margin:0 0 8px;color:#1E7D3A;">✅ ${tt("Order Placed:", "آرڈر ہو گیا:", "下单成功:")} ${esc(d.orderId)}</h3>
         <p style="font-size:.9rem;margin:6px 0;">${tt("Total:", "کل رقم:", "总计:")} <b>${money(d.total)}</b>${d.advanceDue ? ` · ${tt("Advance due:", "پیشگی:", "预付款:")} <b>${money(d.advanceDue)}</b>` : ""}</p>
         <p style="font-size:.85rem;color:#444;">${tt("Please confirm your order on WhatsApp or open the Customer Portal below and press Confirm.", "براہ کرم واٹس ایپ پر آرڈر کی تصدیق کریں یا نیچے کسٹمر پورٹل کھول کر Confirm دبائیں۔", "请在 WhatsApp 确认订单，或打开下方客户门户按确认。")}</p>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
           <a href="${esc(d.whatsappLink)}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;text-align:center;padding:11px;border-radius:10px;font-weight:800;text-decoration:none;">💬 ${tt("Send on WhatsApp", "واٹس ایپ پر بھیجیں", "在 WhatsApp 发送")}</a>
+          ${slipFile ? `<button type="button" id="rcShareSlipBtn" style="background:#075E54;color:#fff;border:none;padding:11px;border-radius:10px;font-weight:800;cursor:pointer;">📤 ${tt("Send Slip on WhatsApp", "سلپ واٹس ایپ پر بھیجیں", "在 WhatsApp 发送截图")}</button>` : ""}
           <a href="${esc(d.portalUrl)}" target="_blank" rel="noopener" style="background:#D4AF37;color:#111;text-align:center;padding:11px;border-radius:10px;font-weight:800;text-decoration:none;">📦 ${tt("Open Order Portal (Confirm / Change)", "آرڈر پورٹل کھولیں (تصدیق / تبدیلی)", "打开订单门户 (确认/修改)")}</a>
           <button type="button" onclick="document.getElementById('royalCheckoutModal').remove()" style="background:#eee;color:#111;border:none;padding:10px;border-radius:10px;font-weight:700;cursor:pointer;">${tt("Close", "بند کریں", "关闭")}</button>
         </div>
       `;
+
+      const shareBtn = modal.querySelector("#rcShareSlipBtn");
+      if (shareBtn && slipFile) {
+        shareBtn.onclick = async () => {
+          const caption = `Order ${d.orderId} | Total: ${d.total} | TID: ${paymentTid || "-"} | Name: ${name} | Address: ${address}`;
+          try {
+            if (navigator.canShare && navigator.canShare({ files: [slipFile] })) {
+              await navigator.share({ files: [slipFile], text: caption });
+            } else {
+              window.open(`https://wa.me/${(s.whatsapp || "923336665688")}?text=${encodeURIComponent(caption + "\n(Attach slip screenshot here manually)")}`, "_blank");
+            }
+          } catch (err) { console.error("share failed", err); }
+        };
+      }
     } catch (e) {
       msg.style.color = "#9B1B30";
       msg.textContent = "❌ Network error: " + e.message;
