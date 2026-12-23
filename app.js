@@ -5326,12 +5326,12 @@ const uiT = (en, ur, zh) => langCode === "ur" ? ur : (langCode === "zh" ? zh : e
     const tagline = pickTagline(s);
 
     const quickBar = `
-      <div class="rms-quickbar">
-        <a class="rms-pill-btn" href="/store">🛍 Full Store Page (SSR)</a>
-        <a class="rms-pill-btn" href="https://wa.me/${esc(s.whatsapp || "923336665688")}" target="_blank" rel="noopener">💬 WhatsApp Order</a>
-        ${admin ? `<button type="button" class="rms-pill-btn" id="rmsEditSettingsBtn">⚙ Store Theme / Settings</button>` : ""}
-      </div>
-    `;
+  <div class="rms-quickbar">
+    <a class="rms-pill-btn" href="/store">🛍 ${uiT("Full Store Page (SSR)", "مکمل اسٹور صفحہ", "完整商店页面")}</a>
+    <a class="rms-pill-btn" href="https://wa.me/${esc(s.whatsapp || "923336665688")}" target="_blank" rel="noopener">💬 ${uiT("WhatsApp Order", "واٹس ایپ آرڈر", "WhatsApp 下单")}</a>
+    ${admin ? `<button type="button" class="rms-pill-btn" id="rmsEditSettingsBtn">⚙ ${uiT("Store Theme / Settings", "اسٹور تھیم / سیٹنگز", "商店主题设置")}</button>` : ""}
+  </div>
+`;
 
     const sectionsHtml = visibleSections.map((sec, secIdx) => {
       const secStyle = sec.style || {};
