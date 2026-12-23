@@ -2040,6 +2040,9 @@ async function handleStoreAPIAndSSR(request, env) {
         advanceDue,
         total,
         paymentMode,
+        paymentChannel: String(body.paymentChannel || "").trim(),
+paymentTid: String(body.paymentTid || "").trim(),
+paymentSlip: String(body.paymentSlip || "").trim(),
         deliveryMethod: body.deliveryMethod || "COD All Pakistan",
         customer: {
           name: String(body.name || "").trim(),
