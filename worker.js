@@ -1846,7 +1846,7 @@ function __renderStoreSSRHtml({ settings, sections, products, reviews, activeSec
 
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">${catTabs}</div>
 
-    <h2 class="section-title">${__esc(activeSection ? activeSection.name : "All Products")}</h2>
+    <h2 class="section-title">${__esc(activeSection ? activeSection.name : (visibleSections[0] ? visibleSections[0].name : "All Products"))}</h2>
     <div class="grid" id="storeProductGrid">${cardsHtml}</div>
 
     <div class="footer">
