@@ -5308,7 +5308,10 @@ window.openRoyalCheckout = openCheckoutModal;
     injectStyle();
     const container = ensureContainer();
     if (!container) return;
-
+const langCode = getLang();
+const isUr = (langCode === "ur" || langCode === "ar");
+container.setAttribute("dir", isUr ? "rtl" : "ltr");
+const uiT = (en, ur, zh) => langCode === "ur" ? ur : (langCode === "zh" ? zh : en);
     const admin = isAdminNow();
     const s = data.settings || DEFAULT_SETTINGS;
     const th = s.theme || {};
