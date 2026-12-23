@@ -5646,6 +5646,7 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
       <label>Gold Color</label><input type="color" id="rmsSetGold" value="${esc(th.gold || "#d4af37")}">
       <label>Sale Badge Color</label><input type="color" id="rmsSetSale" value="${esc(th.sale || "#9b1b30")}">
       <label>COD Advance (PKR)</label><input type="number" id="rmsSetAdv" value="${Number(s.advanceAmount || 500)}">
+      <label>Wallet Account Title (JazzCash / EasyPaisa / SadaPay)</label><input id="rmsSetWalletTitle" value="${esc((s.payments && s.payments.walletTitle) || "")}" placeholder="Account Holder Name">
 <label>JazzCash Number</label><input id="rmsSetJazz" value="${esc((s.payments && s.payments.jazzcash) || "")}" placeholder="03XXXXXXXXX">
 <label>EasyPaisa Number</label><input id="rmsSetEasy" value="${esc((s.payments && s.payments.easypaisa) || "")}" placeholder="03XXXXXXXXX">
 <label>SadaPay Number / IBAN</label><input id="rmsSetSada" value="${esc((s.payments && s.payments.sadapay) || "")}" placeholder="03XXXXXXXXX / PK...">
