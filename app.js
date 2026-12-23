@@ -5422,12 +5422,12 @@ if (!admin && prods.length === 0) return "";
     }).join("");
 
     const createSectionBox = admin ? `
-      <div class="rms-create-box" id="rmsAddSectionBox">
-        <div style="font-size:1.6rem;">➕</div>
-        <b>Create New Store Section</b>
-        <div style="font-size:.78rem;opacity:.85;margin-top:4px;">Chilgoza • Shilajit • Dry Fruits • Gift Boxes</div>
-      </div>
-    ` : "";
+  <div class="rms-create-box" id="rmsAddSectionBox">
+    <div style="font-size:1.6rem;">➕</div>
+    <b>${uiT("Create New Store Section", "نیا اسٹور سیکشن بنائیں", "新建商店分区")}</b>
+    <div style="font-size:.78rem;opacity:.85;margin-top:4px;">${uiT("Chilgoza • Shilajit • Dry Fruits • Gift Boxes", "چلغوزہ • سلاجیت • خشک میوہ جات • گفٹ باکسز", "松子 • 喜来芝 • 干果 • 礼盒")}</div>
+  </div>
+` : "";
 
     container.innerHTML = `
       <div class="rms-head">
