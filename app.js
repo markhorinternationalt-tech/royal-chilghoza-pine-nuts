@@ -5670,6 +5670,7 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
           sale: bg.querySelector("#rmsSetSale").value
         });
           s.payments = {
+              walletTitle: bg.querySelector("#rmsSetWalletTitle").value.trim(),
   jazzcash: bg.querySelector("#rmsSetJazz").value.trim(),
   easypaisa: bg.querySelector("#rmsSetEasy").value.trim(),
   sadapay: bg.querySelector("#rmsSetSada").value.trim(),
