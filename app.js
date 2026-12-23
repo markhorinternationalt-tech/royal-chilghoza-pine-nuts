@@ -4893,6 +4893,16 @@ function handleRoute() {
         msg.textContent = "❌ " + (d.error || "Order failed");
         return;
       }
+        try {
+  const myOrders = JSON.parse(localStorage.getItem("royalMyOrders") || "[]");
+  const filtered = myOrders.filter(x => x.id !== d.orderId);
+  filtered.unshift({
+    id: d.orderId, token: d.token || "", total: d.total,
+    portalUrl: d.portalUrl, product: product.name,
+    variant: product.variantLabel, qty: qty, at: Date.now()
+  });
+  localStorage.setItem("royalMyOrders", JSON.stringify(filtered.slice(0, 30)));
+} catch (e) { console.error("save order:", e); }
       modal.querySelector("div").innerHTML = `
         <h3 style="margin:0 0 8px;color:#1E7D3A;">✅ ${tt("Order Placed:", "آرڈر ہو گیا:", "下单成功:")} ${esc(d.orderId)}</h3>
         <p style="font-size:.9rem;margin:6px 0;">${tt("Total:", "کل رقم:", "总计:")} <b>${money(d.total)}</b>${d.advanceDue ? ` · ${tt("Advance due:", "پیشگی:", "预付款:")} <b>${money(d.advanceDue)}</b>` : ""}</p>
