@@ -5639,7 +5639,8 @@ if (!admin && prods.length === 0) return "";
         }
       });
     });
-
+const myOrdBtn = root.querySelector("#rmsMyOrdersBtn");
+if (myOrdBtn) myOrdBtn.onclick = (e) => { e.preventDefault(); window.openMyOrdersModal(); };
     if (!admin) return;
 
     const addSec = root.querySelector("#rmsAddSectionBox");
