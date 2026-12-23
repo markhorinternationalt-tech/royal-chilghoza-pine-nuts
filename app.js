@@ -5275,6 +5275,7 @@ window.openRoyalCheckout = openCheckoutModal;
       .rms-goldtag { position:absolute; top:8px; right:8px; background:#d4af37; color:#111; font-size:.62rem; font-weight:800; padding:3px 7px; border-radius:5px; }
       .rms-card-body { padding:10px; display:flex; flex-direction:column; gap:5px; flex:1; }
       .rms-card-name { font-weight:800; font-size:.86rem; line-height:1.25; color:#111; }
+      .rms-card-desc { font-size:.74rem; color:#555; line-height:1.35; margin-top:2px; }
       .rms-sold { font-size:.7rem; color:#8a5a1f; font-weight:700; }
       .rms-price-row { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
       .rms-price-now { font-size:1.02rem; font-weight:900; color:#0b3d1f; }
