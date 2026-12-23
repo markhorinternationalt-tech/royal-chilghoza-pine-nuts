@@ -5405,7 +5405,7 @@ if (!admin && prods.length === 0) return "";
       const createProdBox = admin ? `
         <div class="rms-create-box" data-rms-add-prod="${esc(sec.id)}">
           <div style="font-size:1.4rem;">➕</div>
-          <b>Add New Product to ${esc(pickName(sec))}</b>
+          <b>${uiT("Add New Product to", "نیا پروڈکٹ شامل کریں:", "添加新产品到")} ${esc(pickName(sec))}</b>
         </div>
       ` : "";
 
