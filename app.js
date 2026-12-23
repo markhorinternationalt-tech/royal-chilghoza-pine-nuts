@@ -5295,6 +5295,7 @@ window.openRoyalCheckout = openCheckoutModal;
       .rms-modal input, .rms-modal textarea, .rms-modal select { width:100%; padding:8px; border-radius:7px; border:1px solid #444; background:#0b0c10; color:#fff; font-size:.86rem; }
       .rms-modal-actions { display:flex; gap:8px; margin-top:12px; }
       @media(min-width:720px) { .rms-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); overflow-x:visible; } .rms-grid .rms-card { flex:initial; max-width:100%; } }
+      .rms-sale, .rms-goldtag, .rms-vbtn, .rms-price-row, .rms-pill-btn { direction:ltr; unicode-bidi:isolate; }
     `;
     document.head.appendChild(st);
   }
