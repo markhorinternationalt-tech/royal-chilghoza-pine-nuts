@@ -5400,7 +5400,7 @@ if (!admin && prods.length === 0) return "";
                <div class="rms-card-body">
       <div class="rms-card-name">${esc(pickName(p))}</div>
       ${pickDesc(p) ? `<div class="rms-card-desc">${esc(pickDesc(p))}</div>` : ""}
-      ${p.soldCount ? `<div class="rms-sold">🔥 ${esc(p.soldCount)} ${uiT("Units Sold", "یونٹ فروخت", "已售")}</div>` : ""}
+      ${p.soldCount ? `<div class="rms-sold">🔥 <span dir="ltr">${esc(p.soldCount)}</span> ${uiT("Units Sold", "یونٹ فروخت", "已售")}</div>` : ""}
       <div class="rms-price-row">
         <span class="rms-price-now" data-rms-price-now>${money(v0.price)}</span>
         ${v0.oldPrice > v0.price ? `<span class="rms-price-old" data-rms-price-old>${money(v0.oldPrice)}</span>` : `<span class="rms-price-old" style="display:none;" data-rms-price-old></span>`}
