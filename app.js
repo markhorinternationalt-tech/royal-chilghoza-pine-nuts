@@ -4674,121 +4674,241 @@ function handleRoute() {
   }
 
   function openCheckoutModal(product) {
-    const existing = document.getElementById("royalCheckoutModal");
-    if (existing) existing.remove();
+  const existing = document.getElementById("royalCheckoutModal");
+  if (existing) existing.remove();
 
-    const s = storeCache.settings || {};
-    const advance = Number(s.advanceAmount || 500);
-    const onlineDiscount = Number(s.onlineDiscount || 200);
+  const s = storeCache.settings || {};
+  const advance = Number(s.advanceAmount || 500);
+  const onlineDiscount = Number(s.onlineDiscount || 200);
+  const pay = s.payments || {};
+  const walletTitle = String(pay.walletTitle || "").trim();
+  const bankTitle = String(pay.bankTitle || "").trim();
+  const bankIban = String(pay.bankIban || "").trim();
 
-    const modal = document.createElement("div");
-    modal.id = "royalCheckoutModal";
-    modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;";
-    modal.innerHTML = `
-      <div style="background:#F7F3EA;color:#1A1A1A;width:100%;max-width:480px;border-radius:16px;padding:18px;border:2px solid #D4AF37;max-height:92vh;overflow:auto;font-family:Arial,sans-serif;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h3 style="margin:0;color:#9B1B30;font-size:1.1rem;">Order / Checkout (COD)</h3>
-          <button type="button" id="rcCloseBtn" style="border:none;background:#eee;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">✕</button>
-        </div>
+  const lang = (typeof state !== "undefined" && state && state.lang) ? state.lang : "en";
+  const isUr = (lang === "ur" || lang === "ar");
+  const dir = isUr ? "rtl" : "ltr";
+  const tt = (en, ur, zh) => lang === "ur" ? ur : (lang === "zh" ? zh : en);
+  const baseFont = isUr ? "'Noto Nastaliq Urdu','Noto Sans Arabic',Arial,sans-serif" : "Arial,sans-serif";
 
-        <div style="display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #ddd;border-radius:10px;padding:8px;margin-bottom:10px;">
-          ${product.image ? `<img src="${esc(product.image)}" style="width:58px;height:58px;object-fit:cover;border-radius:8px;">` : ""}
-          <div style="flex:1;">
-            <div style="font-weight:800;font-size:.88rem;">${esc(product.name)}</div>
-            <div style="font-size:.78rem;color:#555;">Size: <b>${esc(product.variantLabel)}</b> · ${money(product.price)}</div>
+  const channels = [];
+  if (pay.easypaisa) channels.push({ name: "EasyPaisa", title: walletTitle, value: String(pay.easypaisa) });
+  if (pay.sadapay) channels.push({ name: "SadaPay", title: walletTitle, value: String(pay.sadapay) });
+  if (pay.jazzcash) channels.push({ name: "JazzCash", title: walletTitle, value: String(pay.jazzcash) });
+  if (bankIban) channels.push({ name: tt("Bank Transfer", "بینک ٹرانسفر", "银行转账"), title: bankTitle, value: bankIban });
+
+  const channelsHtml = channels.length
+    ? channels.map((c) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:6px 8px;margin-bottom:6px;">
+          <div style="font-size:.78rem;line-height:1.35;">
+            <b>${esc(c.name)}</b>${c.title ? ` · ${esc(c.title)}` : ""}<br>
+            <span dir="ltr" style="font-weight:800;font-size:.82rem;">${esc(c.value)}</span>
           </div>
+          <button type="button" data-copy-val="${esc(c.value)}" style="border:1px solid #D4AF37;background:#111;color:#D4AF37;border-radius:6px;padding:4px 9px;font-size:.7rem;font-weight:800;cursor:pointer;">${tt("Copy", "کاپی", "复制")}</button>
         </div>
+      `).join("")
+    : `<p style="font-size:.78rem;color:#9B1B30;font-weight:700;">${tt("Payment details are not set yet. Please choose Pure COD or contact us on WhatsApp.", "ادائیگی کی تفصیلات ابھی سیٹ نہیں ہیں۔ خالص COD چنیں یا واٹس ایپ پر رابطہ کریں۔", "支付信息尚未设置。")}</p>`;
 
-        <label style="font-size:.78rem;font-weight:700;">Full Name *</label>
-        <input id="rcName" type="text" placeholder="Aap ka naam" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+  const channelSelectHtml = channels.length > 1
+    ? `<label style="font-size:.76rem;font-weight:700;">${tt("Which channel did you pay to?", "آپ نے کس اکاؤنٹ میں پیسے بھیجے؟", "您通过哪个渠道付款？")}</label>
+       <select id="rcPayChannel" style="width:100%;padding:8px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+         ${channels.map(c => `<option value="${esc(c.name)}">${esc(c.name)}${c.title ? " — " + esc(c.title) : ""}</option>`).join("")}
+       </select>`
+    : `<input type="hidden" id="rcPayChannel" value="${esc(channels[0] ? channels[0].name : "")}">`;
 
-        <label style="font-size:.78rem;font-weight:700;">WhatsApp / Mobile Number *</label>
-        <input id="rcPhone" type="tel" placeholder="03XXXXXXXXX" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+  const optAdvance = lang === "ur"
+    ? `COD + پیشگی Rs.${advance} (ایزی پیسہ / سادہ پے / بینک)`
+    : lang === "zh"
+      ? `货到付款 + 预付款 Rs.${advance}`
+      : `COD + Rs.${advance} Advance (EasyPaisa / SadaPay / Bank)`;
+  const optFull = lang === "ur"
+    ? `مکمل آن لائن پیمنٹ (Rs.${onlineDiscount} رعایت)`
+    : lang === "zh"
+      ? `全额在线支付 (优惠 Rs.${onlineDiscount})`
+      : `Full Online Payment (Rs.${onlineDiscount} OFF)`;
 
-        <label style="font-size:.78rem;font-weight:700;">City</label>
-        <input id="rcCity" type="text" placeholder="City / District" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
-
-        <label style="font-size:.78rem;font-weight:700;">Complete Address *</label>
-        <textarea id="rcAddress" rows="2" placeholder="House, street, area, landmark..." style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;"></textarea>
-
-        <label style="font-size:.78rem;font-weight:700;">Delivery Method</label>
-        <select id="rcDelivery" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
-          <option value="COD All Pakistan">COD All Pakistan (Leopards / TCS / PakPost)</option>
-          <option value="Rawalpindi By-Hand Pickup">Rawalpindi / Islamabad By-Hand (Committee Chowk)</option>
-          <option value="Overseas Pakistan Post">Overseas Gift Parcel (Pakistan Post)</option>
-        </select>
-
-        <label style="font-size:.78rem;font-weight:700;">Quantity (Kg / Packs)</label>
-        <input id="rcQty" type="number" min="1" value="1" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
-
-        <label style="font-size:.78rem;font-weight:700;">Payment Option</label>
-        <select id="rcPayment" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
-          <option value="cod_advance">COD + Rs.${advance} Advance (JazzCash/EasyPaisa/Bank)</option>
-          <option value="cod_only">Pure COD (WhatsApp Confirmation)</option>
-          <option value="full_online">Full Online Payment (Rs.${onlineDiscount} OFF)</option>
-        </select>
-
-        <button type="button" id="rcSubmitBtn" style="width:100%;background:#111;color:#D4AF37;border:1px solid #D4AF37;padding:12px;border-radius:10px;font-weight:900;font-size:.95rem;margin-top:8px;cursor:pointer;">
-          Place Order (Confirm via WhatsApp / Portal)
-        </button>
-        <div id="rcMsg" style="margin-top:8px;font-size:.82rem;font-weight:700;text-align:center;"></div>
+  const modal = document.createElement("div");
+  modal.id = "royalCheckoutModal";
+  modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;";
+  modal.innerHTML = `
+    <div dir="${dir}" style="background:#F7F3EA;color:#1A1A1A;width:100%;max-width:480px;border-radius:16px;padding:18px;border:2px solid #D4AF37;max-height:92vh;overflow:auto;font-family:${baseFont};">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;color:#9B1B30;font-size:1.1rem;">${tt("Order / Checkout (COD)", "آرڈر / چیک آؤٹ (COD)", "订单 / 结账 (COD)")}</h3>
+        <button type="button" id="rcCloseBtn" style="border:none;background:#eee;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">✕</button>
       </div>
-    `;
-    document.body.appendChild(modal);
 
-    modal.querySelector("#rcCloseBtn").onclick = () => modal.remove();
-    modal.querySelector("#rcSubmitBtn").onclick = async () => {
-      const msg = modal.querySelector("#rcMsg");
-      const name = modal.querySelector("#rcName").value.trim();
-      const phone = modal.querySelector("#rcPhone").value.trim();
-      const city = modal.querySelector("#rcCity").value.trim();
-      const address = modal.querySelector("#rcAddress").value.trim();
-      const deliveryMethod = modal.querySelector("#rcDelivery").value;
-      const qty = Math.max(1, parseInt(modal.querySelector("#rcQty").value || 1, 10));
-      const paymentMode = modal.querySelector("#rcPayment").value;
+      <div style="display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #ddd;border-radius:10px;padding:8px;margin-bottom:10px;">
+        ${product.image ? `<img src="${esc(product.image)}" style="width:58px;height:58px;object-fit:cover;border-radius:8px;">` : ""}
+        <div style="flex:1;">
+          <div style="font-weight:800;font-size:.88rem;">${esc(product.name)}</div>
+          <div style="font-size:.78rem;color:#555;">${tt("Size", "وزن", "规格")}: <b>${esc(product.variantLabel)}</b> · ${money(product.price)}</div>
+        </div>
+      </div>
 
-      if (!name || !phone || !address) {
+      <label style="font-size:.78rem;font-weight:700;">${tt("Full Name *", "مکمل نام *", "姓名 *")}</label>
+      <input id="rcName" type="text" placeholder="${tt("Your name", "آپ کا نام", "您的姓名")}" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+
+      <label style="font-size:.78rem;font-weight:700;">${tt("WhatsApp / Mobile Number *", "واٹس ایپ / موبائل نمبر *", "WhatsApp / 手机号 *")}</label>
+      <input id="rcPhone" type="tel" dir="ltr" placeholder="03XXXXXXXXX" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;text-align:left;">
+
+      <label style="font-size:.78rem;font-weight:700;">${tt("City", "شہر", "城市")}</label>
+      <input id="rcCity" type="text" placeholder="${tt("City / District", "شہر / ضلع", "城市 / 区")}" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+
+      <label style="font-size:.78rem;font-weight:700;">${tt("Complete Address *", "مکمل پتہ *", "详细地址 *")}</label>
+      <textarea id="rcAddress" rows="2" placeholder="${tt("House, street, area, landmark...", "مکان نمبر، گلی، علاقہ، قریبی نشان...", "门牌号、街道、区域...")}" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;"></textarea>
+
+      <label style="font-size:.78rem;font-weight:700;">${tt("Delivery Method", "ڈیلیوری کا طریقہ", "配送方式")}</label>
+      <select id="rcDelivery" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+        <option value="COD All Pakistan">${tt("COD All Pakistan (Leopards / TCS / PakPost)", "COD آل پاکستان (لیپرڈز / TCS / پاکستان پوسٹ)", "全巴基斯坦货到付款")}</option>
+        <option value="Rawalpindi By-Hand Pickup">${tt("Rawalpindi / Islamabad By-Hand (Committee Chowk)", "راولپنڈی / اسلام آباد ہاتھوں ہاتھ (کمیٹی چوک)", "拉瓦尔品第 / 伊斯兰堡自取")}</option>
+        <option value="Overseas Pakistan Post">${tt("Overseas Gift Parcel (Pakistan Post)", "بیرونِ ملک تحفہ پارسل (پاکستان پوسٹ)", "海外礼品包裹 (巴基斯坦邮政)")}</option>
+      </select>
+
+      <label style="font-size:.78rem;font-weight:700;">${tt("Quantity (Kg / Packs)", "مقدار (کلو / پیک)", "数量 (公斤/包)")}</label>
+      <input id="rcQty" type="number" min="1" value="1" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+
+      <label style="font-size:.78rem;font-weight:700;">${tt("Payment Option", "ادائیگی کا طریقہ", "付款方式")}</label>
+      <select id="rcPayment" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+        <option value="cod_advance">${optAdvance}</option>
+        <option value="cod_only">${tt("Pure COD (WhatsApp Confirmation)", "خالص COD (واٹس ایپ تصدیق)", "纯货到付款 (WhatsApp 确认)")}</option>
+        <option value="full_online">${optFull}</option>
+      </select>
+
+      <div id="rcPayBox" style="display:none;background:#fff;border:1px dashed #D4AF37;border-radius:10px;padding:10px;margin:6px 0 8px;">
+        <div id="rcPayAmountLine" style="font-size:.85rem;font-weight:800;margin-bottom:6px;color:#9B1B30;"></div>
+        <div id="rcChannels">${channelsHtml}</div>
+        ${channelSelectHtml}
+        <label style="font-size:.76rem;font-weight:700;">${tt("Transaction ID / TID (after sending)", "ٹرانزیکشن آئی ڈی (پیسے بھیجنے کے بعد)", "交易号 (转账后填写)")}</label>
+        <input id="rcTid" type="text" dir="ltr" placeholder="TID / Ref No" style="width:100%;padding:8px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;text-align:left;">
+        <label style="font-size:.76rem;font-weight:700;">${tt("Payment Slip / Screenshot (optional)", "ادائیگی کی سلپ / اسکرین شاٹ (اختیاری)", "付款截图 (可选)")}</label>
+        <input id="rcSlip" type="file" accept="image/*" style="width:100%;margin:4px 0 8px;">
+        <div style="font-size:.72rem;color:#777;">${tt("Send the advance/amount to the account above, then enter TID or attach the slip screenshot.", "اوپر دیے گئے اکاؤنٹ میں پیشگی/رقم بھیجیں، پھر TID لکھیں یا سلپ کا اسکرین شاٹ منسلک کریں۔", "请将款项转到上述账户，然后填写交易号或附上截图。")}</div>
+      </div>
+
+      <button type="button" id="rcSubmitBtn" style="width:100%;background:#111;color:#D4AF37;border:1px solid #D4AF37;padding:12px;border-radius:10px;font-weight:900;font-size:.95rem;margin-top:8px;cursor:pointer;">
+        ${tt("Place Order (Confirm via WhatsApp / Portal)", "آرڈر دیں (واٹس ایپ / پورٹل سے تصدیق کریں)", "下单 (通过 WhatsApp / 门户确认)")}
+      </button>
+      <div id="rcMsg" style="margin-top:8px;font-size:.82rem;font-weight:700;text-align:center;"></div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  modal.querySelector("#rcCloseBtn").onclick = () => modal.remove();
+
+  const paySel = modal.querySelector("#rcPayment");
+  const payBox = modal.querySelector("#rcPayBox");
+  const payAmountLine = modal.querySelector("#rcPayAmountLine");
+  const qtyInput = modal.querySelector("#rcQty");
+
+  function refreshPayBox() {
+    const mode = paySel.value;
+    const qty = Math.max(1, parseInt(qtyInput.value || 1, 10) || 1);
+    const subtotal = Number(product.price || 0) * qty;
+    if (mode === "cod_only") {
+      payBox.style.display = "none";
+      return;
+    }
+    payBox.style.display = "block";
+    if (mode === "cod_advance") {
+      payAmountLine.textContent = (lang === "ur" ? "پیشگی رقم: " : lang === "zh" ? "预付款: " : "Advance due: ") + money(advance);
+    } else {
+      const total = Math.max(0, subtotal - onlineDiscount);
+      payAmountLine.textContent = (lang === "ur" ? "مکمل آن لائن رقم: " : lang === "zh" ? "在线支付金额: " : "Full online amount: ") + money(total);
+    }
+  }
+  paySel.onchange = refreshPayBox;
+  qtyInput.oninput = refreshPayBox;
+  refreshPayBox();
+
+  modal.querySelectorAll("[data-copy-val]").forEach(b => {
+    b.onclick = () => {
+      const v = b.dataset.copyVal || "";
+      if (navigator.clipboard) navigator.clipboard.writeText(v);
+      b.textContent = lang === "ur" ? "ہو گیا ✓" : lang === "zh" ? "已复制 ✓" : "Copied ✓";
+      setTimeout(() => {
+        b.textContent = lang === "ur" ? "کاپی" : lang === "zh" ? "复制" : "Copy";
+      }, 1200);
+    };
+  });
+
+  modal.querySelector("#rcSubmitBtn").onclick = async () => {
+    const msg = modal.querySelector("#rcMsg");
+    const name = modal.querySelector("#rcName").value.trim();
+    const phone = modal.querySelector("#rcPhone").value.trim();
+    const city = modal.querySelector("#rcCity").value.trim();
+    const address = modal.querySelector("#rcAddress").value.trim();
+    const deliveryMethod = modal.querySelector("#rcDelivery").value;
+    const qty = Math.max(1, parseInt(modal.querySelector("#rcQty").value || 1, 10));
+    const paymentMode = modal.querySelector("#rcPayment").value;
+    const payChannelEl = modal.querySelector("#rcPayChannel");
+    const paymentChannel = payChannelEl ? payChannelEl.value : "";
+    const tidEl = modal.querySelector("#rcTid");
+    const paymentTid = tidEl ? tidEl.value.trim() : "";
+    const slipInput = modal.querySelector("#rcSlip");
+    const slipFile = slipInput && slipInput.files ? slipInput.files[0] : null;
+
+    if (!name || !phone || !address) {
+      msg.style.color = "#9B1B30";
+      msg.textContent = tt("❌ Name, phone and address are required.", "❌ نام، فون نمبر اور پتہ لازمی ہیں۔", "❌ 姓名、电话和地址为必填项。");
+      return;
+    }
+
+    if (paymentMode !== "cod_only" && channels.length && !paymentTid && !slipFile) {
+      const ok = confirm(tt("You have not entered Transaction ID or attached slip. Place order anyway?", "آپ نے ٹرانزیکشن آئی ڈی نہیں لکھی اور نہ سلپ لگائی۔ کیا پھر بھی آرڈر دے دیں؟", "您尚未填写交易号或上传截图。仍要下单吗？"));
+      if (!ok) return;
+    }
+
+    let paymentSlip = "";
+    if (slipFile) {
+      msg.style.color = "#333";
+      msg.textContent = tt("Uploading payment slip...", "ادائیگی کی سلپ اپلوڈ ہو رہی ہے...", "正在上传付款截图...");
+      const uploaded = await uploadImage(slipFile);
+      if (!uploaded) {
         msg.style.color = "#9B1B30";
-        msg.textContent = "❌ Name, phone aur address zaroori hain.";
+        msg.textContent = tt("❌ Slip upload failed. Try again or place order without slip.", "❌ سلپ اپلوڈ نہیں ہو سکی۔ دوبارہ کوشش کریں یا بغیر سلپ آرڈر دیں۔", "❌ 截图上传失败。");
         return;
       }
-      msg.style.color = "#333";
-      msg.textContent = "Placing order...";
+      paymentSlip = uploaded;
+    }
 
-      try {
-        const r = await fetch("/api/store/order", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            productId: product.id,
-            variantLabel: product.variantLabel,
-            qty,
-            name, phone, city, address,
-            deliveryMethod, paymentMode
-          })
-        });
-        const d = await r.json();
-        if (!d.ok) {
-          msg.style.color = "#9B1B30";
-          msg.textContent = "❌ " + (d.error || "Order failed");
-          return;
-        }
-        modal.querySelector("div").innerHTML = `
-          <h3 style="margin:0 0 8px;color:#1E7D3A;">✅ Order Placed: ${esc(d.orderId)}</h3>
-          <p style="font-size:.9rem;margin:6px 0;">Total: <b>${money(d.total)}</b>${d.advanceDue ? ` · Advance due: <b>${money(d.advanceDue)}</b>` : ""}</p>
-          <p style="font-size:.85rem;color:#444;">Please confirm your order on WhatsApp ya neeche Customer Portal khol kar Confirm dabayein:</p>
-          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
-            <a href="${esc(d.whatsappLink)}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;text-align:center;padding:11px;border-radius:10px;font-weight:800;text-decoration:none;">💬 Send on WhatsApp</a>
-            <a href="${esc(d.portalUrl)}" target="_blank" rel="noopener" style="background:#D4AF37;color:#111;text-align:center;padding:11px;border-radius:10px;font-weight:800;text-decoration:none;">📦 Open Order Portal (Confirm / Change)</a>
-            <button type="button" onclick="document.getElementById('royalCheckoutModal').remove()" style="background:#eee;color:#111;border:none;padding:10px;border-radius:10px;font-weight:700;cursor:pointer;">Close</button>
-          </div>
-        `;
-      } catch (e) {
+    msg.style.color = "#333";
+    msg.textContent = tt("Placing order...", "آرڈر دیا جا رہا ہے...", "正在下单...");
+
+    try {
+      const r = await fetch("/api/store/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: product.id,
+          variantLabel: product.variantLabel,
+          qty,
+          name, phone, city, address,
+          deliveryMethod, paymentMode,
+          paymentChannel, paymentTid, paymentSlip
+        })
+      });
+      const d = await r.json();
+      if (!d.ok) {
         msg.style.color = "#9B1B30";
-        msg.textContent = "❌ Network error: " + e.message;
+        msg.textContent = "❌ " + (d.error || "Order failed");
+        return;
       }
-    };
-  }
+      modal.querySelector("div").innerHTML = `
+        <h3 style="margin:0 0 8px;color:#1E7D3A;">✅ ${tt("Order Placed:", "آرڈر ہو گیا:", "下单成功:")} ${esc(d.orderId)}</h3>
+        <p style="font-size:.9rem;margin:6px 0;">${tt("Total:", "کل رقم:", "总计:")} <b>${money(d.total)}</b>${d.advanceDue ? ` · ${tt("Advance due:", "پیشگی:", "预付款:")} <b>${money(d.advanceDue)}</b>` : ""}</p>
+        <p style="font-size:.85rem;color:#444;">${tt("Please confirm your order on WhatsApp or open the Customer Portal below and press Confirm.", "براہ کرم واٹس ایپ پر آرڈر کی تصدیق کریں یا نیچے کسٹمر پورٹل کھول کر Confirm دبائیں۔", "请在 WhatsApp 确认订单，或打开下方客户门户按确认。")}</p>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+          <a href="${esc(d.whatsappLink)}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;text-align:center;padding:11px;border-radius:10px;font-weight:800;text-decoration:none;">💬 ${tt("Send on WhatsApp", "واٹس ایپ پر بھیجیں", "在 WhatsApp 发送")}</a>
+          <a href="${esc(d.portalUrl)}" target="_blank" rel="noopener" style="background:#D4AF37;color:#111;text-align:center;padding:11px;border-radius:10px;font-weight:800;text-decoration:none;">📦 ${tt("Open Order Portal (Confirm / Change)", "آرڈر پورٹل کھولیں (تصدیق / تبدیلی)", "打开订单门户 (确认/修改)")}</a>
+          <button type="button" onclick="document.getElementById('royalCheckoutModal').remove()" style="background:#eee;color:#111;border:none;padding:10px;border-radius:10px;font-weight:700;cursor:pointer;">${tt("Close", "بند کریں", "关闭")}</button>
+        </div>
+      `;
+    } catch (e) {
+      msg.style.color = "#9B1B30";
+      msg.textContent = "❌ Network error: " + e.message;
+    }
+  };
+}
 window.openRoyalCheckout = openCheckoutModal;
   /* =====================================================
      B) ADMIN STORE MANAGER (Products, Sections, Settings)
