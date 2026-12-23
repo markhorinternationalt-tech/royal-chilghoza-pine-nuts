@@ -1710,8 +1710,8 @@ function __storeCss(theme) {
     .section-title{font-family:var(--fh);color:var(--gold);font-size:1.35rem;margin:24px 0 12px;}
     .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;}
     .card{background:var(--card);color:var(--text-dark);border-radius:14px;overflow:hidden;border:1px solid rgba(212,175,55,.35);display:flex;flex-direction:column;}
-    .card-img{position:relative;width:100%;aspect-ratio:1/1;background:#eee;overflow:hidden;}
-    .card-img img{width:100%;height:100%;object-fit:cover;display:block;}
+    .card-img{position:relative;width:100%;aspect-ratio:1/1;background:radial-gradient(circle at center, rgba(212,175,55,0.18), #121418 70%);overflow:hidden;display:flex;align-items:center;justify-content:center;}
+    .card-img img{width:100%;height:100%;object-fit:cover;display:block;font-size:0;color:transparent;}
     .sale-badge{position:absolute;top:8px;left:8px;background:var(--sale);color:#fff;font-size:.68rem;font-weight:800;padding:4px 8px;border-radius:6px;letter-spacing:.4px;}
     .gold-badge{position:absolute;top:8px;right:8px;background:var(--gold);color:#111;font-size:.65rem;font-weight:800;padding:4px 8px;border-radius:6px;}
     .card-body{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1;}
