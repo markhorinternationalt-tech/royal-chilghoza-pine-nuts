@@ -5722,7 +5722,7 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
     const p = isNew ? {
       id: "prod_" + Date.now().toString(36),
       sectionId: defaultSectionId || (data.sections[0] && data.sections[0].id) || "sec_chilgoza",
-      name: "", nameUr: "", nameZh: "", desc: "", badge: "SALE", soldCount: "",
+      name: "", nameUr: "", nameZh: "", desc: "", descUr: "", descZh: "", badge: "SALE", soldCount: "",
       image: "", pdfUrl: "",
       variants: [{ label: "1 KG", price: 7000, oldPrice: 8500 }],
       visible: true, order: 99
