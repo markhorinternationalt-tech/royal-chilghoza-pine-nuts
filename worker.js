@@ -1902,6 +1902,7 @@ function __renderOrderPortalHtml(order, settings) {
     <div class="row"><span>Name</span><b>${__esc(order.customer?.name || "")}</b></div>
     <div class="row"><span>Phone</span><b>${__esc(order.customer?.phone || "")}</b></div>
     <div class="row"><span>Address</span><b>${__esc(order.customer?.address || "")}</b></div>
+    ${order.tracking ? `<div class="row"><span>Tracking</span><b>${__esc(order.tracking)}</b></div>` : ""}
 
     ${(() => {
   const stL = String(order.status || "new").toLowerCase();
