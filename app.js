@@ -6129,7 +6129,15 @@ const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
         <h3 style="margin:0;color:#d4af37;">📋 ${tt("My Orders", "میرے آرڈرز", "我的订单")}</h3>
         <button type="button" id="myOrdersCloseBtn" style="border:none;background:#333;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;color:#fff;">✕</button>
       </div>
-      <div>${rows}</div>
+    <div style="background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:10px;margin-bottom:12px;">
+  <div style="font-size:.78rem;color:#d4af37;font-weight:700;margin-bottom:6px;">🔄 ${tt("Load My Orders from Server (Any Device)", "دوسرے موبائل سے اپنے آرڈرز لائیں", "从服务器同步我的订单")}</div>
+  <div style="display:flex;gap:6px;">
+    <input id="myOrdersPhoneInput" type="tel" value="${esc(savedPhone)}" placeholder="03xxxxxxxxx" style="flex:1;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;font-size:.85rem;">
+    <button type="button" onclick="syncMyOrdersByPhone()" style="background:#d4af37;color:#111;border:none;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;">${tt("Load", "لوڈ کریں", "加载")}</button>
+  </div>
+  <div id="myOrdersSyncMsg" style="font-size:.75rem;margin-top:6px;color:#9ca3af;"></div>
+</div>
+<div id="myOrdersRowsBox">${rows}</div>
     </div>
   `;
   document.body.appendChild(modal);
