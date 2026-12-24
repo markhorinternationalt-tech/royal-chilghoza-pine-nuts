@@ -6120,7 +6120,7 @@ window.refreshRoyalMainStore = async function() {
         </div>
       `;
     }).join("")
-  : `<p style="color:#aaa;text-align:center;padding:10px 0;">No orders on this device yet. Enter your WhatsApp number below to load from server.</p>`;
+  : `<p style="color:#aaa;text-align:center;padding:10px 0;">No orders on this device yet. Place your first order.</p>`;
 
 const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
   modal.innerHTML = `
