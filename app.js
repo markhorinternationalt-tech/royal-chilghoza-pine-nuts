@@ -6186,6 +6186,7 @@ window.refreshRoyalMainStore = async function() {
           <button type="button" class="ro-tab ${activeTab === "orders" ? "active" : ""}" data-ro-tab="orders">📦 Orders (${orders.length})</button>
           <button type="button" class="ro-tab ${activeTab === "reviews" ? "active" : ""}" data-ro-tab="reviews">⭐ Reviews (${reviews.length})</button>
           <button type="button" class="ro-tab ${activeTab === "blocked" ? "active" : ""}" data-ro-tab="blocked">🚫 Blacklist (${blocked.length})</button>
+          <button type="button" class="ro-tab ${activeTab === 'trash' ? 'active' : ''}" data-ro-tab="trash">🗑 Trash (${orders.filter(o => o.deleted).length})</button>
         </div>
 
         ${activeTab === "orders" ? `
