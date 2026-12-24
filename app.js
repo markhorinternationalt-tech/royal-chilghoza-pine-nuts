@@ -6014,6 +6014,73 @@ window.refreshRoyalMainStore = async function() {
   await loadData();
   render();
 };
+    window.syncMyOrdersByPhone = async function() {
+  const inp = document.getElementById("myOrdersPhoneInput");
+  const msg = document.getElementById("myOrdersSyncMsg");
+  const box = document.getElementById("myOrdersRowsBox");
+  if (!inp || !msg) return;
+  let ph = String(inp.value || "").replace(/\D/g, "");
+  if (ph.startsWith("92") && ph.length >= 12) ph = "0" + ph.slice(2);
+  if (ph.length < 10) { msg.textContent = "❌ درست موبائل نمبر ڈالیں (مثلاً 03xxxxxxxxx)"; msg.style.color = "#f87171"; return; }
+  msg.textContent = "⏳ سرور سے آرڈرز لوڈ ہو رہے ہیں...";
+  msg.style.color = "#d4af37";
+  try {
+    const r = await fetch("/api/my-orders?phone=" + encodeURIComponent(ph));
+    const d = await r.json();
+    if (!d.ok || !Array.isArray(d.orders)) {
+      msg.textContent = "❌ " + (d.error || "آرڈرز نہیں ملے");
+      msg.style.color = "#f87171";
+      return;
+    }
+    localStorage.setItem("royalCustomerPhone", ph);
+    let localArr = [];
+    try { localArr = JSON.parse(localStorage.getItem("royal_orders") || localStorage.getItem("royalMyOrders") || "[]"); } catch(e) { localArr = []; }
+    if (!Array.isArray(localArr)) localArr = [];
+    d.orders.forEach(so => {
+      const idx = localArr.findIndex(x => (x.id || x.orderId) === so.id);
+      if (idx === -1) localArr.unshift(so);
+      else localArr[idx] = Object.assign({}, localArr[idx], so);
+    });
+    const str = JSON.stringify(localArr);
+    localStorage.setItem("royal_orders", str);
+    localStorage.setItem("royalMyOrders", str);
+    localStorage.setItem("myOrders", str);
+    msg.textContent = `✅ ${d.orders.length} آرڈرز مل گئے (${d.name || ph})`;
+    msg.style.color = "#4ade80";
+    if (box) {
+      box.innerHTML = localArr.map(o => {
+        const st = String(o.status || "New");
+        const stL = st.toLowerCase();
+        const stBg = (stL.includes("deliver") || stL.includes("paid")) ? "#166534" :
+                     stL.includes("dispatch") ? "#1e40af" :
+                     stL.includes("cancel") || stL.includes("return") ? "#991b1b" :
+                     stL.includes("confirm") ? "#1E7D3A" : "#92400e";
+        const dt = o.date || o.createdAt || o.at || "";
+        const dtStr = dt ? new Date(dt).toLocaleDateString() : "";
+        return `
+          <div style="border:1px solid #d4af37;border-radius:10px;padding:12px;margin-bottom:10px;background:rgba(255,255,255,.03);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <b style="color:#d4af37;">#${esc(o.id || o.orderId || "")}</b>
+              <span style="font-size:.72rem;color:#9ca3af;">${esc(dtStr)}</span>
+            </div>
+            <div style="margin-top:4px;">
+              <span style="font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:99px;background:${stBg};color:#fff;">${esc(st.toUpperCase())}</span>
+            </div>
+            <div style="font-size:.82rem;margin-top:6px;color:#e5e7eb;">${esc(o.product || o.productName || "")}${o.variant ? " · " + esc(o.variant) : ""} × ${esc(o.qty || 1)}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+              <span style="font-size:.9rem;font-weight:800;color:#d4af37;">${money(o.total || 0)}</span>
+              ${o.portalUrl ? `<a href="${esc(o.portalUrl)}" target="_blank" style="font-size:.75rem;color:#25D366;font-weight:700;text-decoration:none;">Track / Portal →</a>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+  } catch (e) {
+    msg.textContent = "❌ نیٹ ورک ایرر: " + e.message;
+    msg.style.color = "#f87171";
+  }
+};
+    
     window.openMyOrdersModal = function() {
   const arr = (() => { try { return JSON.parse(localStorage.getItem("royalMyOrders") || "[]"); } catch(e) { return []; } })();
   const lang = (typeof state !== "undefined" && state && state.lang) ? state.lang : "en";
