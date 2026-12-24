@@ -6219,12 +6219,14 @@ window.refreshRoyalMainStore = async function() {
         b.onclick = () => { activeTab = b.dataset.roTab; renderPanel(); };
       });
 
-      if (activeTab === "orders") {
-        const listEl = inner.querySelector("#roOrdersList");
-        if (!orders.length) {
-          listEl.innerHTML = `<p style="color:#aaa;font-size:.85rem;">Abhi koi order nahi aaya.</p>`;
-        } else {
-          listEl.innerHTML = orders.map((o, idx) => {
+         if (activeTab === "orders") {
+  const listEl = inner.querySelector("#roOrdersList");
+  const activeOrders = orders.filter(o => !o.deleted);
+  if (!activeOrders.length) {
+    listEl.innerHTML = `<p style="color:#aaa;font-size:.85rem;">Abhi koi order nahi aaya.</p>`;
+  } else {
+    listEl.innerHTML = activeOrders.map((o) => {
+      const idx = orders.indexOf(o);
             const st = o.status || "New";
             const phone = o.customer?.phone || "";
             const waNum = phone.replace(/\D/g, "");
