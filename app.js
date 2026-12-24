@@ -6251,6 +6251,17 @@ ${o.paymentSlip ? `<div class="ro-row"><span>Slip</span><a href="${esc(o.payment
                   <button type="button" class="ro-btn ro-btn-danger" data-ro-block-phone="${esc(waNum)}" data-idx="${idx}">🚫 Block Number</button>
                 </div>
 
+${(() => {
+  const rk = o.risk || { score: 0, level: "GREEN", label: "🟢 Safe", reasons: [] };
+  const bg = rk.level === "RED" ? "#fee2e2" : rk.level === "YELLOW" ? "#fef3c7" : "#dcfce7";
+  const col = rk.level === "RED" ? "#991b1b" : rk.level === "YELLOW" ? "#92400e" : "#166534";
+  const reasons = Array.isArray(rk.reasons) && rk.reasons.length ? rk.reasons.join(" • ") : "No risk flags";
+  return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:${bg};color:${col};font-size:12px;font-weight:700;border:1px solid ${col}40;">
+    <div>Risk: ${rk.label || "🟢 Safe"} (Score: ${rk.score || 0}/100)</div>
+    <div style="font-weight:500;font-size:11px;margin-top:2px;opacity:.9;">${esc(reasons)}</div>
+  </div>`;
+})()}
+
                 <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
                   <input class="ro-input" style="flex:1;min-width:140px;" placeholder="Tracking Number (TCS / Leopards / PakPost)" value="${esc(o.tracking || "")}" data-ro-track-input="${idx}">
                   <button type="button" class="ro-btn ro-btn-gold" data-ro-save-track="${idx}">Save Track</button>
