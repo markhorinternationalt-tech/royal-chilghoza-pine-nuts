@@ -2206,6 +2206,110 @@ try {
       return __jsonResp({ ok: false, error: "Invalid request: " + e.message }, 400);
     }
   }
+  // 2.5) Customer My Orders Sync by Phone (Text-only, No Cloudinary waste)
+if (path === "/api/my-orders" && request.method === "GET") {
+  try {
+    const rawPhone = url.searchParams.get("phone") || "";
+    const qPhone = __normPhone(rawPhone);
+    if (!qPhone || qPhone.length < 10) {
+      return __jsonResp({ ok: false, error: "Valid mobile number required (e.g. 03xxxxxxxxx)." }, 400);
+    }
+
+    const allOrders = await __kvGet(env, "store_orders", []);
+    const arr = Array.isArray(allOrders) ? allOrders : [];
+
+    const matched = arr
+      .filter(o => !o.deleted && __normPhone(o.customer?.phoneNorm || o.customer?.phone || "") === qPhone)
+      .sort((a, b) => (b.createdAt || b.at || 0) - (a.createdAt || a.at || 0));
+
+    const myOrders = matched.slice(0, 25).map(o => ({
+      id: o.id,
+      token: o.token || "",
+      createdAt: o.createdAt || o.at || 0,
+      status: o.status || "New",
+      product: o.product?.name || "",
+      variant: o.variant?.label || "",
+      qty: o.qty || 1,
+      total: o.total || 0,
+      paymentMode: o.paymentMode || "cod_advance",
+      paymentVerified: !!o.paymentVerified,
+      tracking: o.tracking || "",
+      portalUrl: `${ROYAL_STORE_BASE}/order/${o.id}?token=${o.token || ""}`
+    }));
+
+    const profileName = matched[0]?.customer?.name || "";
+
+    return __jsonResp({
+      ok: true,
+      phone: qPhone,
+      name: profileName,
+      count: myOrders.length,
+      orders: myOrders
+    });
+  } catch (e) {
+    return __jsonResp({ ok: false, error: "My Orders error: " + e.message }, 400);
+  }
+}
+
+// 2.6) Admin Orders Trash / Delete / Restore / Clear (Protected)
+if (path === "/api/admin/orders-manage" && request.method === "POST") {
+  try {
+    if (!isAuthorized(request, env)) {
+      return __jsonResp({ ok: false, error: "Unauthorized" }, 401);
+    }
+
+    const body = await request.json();
+    const action = String(body.action || "");
+    const id = String(body.id || "");
+    const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
+    const now = Date.now();
+
+    let orders = await __kvGet(env, "store_orders", []);
+    orders = Array.isArray(orders) ? orders : [];
+
+    if (action === "soft_delete") {
+      const idx = orders.findIndex(o => o.id === id);
+      if (idx === -1) return __jsonResp({ ok: false, error: "Order not found" }, 404);
+      orders[idx].deleted = true;
+      orders[idx].deletedAt = now;
+      orders[idx].history = orders[idx].history || [];
+      orders[idx].history.push({ action: "admin_trash", at: now, note: "Moved to Trash by Admin" });
+    } else if (action === "restore") {
+      const idx = orders.findIndex(o => o.id === id);
+      if (idx === -1) return __jsonResp({ ok: false, error: "Order not found" }, 404);
+      orders[idx].deleted = false;
+      delete orders[idx].deletedAt;
+      orders[idx].history = orders[idx].history || [];
+      orders[idx].history.push({ action: "admin_restore", at: now, note: "Restored from Trash by Admin" });
+    } else if (action === "hard_delete") {
+      const before = orders.length;
+      orders = orders.filter(o => o.id !== id);
+      if (orders.length === before) return __jsonResp({ ok: false, error: "Order not found" }, 404);
+    } else if (action === "hard_delete_many") {
+      if (!ids.length) return __jsonResp({ ok: false, error: "ids array required" }, 400);
+      const idSet = new Set(ids);
+      orders = orders.filter(o => !idSet.has(o.id));
+    } else if (action === "clear_deleted") {
+      orders = orders.filter(o => !o.deleted);
+    } else if (action === "empty_trash") {
+      orders = orders.filter(o => !o.deleted);
+    } else {
+      return __jsonResp({ ok: false, error: "Unknown action: " + action }, 400);
+    }
+
+    await __kvPut(env, "store_orders", orders);
+
+    return __jsonResp({
+      ok: true,
+      action,
+      total: orders.length,
+      active: orders.filter(o => !o.deleted).length,
+      trashed: orders.filter(o => o.deleted).length
+    });
+  } catch (e) {
+    return __jsonResp({ ok: false, error: "Orders manage error: " + e.message }, 400);
+  }
+}
 
   // 3) Customer Order Portal Data
   if (path.startsWith("/api/order/portal/") && request.method === "GET") {
