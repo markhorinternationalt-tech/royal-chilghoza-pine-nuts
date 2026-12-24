@@ -6279,6 +6279,9 @@ ${(() => {
                   <button type="button" class="ro-btn ro-btn-gold" data-ro-save-track="${idx}">Save Track</button>
                   <button type="button" class="ro-btn ro-btn-dark" data-ro-copy-portal="${esc(portalLink)}">Copy Portal Link</button>
                 </div>
+                <div style="margin-top:6px;">
+  <button type="button" class="ro-btn ro-btn-dark" style="background:#7f1d1d;color:#fff;" data-ro-delete="${idx}">🗑 Delete Order</button>
+</div>
                 ${(() => {
   const stW = String(o.status || "").toLowerCase();
   const isDelW = stW.includes("deliver");
