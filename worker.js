@@ -2208,6 +2208,7 @@ try {
   }
   // 2.5) Customer My Orders Sync by Phone (Text-only, No Cloudinary waste)
 if (path === "/api/my-orders" && request.method === "GET") {
+  return __jsonResp({ ok: false, error: "Phone lookup disabled for privacy." }, 403);
   try {
     const rawPhone = url.searchParams.get("phone") || "";
     const qPhone = __normPhone(rawPhone);
