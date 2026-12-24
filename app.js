@@ -6200,7 +6200,16 @@ window.refreshRoyalMainStore = async function() {
           </div>
           <div id="roOrdersList"></div>
         ` : ""}
-
+        ${activeTab === "trash" ? `
+  <div class="ro-summary">
+    <div class="ro-sum-box"><b>${orders.filter(o => o.deleted).length}</b><span>Trash Orders</span></div>
+    <div class="ro-sum-box"><b>${orders.filter(o => !o.deleted).length}</b><span>Active Orders</span></div>
+  </div>
+  <div style="margin:10px 0;">
+    <button type="button" id="roClearTrashBtn" class="ro-btn ro-btn-dark" style="background:#7f1d1d;color:#fff;">🧹 Empty Trash (Delete Forever)</button>
+  </div>
+  <div id="roTrashList"></div>
+` : ""}
         ${activeTab === "reviews" ? `<div id="roReviewsList"></div>` : ""}
         ${activeTab === "blocked" ? `<div id="roBlockedList"></div>` : ""}
       `;
