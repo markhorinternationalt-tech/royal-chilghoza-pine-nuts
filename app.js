@@ -6350,7 +6350,34 @@ ${(() => {
               alert("Portal link copied!");
             };
           });
-
+         listEl.querySelectorAll("[data-ro-delete]").forEach(b => {
+  b.onclick = async () => {
+    const idx = +b.dataset.roDelete;
+    const ord = orders[idx];
+    if (!ord) return;
+    if (!confirm(`🗑 Move Order #${ord.id} to Trash?\n\nYou can restore it later from Trash.`)) return;
+    try {
+      const r = await fetch("/api/admin/orders-manage", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + state.token
+        },
+        body: JSON.stringify({ action: "soft_delete", id: ord.id })
+      });
+      const d = await r.json();
+      if (d.ok) {
+        orders[idx].deleted = true;
+        orders[idx].deletedAt = Date.now();
+        renderPanel();
+      } else {
+        alert("❌ " + (d.error || "Delete failed"));
+      }
+    } catch (e) {
+      alert("❌ Network error: " + e.message);
+    }
+  };
+});
           listEl.querySelectorAll("[data-ro-block-phone]").forEach(b => {
             b.onclick = async () => {
               const ph = b.dataset.roBlockPhone;
