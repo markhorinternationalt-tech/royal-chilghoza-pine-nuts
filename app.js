@@ -6267,6 +6267,33 @@ ${(() => {
                   <button type="button" class="ro-btn ro-btn-gold" data-ro-save-track="${idx}">Save Track</button>
                   <button type="button" class="ro-btn ro-btn-dark" data-ro-copy-portal="${esc(portalLink)}">Copy Portal Link</button>
                 </div>
+                ${(() => {
+  const stW = String(o.status || "").toLowerCase();
+  const isDelW = stW.includes("deliver");
+  const isDispW = stW.includes("dispatch") || !!o.tracking;
+  const rawPh = String(o.customer?.phoneNorm || o.customer?.phone || "").replace(/\D/g, "");
+  const waCust = rawPh.startsWith("92") ? rawPh : "92" + rawPh.replace(/^0/, "");
+  const cNameW = o.customer?.name || "Customer";
+  const trkW = o.tracking ? ` | Tracking: ${o.tracking}` : "";
+  let msgW = "";
+  let btnLabel = "📲 WhatsApp Update";
+  let btnBg = "#1E7D3A";
+  if (isDelW) {
+    btnLabel = "⭐ WhatsApp Delivered + Review";
+    btnBg = "#166534";
+    msgW = `Assalam o Alaikum ${cNameW}, aap ka Order #${o.id} deliver ho gaya hai. Royal Chilgoza ka shukriya! Apna tajurba review karein ya order track karein:\n${portalLink}`;
+  } else if (isDispW) {
+    btnLabel = "🚚 WhatsApp Dispatch + Tracking";
+    btnBg = "#1d4ed8";
+    msgW = `Assalam o Alaikum ${cNameW}, aap ka Order #${o.id} dispatch ho gaya hai.${trkW}\nLive Track / Portal:\n${portalLink}`;
+  } else {
+    msgW = `Assalam o Alaikum ${cNameW}, aap ka Order #${o.id} ki update: Status = ${o.status || "New"}.\nOrder Portal:\n${portalLink}`;
+  }
+  const waHref = `https://wa.me/${waCust}?text=${encodeURIComponent(msgW)}`;
+  return `<div style="margin-top:6px;">
+    <a class="ro-btn" style="background:${btnBg};color:#fff;text-decoration:none;display:inline-block;" href="${waHref}" target="_blank" rel="noopener">${btnLabel}</a>
+  </div>`;
+})()}
               </div>
             `;
           }).join("");
