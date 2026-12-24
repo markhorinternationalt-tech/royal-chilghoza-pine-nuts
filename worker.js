@@ -2136,6 +2136,10 @@ paymentSlip: String(body.paymentSlip || "").trim(),
       const order = orders[idx];
       const action = String(body.action || "");
       const now = Date.now();
+      const stCur = String(order.status || "").toLowerCase();
+if (stCur.includes("deliver") || stCur.includes("cancel") || stCur.includes("return") || stCur.includes("dispatch")) {
+  return __jsonResp({ ok: false, error: "This order is locked and cannot be changed." }, 400);
+}
 
       if (action === "confirm") {
         order.status = "WhatsApp Confirmed";
