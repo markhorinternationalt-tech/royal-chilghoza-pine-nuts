@@ -1877,6 +1877,7 @@ function __renderOrderPortalHtml(order, settings) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
   <title>Order ${__esc(order.id)} — Royal Chilgoza</title>
   <style>${__storeCss(settings.theme)}
     .box{max-width:560px;margin:24px auto;background:var(--card);color:var(--text-dark);border-radius:16px;padding:18px;border:1px solid var(--gold);}
@@ -1887,6 +1888,9 @@ function __renderOrderPortalHtml(order, settings) {
     .b-change{background:var(--copper);color:#fff;}
     .b-wa{background:#25D366;color:#fff;}
     input,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #ccc;margin-top:6px;font-family:inherit;}
+    .row{gap:12px;align-items:flex-start;}
+.row span{flex-shrink:0;}
+.row b{text-align:right;}
   </style>
 </head>
 <body>
