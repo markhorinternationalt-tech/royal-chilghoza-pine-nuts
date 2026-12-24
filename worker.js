@@ -2151,6 +2151,31 @@ paymentSlip: String(body.paymentSlip || "").trim(),
         history: [{ action: "created", at: Date.now(), note: "Order placed via store" }]
       };
 
+      // --- ROYAL CODSaver RISK SCORE (Free Local Engine) ---
+try {
+  let riskScore = 0;
+  const riskReasons = [];
+  const addrStr = String(order.customer.address || "");
+  if (addrStr.length < 15) { riskScore += 30; riskReasons.push("Short address"); }
+  if (!/\d/.test(addrStr)) { riskScore += 15; riskReasons.push("No house/street no."); }
+  if (order.customer.gps) { riskScore = Math.max(0, riskScore - 10); riskReasons.push("Live GPS provided"); }
+  if (cf && cf.country && cf.country !== "PK") { riskScore += 25; riskReasons.push("Foreign IP: " + cf.country); }
+  const prevBad = (orders || []).filter(o => __normPhone(o.customer?.phone) === phoneNorm && /cancel|return/i.test(String(o.status || "")));
+  if (prevBad.length > 0) { riskScore += 40; riskReasons.push("Prev Cancel/Return (" + prevBad.length + ")"); }
+  const prev24h = (orders || []).filter(o => __normPhone(o.customer?.phone) === phoneNorm && (Date.now() - (o.createdAt || o.at || 0)) < 86400000);
+  if (prev24h.length >= 2) { riskScore += 15; riskReasons.push("Multiple orders in 24h"); }
+  if (/advance|easypaisa|jazzcash|bank|sadapay/i.test(String(order.paymentMode || "") + String(order.paymentChannel || "") + String(order.paymentTid || ""))) {
+    riskScore = Math.max(0, riskScore - 20);
+    riskReasons.push("Advance payment provided");
+  }
+  riskScore = Math.min(100, riskScore);
+  const riskLevel = riskScore >= 50 ? "RED" : (riskScore >= 25 ? "YELLOW" : "GREEN");
+  const riskLabel = riskLevel === "RED" ? "🔴 High Risk" : (riskLevel === "YELLOW" ? "🟡 Medium" : "🟢 Safe");
+  order.risk = { score: riskScore, level: riskLevel, label: riskLabel, reasons: riskReasons };
+} catch (e) {
+  order.risk = { score: 0, level: "GREEN", label: "🟢 Safe", reasons: [] };
+}
+      
       orders.unshift(order);
       await __kvPut(env, "store_orders", orders);
 
