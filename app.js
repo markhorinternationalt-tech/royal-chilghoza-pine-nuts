@@ -6094,18 +6094,35 @@ window.refreshRoyalMainStore = async function() {
   modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;";
 
   const rows = arr.length
-    ? arr.map(o => `
-        <a href="${esc(o.portalUrl)}" style="display:block;background:#1b1e24;border:1px solid #d4af37;border-radius:10px;padding:12px;margin-bottom:8px;text-decoration:none;color:#e8e4d9;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <b style="color:#d4af37;">#${esc(o.id)}</b>
-            <span style="font-size:.72rem;color:#aaa;">${new Date(o.at).toLocaleDateString()}</span>
+  ? arr.map(o => {
+      const st = String(o.status || "New");
+      const stL = st.toLowerCase();
+      const stBg = (stL.includes("deliver") || stL.includes("paid")) ? "#166534" :
+                   stL.includes("dispatch") ? "#1e40af" :
+                   stL.includes("cancel") || stL.includes("return") ? "#991b1b" :
+                   stL.includes("confirm") ? "#1E7D3A" : "#92400e";
+      const dt = o.date || o.createdAt || o.at || "";
+      const dtStr = dt ? new Date(dt).toLocaleDateString() : "";
+      return `
+        <div style="border:1px solid #d4af37;border-radius:10px;padding:12px;margin-bottom:10px;background:rgba(255,255,255,.03);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <b style="color:#d4af37;">#${esc(o.id || o.orderId || "")}</b>
+            <span style="font-size:.72rem;color:#9ca3af;">${esc(dtStr)}</span>
           </div>
-          <div style="font-size:.82rem;margin:4px 0;">${esc(o.product)} · ${esc(o.variant)} × ${esc(o.qty)}</div>
-          <div style="font-size:.82rem;color:#d4af37;font-weight:800;text-align:right;">${money(o.total)}</div>
-        </a>
-      `).join("")
-    : `<p style="color:#aaa;text-align:center;padding:20px;font-size:.9rem;">${tt("No orders on this device yet. Place your first order.", "اس ڈیوائس پر ابھی کوئی آرڈر نہیں۔ پہلا آرڈر کریں۔", "此设备暂无订单。")}</p>`;
+          <div style="margin-top:4px;">
+            <span style="font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:99px;background:${stBg};color:#fff;">${esc(st.toUpperCase())}</span>
+          </div>
+          <div style="font-size:.82rem;margin-top:6px;color:#e5e7eb;">${esc(o.product || o.productName || "")}${o.variant ? " · " + esc(o.variant) : ""} × ${esc(o.qty || 1)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+            <span style="font-size:.9rem;font-weight:800;color:#d4af37;">${money(o.total || 0)}</span>
+            ${o.portalUrl ? `<a href="${esc(o.portalUrl)}" target="_blank" style="font-size:.75rem;color:#25D366;font-weight:700;text-decoration:none;">Track / Portal →</a>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("")
+  : `<p style="color:#aaa;text-align:center;padding:10px 0;">No orders on this device yet. Enter your WhatsApp number below to load from server.</p>`;
 
+const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
   modal.innerHTML = `
     <div dir="${isUr ? 'rtl' : 'ltr'}" style="background:#14161a;color:#e8e4d9;width:100%;max-width:480px;border-radius:16px;padding:18px;border:2px solid #d4af37;max-height:92vh;overflow:auto;font-family:${isUr ? "'Noto Nastaliq Urdu',Arial,sans-serif" : "Arial,sans-serif"};">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
