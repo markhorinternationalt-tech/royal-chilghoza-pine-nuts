@@ -2137,7 +2137,14 @@ paymentSlip: String(body.paymentSlip || "").trim(),
       const action = String(body.action || "");
       const now = Date.now();
       const stCur = String(order.status || "").toLowerCase();
-if (stCur.includes("deliver") || stCur.includes("cancel") || stCur.includes("return") || stCur.includes("dispatch")) {
+if (
+  stCur.includes("deliver") ||
+  stCur.includes("cancel") ||
+  stCur.includes("return") ||
+  stCur.includes("dispatch") ||
+  stCur.includes("confirm") ||
+  stCur.includes("verif")
+) {
   return __jsonResp({ ok: false, error: "This order is locked and cannot be changed." }, 400);
 }
 
