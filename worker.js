@@ -1966,6 +1966,12 @@ function __renderOrderPortalHtml(order, settings) {
         if(!d.ok){ msgEl.textContent = '❌ ' + (d.error || 'Failed'); return; }
         if(d.status) document.getElementById('ordStatus').textContent = d.status;
         msgEl.textContent = '✅ ' + (d.message || 'Done');
+        if(action === 'confirm'){
+  const waBtn = document.querySelector('a.b-wa');
+  if(waBtn && waBtn.href){
+    setTimeout(() => { window.location.href = waBtn.href; }, 500);
+  }
+}
         if(action === 'cancel' || action === 'confirm'){
           document.querySelectorAll('.btn').forEach(b => b.disabled = true);
         }
