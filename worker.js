@@ -1898,6 +1898,63 @@ function __renderOrderPortalHtml(order, settings) {
     <h2 style="margin:0 0 4px;color:var(--sale);">Order #${__esc(order.id)}</h2>
     <div style="font-size:.8rem;color:#666;margin-bottom:10px;">Status: <b id="ordStatus">${__esc(order.status || "New")}</b></div>
 
+${(() => {
+  const stL = String(order.status || "new").toLowerCase();
+  const isConf = stL.includes("confirm") || stL.includes("verif") || stL.includes("dispatch") || stL.includes("deliver");
+  const isDisp = stL.includes("dispatch") || stL.includes("deliver");
+  const isDel = stL.includes("deliver");
+  const isCancel = stL.includes("cancel") || stL.includes("return");
+  const addr = String(order.customer?.address || "");
+  const addrOk = addr.trim().length >= 18;
+  const steps = [
+    { k: "ORDER", d: true, a: false },
+    { k: "ADDRESS", d: addrOk, a: !addrOk },
+    { k: "CONFIRM", d: isConf, a: !isConf && addrOk },
+    { k: "DISPATCH", d: isDisp, a: !isDisp && isConf },
+    { k: "TRACK", d: isDisp && !!order.tracking, a: !order.tracking && isDisp },
+    { k: "DELIVERED", d: isDel, a: !isDel && isDisp },
+    { k: "REVIEW", d: isDel, a: isDel }
+  ];
+  const city = addr.split(",").pop()?.trim() || "Destination";
+  const cName = order.customer?.name || "Customer";
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin:8px 0 12px;padding:10px 6px;background:#f8faf8;border:1px solid #e2ece4;border-radius:12px;overflow-x:auto;">
+      ${steps.map(s => {
+        const bg = s.d ? "#1E7D3A" : (s.a ? "#fff" : "#e5e7eb");
+        const bd = s.d ? "#1E7D3A" : (s.a ? "#1E7D3A" : "#cbd5e1");
+        const col = s.d ? "#fff" : (s.a ? "#1E7D3A" : "#94a3b8");
+        const txt = s.d ? "✓" : (s.a ? "●" : "");
+        return `<div style="flex:1;min-width:42px;text-align:center;">
+          <div style="width:22px;height:22px;line-height:22px;border-radius:50%;margin:0 auto 4px;background:${bg};border:2px solid ${bd};color:${col};font-size:11px;font-weight:700;">${txt}</div>
+          <div style="font-size:7.5px;font-weight:700;letter-spacing:.2px;color:${s.d||s.a ? "#1E7D3A" : "#94a3b8"};">${s.k}</div>
+        </div>`;
+      }).join("")}
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+      <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;background:#fef3c7;color:#92400e;">COD • ${isDel ? "PAID" : "PAYMENT PENDING"}</span>
+      <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;background:${addrOk ? "#dcfce7" : "#fee2e2"};color:${addrOk ? "#166534" : "#991b1b"};">${addrOk ? "✓ ADDRESS VERIFIED" : "⚠ DETAILS MISSING"}</span>
+      <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;background:${isCancel ? "#fee2e2" : isDel ? "#dcfce7" : isDisp ? "#dbeafe" : isConf ? "#dcfce7" : "#f3f4f6"};color:${isCancel ? "#991b1b" : isDel ? "#166534" : isDisp ? "#1e40af" : isConf ? "#166534" : "#374151"};">${__esc(order.status || "New").toUpperCase()}</span>
+    </div>
+
+    <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 8px 6px;margin-bottom:14px;text-align:center;">
+      <div style="display:flex;justify-content:space-between;font-size:9px;font-weight:700;color:#475569;margin-bottom:2px;padding:0 4px;">
+        <span>Chilas Warehouse</span>
+        <span>${__esc(city)} Hub</span>
+        <span>${__esc(cName)}</span>
+      </div>
+      <svg viewBox="0 0 320 64" style="width:100%;height:64px;display:block;">
+        <path d="M25 46 Q 110 8, 165 40 T 295 22" fill="none" stroke="${isDel ? "#1E7D3A" : "#cbd5e1"}" stroke-width="3" stroke-dasharray="${isDisp && !isDel ? "6 4" : "0"}" stroke-linecap="round"/>
+        <circle cx="25" cy="46" r="9" fill="#1E7D3A"/>
+        <text x="25" y="50" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">W</text>
+        <circle cx="165" cy="34" r="9" fill="${isDisp ? "#1E7D3A" : "#94a3b8"}"/>
+        <text x="165" y="38" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">H</text>
+        <circle cx="295" cy="22" r="9" fill="${isDel ? "#1E7D3A" : "#94a3b8"}"/>
+        <text x="295" y="26" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">C</text>
+      </svg>
+    </div>
+  `;
+})()}
     <div class="row"><span>Product</span><b>${__esc(p.name || "")}</b></div>
     <div class="row"><span>Size / Weight</span><b>${__esc(v.label || "")}</b></div>
     <div class="row"><span>Quantity</span><b>${__esc(order.qty || 1)}</b></div>
