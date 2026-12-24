@@ -6392,6 +6392,99 @@ ${(() => {
           });
         }
       }
+      if (activeTab === "trash") {
+  const trashEl = inner.querySelector("#roTrashList");
+  const trashOrders = orders.filter(o => o.deleted);
+  if (trashEl) {
+    if (!trashOrders.length) {
+      trashEl.innerHTML = `<p style="color:#9ca3af;text-align:center;padding:16px;">🗑 Trash is empty.</p>`;
+    } else {
+      trashEl.innerHTML = trashOrders.map((o) => {
+        const idx = orders.indexOf(o);
+        const when = o.deletedAt ? new Date(o.deletedAt).toLocaleString() : "";
+        return `
+          <div class="ro-card" style="border:1px solid #7f1d1d;opacity:.95;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b style="color:#fca5a5;">#${esc(o.id)}</b>
+              <span style="font-size:11px;color:#9ca3af;">Deleted: ${esc(when)}</span>
+            </div>
+            <div class="ro-row"><span>Customer</span><b>${esc(o.customer?.name || "")} · ${esc(o.customer?.phone || "")}</b></div>
+            <div class="ro-row"><span>Total</span><b>Rs. ${Number(o.total || 0).toLocaleString()}</b></div>
+            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+              <button type="button" class="ro-btn ro-btn-gold" data-ro-restore="${idx}">♻️ Restore</button>
+              <button type="button" class="ro-btn ro-btn-dark" style="background:#7f1d1d;color:#fff;" data-ro-hard-delete="${idx}">❌ Delete Forever</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    trashEl.querySelectorAll("[data-ro-restore]").forEach(b => {
+      b.onclick = async () => {
+        const idx = +b.dataset.roRestore;
+        const ord = orders[idx];
+        if (!ord) return;
+        try {
+          const r = await fetch("/api/admin/orders-manage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.token },
+            body: JSON.stringify({ action: "restore", id: ord.id })
+          });
+          const d = await r.json();
+          if (d.ok) {
+            delete orders[idx].deleted;
+            delete orders[idx].deletedAt;
+            renderPanel();
+          } else alert("❌ " + (d.error || "Restore failed"));
+        } catch (e) { alert("❌ " + e.message); }
+      };
+    });
+
+    trashEl.querySelectorAll("[data-ro-hard-delete]").forEach(b => {
+      b.onclick = async () => {
+        const idx = +b.dataset.roHardDelete;
+        const ord = orders[idx];
+        if (!ord) return;
+        if (!confirm(`❌ Permanently delete Order #${ord.id}?\n\nThis cannot be undone!`)) return;
+        try {
+          const r = await fetch("/api/admin/orders-manage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.token },
+            body: JSON.stringify({ action: "hard_delete", id: ord.id })
+          });
+          const d = await r.json();
+          if (d.ok) {
+            orders.splice(idx, 1);
+            renderPanel();
+          } else alert("❌ " + (d.error || "Delete failed"));
+        } catch (e) { alert("❌ " + e.message); }
+      };
+    });
+  }
+
+  const clearBtn = inner.querySelector("#roClearTrashBtn");
+  if (clearBtn) {
+    clearBtn.onclick = async () => {
+      const cnt = orders.filter(o => o.deleted).length;
+      if (!cnt) return alert("Trash already empty.");
+      if (!confirm(`🧹 Permanently delete all ${cnt} trashed orders?\n\nThis cannot be undone!`)) return;
+      try {
+        const r = await fetch("/api/admin/orders-manage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.token },
+          body: JSON.stringify({ action: "clear_deleted" })
+        });
+        const d = await r.json();
+        if (d.ok) {
+          for (let i = orders.length - 1; i >= 0; i--) {
+            if (orders[i].deleted) orders.splice(i, 1);
+          }
+          renderPanel();
+        } else alert("❌ " + (d.error || "Empty trash failed"));
+      } catch (e) { alert("❌ " + e.message); }
+    };
+  }
+}
 
       if (activeTab === "reviews") {
         const revEl = inner.querySelector("#roReviewsList");
