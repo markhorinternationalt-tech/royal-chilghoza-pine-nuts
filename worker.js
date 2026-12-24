@@ -1903,19 +1903,39 @@ function __renderOrderPortalHtml(order, settings) {
     <div class="row"><span>Phone</span><b>${__esc(order.customer?.phone || "")}</b></div>
     <div class="row"><span>Address</span><b>${__esc(order.customer?.address || "")}</b></div>
 
-    <div style="margin-top:12px;">
-      <button class="btn b-confirm" onclick="doAction('confirm')">✅ Confirm Order</button>
-      <button class="btn b-cancel" onclick="doAction('cancel')">❌ Cancel Order</button>
-      <button class="btn b-change" onclick="toggleChange()">✏️ Change Address / Qty</button>
-      <a class="btn b-wa" href="https://wa.me/${__esc(waNum)}?text=${waMsg}" target="_blank" rel="noopener">💬 WhatsApp Us</a>
-    </div>
-
-    <div id="changeBox" style="display:none;margin-top:12px;">
-      <textarea id="newAddr" rows="2" placeholder="New complete address / city"></textarea>
-      <input id="newQty" type="number" min="1" placeholder="New quantity (e.g. 1)">
-      <button class="btn b-change" onclick="doAction('change')">Submit Change Request</button>
-    </div>
-
+    ${(() => {
+  const stL = String(order.status || "new").toLowerCase();
+  const isLocked = stL.includes("deliver") || stL.includes("cancel") || stL.includes("return") || stL.includes("dispatch");
+  const isConfirmed = !isLocked && (stL.includes("confirm") || stL.includes("verif"));
+  const isNew = !isLocked && !isConfirmed;
+  return `
+    ${isNew ? `
+      <div style="margin-top:12px;">
+        <button class="btn b-confirm" onclick="doAction('confirm')">✅ Confirm Order</button>
+        <button class="btn b-cancel" onclick="doAction('cancel')">❌ Cancel Order</button>
+        <button class="btn b-change" onclick="toggleChange()">✏️ Change Address / Qty</button>
+        <a class="btn b-wa" href="https://wa.me/${__esc(waNum)}?text=${waMsg}" target="_blank" rel="noopener">💬 WhatsApp Us</a>
+      </div>
+      <div id="changeBox" style="display:none;margin-top:12px;">
+        <textarea id="newAddr" rows="2" placeholder="New complete address / city"></textarea>
+        <input id="newQty" type="number" min="1" placeholder="New quantity (e.g. 1)">
+        <button class="btn b-change" onclick="doAction('change')">Submit Change Request</button>
+      </div>
+    ` : ""}
+    ${isConfirmed ? `
+      <div style="margin-top:12px;padding:10px;border-radius:8px;background:#e7f7ec;color:#146c2e;font-weight:700;font-size:.85rem;">
+        ✅ Order confirmed. For any change, please contact us on WhatsApp.
+      </div>
+      <a class="btn b-wa" style="margin-top:8px;" href="https://wa.me/${__esc(waNum)}?text=${waMsg}" target="_blank" rel="noopener">💬 WhatsApp Us</a>
+    ` : ""}
+    ${isLocked ? `
+      <div style="margin-top:12px;padding:10px;border-radius:8px;background:#fdecec;color:#9B1B30;font-weight:700;font-size:.85rem;">
+        🔒 This order is ${__esc(order.status)} and cannot be changed here. Contact us on WhatsApp for help.
+      </div>
+      <a class="btn b-wa" style="margin-top:8px;" href="https://wa.me/${__esc(waNum)}?text=${waMsg}" target="_blank" rel="noopener">💬 WhatsApp Us</a>
+    ` : ""}
+  `;
+})()}
     <div id="msg" style="margin-top:10px;font-weight:700;font-size:.85rem;"></div>
   </div>
 
