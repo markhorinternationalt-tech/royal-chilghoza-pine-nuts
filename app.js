@@ -5770,6 +5770,7 @@ if (!admin && prods.length === 0) return "";
           variantLabel,
           price,
           oldPrice,
+            onlinePrice: activeV ? Number(activeV.onlinePrice || 0) : 0,
           qty: 1
         };
         if (typeof window.openRoyalCheckout === "function") {
