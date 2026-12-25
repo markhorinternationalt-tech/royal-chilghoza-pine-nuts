@@ -6550,6 +6550,9 @@ ${(() => {
                 <div style="margin-top:6px;">
   <button type="button" class="ro-btn ro-btn-dark" style="background:#7f1d1d;color:#fff;" data-ro-delete="${idx}">🗑 Delete Order</button>
 </div>
+<div style="margin-top:6px;">
+  <button type="button" class="ro-btn ro-btn-gold" data-ro-ai="${idx}">🤖 AI Draft / Help</button>
+</div>
                 ${(() => {
   const stW = String(o.status || "").toLowerCase();
   const isDelW = stW.includes("deliver");
