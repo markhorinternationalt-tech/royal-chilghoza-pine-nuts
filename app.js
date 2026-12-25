@@ -6649,6 +6649,38 @@ ${(() => {
     }
   };
 });
+      listEl.querySelectorAll("[data-ro-ai]").forEach(b => {
+  b.onclick = async () => {
+    const idx = +b.dataset.roAi;
+    const ord = orders[idx];
+    if (!ord) return;
+    const choice = prompt("Choose AI Task:\n1 = WhatsApp Draft\n2 = Risk Explain\n3 = Address Help\n\nEnter 1, 2 or 3:", "1");
+    if (!choice) return;
+    const task = choice.trim() === "2" ? "risk" : choice.trim() === "3" ? "address_help" : "draft";
+    b.disabled = true;
+    const oldTxt = b.textContent;
+    b.textContent = "⏳ AI...";
+    try {
+      const r = await fetch("/api/codsaver-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ task, lang: "ur", order: ord })
+      });
+      const d = await r.json();
+      if (d.ok && d.reply) {
+        alert("🤖 Royal AI (" + (d.engine || "AI") + "):\n\n" + d.reply);
+        navigator.clipboard?.writeText(d.reply);
+      } else {
+        alert("❌ " + (d.error || "AI failed"));
+      }
+    } catch (e) {
+      alert("❌ Network error: " + e.message);
+    } finally {
+      b.disabled = false;
+      b.textContent = oldTxt;
+    }
+  };
+});
           listEl.querySelectorAll("[data-ro-block-phone]").forEach(b => {
             b.onclick = async () => {
               const ph = b.dataset.roBlockPhone;
