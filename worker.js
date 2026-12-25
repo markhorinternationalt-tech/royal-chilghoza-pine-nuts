@@ -1891,6 +1891,22 @@ function __renderOrderPortalHtml(order, settings) {
     .row{gap:12px;align-items:flex-start;}
 .row span{flex-shrink:0;}
 .row b{text-align:right;}
+body{background:#04293F !important;color:#F0F9FF !important;}
+.box{background:linear-gradient(180deg,#07466B 0%,#052F49 100%) !important;color:#F0F9FF !important;border:2px solid #38BDF8 !important;border-radius:16px !important;box-shadow:0 8px 24px rgba(0,0,0,.45) !important;}
+.box h2{color:#38BDF8 !important;}
+.row{border-bottom:1px dashed rgba(186,230,253,.25) !important;color:#E0F2FE !important;}
+.row b{color:#FFFFFF !important;}
+.btn{padding:12px 16px !important;border-radius:10px !important;font-weight:800 !important;margin:8px 6px 0 0 !important;border:1px solid rgba(255,255,255,.25) !important;box-shadow:0 4px 0 #032134 !important;}
+.b-confirm{background:linear-gradient(180deg,#22C55E,#15803D) !important;color:#fff !important;}
+.b-cancel{background:linear-gradient(180deg,#EF4444,#991B1B) !important;color:#fff !important;}
+.b-change{background:linear-gradient(180deg,#38BDF8,#0284C7) !important;color:#032134 !important;}
+.b-wa{background:linear-gradient(180deg,#25D366,#15803D) !important;color:#fff !important;}
+/* Inside Portal White/Light boxes to FBR Blue */
+div[style*="background:#f8faf8"]{background:#052F49 !important;border-color:#38BDF8 !important;}
+div[style*="background:#fff"]{background:#063B5C !important;border-color:#38BDF8 !important;}
+div[style*="background:#e7f7ec"]{background:#0A5C8A !important;color:#BAE6FD !important;border:1px solid #38BDF8 !important;}
+div[style*="background:#fdecec"]{background:#7F1D1D !important;color:#FEE2E2 !important;border:1px solid #EF4444 !important;}
+span[style*="border-radius:99px"]{border:1px solid #38BDF8 !important;}
   </style>
 </head>
 <body>
