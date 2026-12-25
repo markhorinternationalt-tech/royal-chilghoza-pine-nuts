@@ -4964,6 +4964,17 @@ refreshPayBox();
     slipFile = f;
     slipPreview.src = URL.createObjectURL(f);
     slipPreview.style.display = "block";
+      slipUrl = "";
+try {
+  const compFile = await compressSlipForUpload(f);
+  const fdx = new FormData();
+  fdx.append("file", compFile);
+  const upR = await fetch("/api/store/slip-upload", { method: "POST", body: fdx });
+  const upD = await upR.json();
+  if (upD && upD.ok && upD.url) {
+    slipUrl = upD.url;
+  }
+} catch (upErr) { console.error("slip upload:", upErr); }
     ocrStatus.textContent = tt("Reading receipt...", "رسید پڑھی جا رہی ہے...", "正在读取截图...");
     try {
       await loadTesseract();
@@ -4994,18 +5005,7 @@ refreshPayBox();
 
   modal.querySelector("#rcSubmitBtn").onclick = async () => {
     const msg = modal.querySelector("#rcMsg");
-      // Upload compressed slip to server/Cloudinary
-slipUrl = "";
-try {
-  const compFile = await compressSlipForUpload(f);
-  const fdx = new FormData();
-  fdx.append("file", compFile);
-  const upR = await fetch("/api/store/slip-upload", { method: "POST", body: fdx });
-  const upD = await upR.json();
-  if (upD && upD.ok && upD.url) {
-    slipUrl = upD.url;
-  }
-} catch (upErr) { console.error("slip upload:", upErr); }
+
     const name = modal.querySelector("#rcName").value.trim();
     const phone = modal.querySelector("#rcPhone").value.trim();
     const city = modal.querySelector("#rcCity").value.trim();
