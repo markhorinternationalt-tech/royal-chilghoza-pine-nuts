@@ -1921,7 +1921,7 @@ ${(() => {
   const isDel = stL.includes("deliver");
   const isCancel = stL.includes("cancel") || stL.includes("return");
   const addr = String(order.customer?.address || "");
-  const addrOk = addr.trim().length >= 18;
+  const addrOk = addr.trim().length >= 15;
   const steps = [
     { k: "ORDER", d: true, a: false },
     { k: "ADDRESS", d: addrOk, a: !addrOk },
