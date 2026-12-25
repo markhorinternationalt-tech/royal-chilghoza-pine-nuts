@@ -1826,12 +1826,12 @@ function __renderProductCard(p, settings) {
   const salePct = hasSale ? Math.round(((first.oldPrice - first.price) / first.oldPrice) * 100) : 0;
 
   const vHtml = variants.map((v, i) => `
-    <button type="button" class="v-btn ${i === 0 ? "active" : ""}"
-      data-v-label="${__esc(v.label)}"
-      data-v-price="${Number(v.price || 0)}"
-      data-v-old="${Number(v.oldPrice || 0)}">${__esc(v.label)}</button>
-      data-v-online="${Number(v.onlinePrice || 0)}">
-  `).join("");
+  <button type="button" class="v-btn ${i === 0 ? "active" : ""}"
+    data-v-label="${__esc(v.label)}"
+    data-v-price="${Number(v.price || 0)}"
+    data-v-old="${Number(v.oldPrice || 0)}"
+    data-v-online="${Number(v.onlinePrice || 0)}">${__esc(v.label)}</button>
+`).join("");
 
   return `
     <article class="card" data-product-id="${__esc(p.id)}">
