@@ -2276,10 +2276,24 @@ try {
   if (prevBad.length > 0) { riskScore += 40; riskReasons.push("Prev Cancel/Return (" + prevBad.length + ")"); }
   const prev24h = (orders || []).filter(o => __normPhone(o.customer?.phone) === phoneNorm && (Date.now() - (o.createdAt || o.at || 0)) < 86400000);
   if (prev24h.length >= 2) { riskScore += 15; riskReasons.push("Multiple orders in 24h"); }
-  if (/advance|easypaisa|jazzcash|bank|sadapay/i.test(String(order.paymentMode || "") + String(order.paymentChannel || "") + String(order.paymentTid || ""))) {
-    riskScore = Math.max(0, riskScore - 20);
-    riskReasons.push("Advance payment provided");
-  }
+  const tidClean = String(order.paymentTid || "").trim();
+const hasRealAdvance = !!(order.paymentVerified || (tidClean.length >= 4 && tidClean !== "-") || String(order.paymentSlip || "").trim());
+const isPureCod = /cod_only|pure cod/i.test(String(order.paymentMode || ""));
+if (hasRealAdvance) {
+  riskScore = Math.max(0, riskScore - 20);
+  riskReasons.push("Advance payment provided");
+} else if (isPureCod) {
+  riskScore += 10;
+  riskReasons.push("Pure COD (no advance)");
+} else {
+  riskScore += 15;
+  riskReasons.push("No valid TID/slip");
+}
+
+if (/(test|fake|dummy|xxx|abc|123123|asdf)/i.test(addrStr + " " + String(order.customer?.name || ""))) {
+  riskScore += 40;
+  riskReasons.push("Suspicious test/fake text");
+}
   riskScore = Math.min(100, riskScore);
   const riskLevel = riskScore >= 50 ? "RED" : (riskScore >= 25 ? "YELLOW" : "GREEN");
   const riskLabel = riskLevel === "RED" ? "🔴 High Risk" : (riskLevel === "YELLOW" ? "🟡 Medium" : "🟢 Safe");
