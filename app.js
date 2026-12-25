@@ -6341,6 +6341,15 @@ const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
   .ro-badge { border: 1px solid rgba(255,255,255,.3) !important; }
   /* Green FBR checkmark accents */
   .b-confirm, .ro-badge.confirmed { background: #15803D !important; color: #fff !important; }
+  body > div[id*="roModal"] {
+  padding-top: 95px !important;
+  box-sizing: border-box !important;
+  align-items: flex-start !important;
+}
+#roModalInner {
+  max-height: calc(100vh - 115px) !important;
+  overflow-y: auto !important;
+}
 </style>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <h3 style="margin:0;color:#d4af37;">📦 Royal CODSaver — Orders &amp; Reviews</h3>
