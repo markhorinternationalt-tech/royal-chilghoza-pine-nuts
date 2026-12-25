@@ -4929,6 +4929,34 @@ refreshPayBox();
       document.head.appendChild(sc);
     });
   }
+  async function compressSlipForUpload(file) {
+  return new Promise((resolve) => {
+    try {
+      const img = new Image();
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        img.onload = () => {
+          const maxW = 700;
+          const scale = Math.min(1, maxW / img.width);
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob) => {
+            if (!blob) { resolve(file); return; }
+            resolve(new File([blob], "slip.jpg", { type: "image/jpeg" }));
+          }, "image/jpeg", 0.42);
+        };
+        img.onerror = () => resolve(file);
+        img.src = e.target.result;
+      };
+      reader.onerror = () => resolve(file);
+      reader.readAsDataURL(file);
+    } catch (e) { resolve(file); }
+  });
+}
 
   slipInput.onchange = async () => {
     const f = slipInput.files && slipInput.files[0];
