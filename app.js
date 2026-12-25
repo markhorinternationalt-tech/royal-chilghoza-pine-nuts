@@ -5036,42 +5036,10 @@ refreshPayBox();
         <p style="font-size:.85rem;color:#444;">${tt("Please confirm your order on WhatsApp or open the Customer Portal below and press Confirm.", "براہ کرم واٹس ایپ پر آرڈر کی تصدیق کریں یا نیچے کسٹمر پورٹل کھول کر Confirm دبائیں۔", "请在 WhatsApp 确认订单，或打开下方客户门户按确认。")}</p>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
           <a href="${esc(d.whatsappLink)}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;text-align:center;padding:11px;border-radius:10px;font-weight:800;text-decoration:none;">💬 ${tt("Send on WhatsApp", "واٹس ایپ پر بھیجیں", "在 WhatsApp 发送")}</a>
-          ${slipFile
-  ? `<button type="button" id="rcShareSlipBtn" style="background:#075E54;color:#fff;border:none;padding:11px;border-radius:10px;font-weight:800;cursor:pointer;">📤 ${tt("Send Slip on WhatsApp", "سلپ واٹس ایپ پر بھیجیں", "在 WhatsApp 发送截图")}</button>`
-  : `<a href="${esc(d.whatsappLink)}" target="_blank" rel="noopener" style="background:#15803D;color:#fff;text-align:center;padding:11px;border-radius:10px;font-weight:800;text-decoration:none;">📦 ${tt("Confirm COD on WhatsApp", "COD واٹس ایپ پر کنفرم کریں", "在 WhatsApp 确认货到付款")}</a>`}
-          <a href="${esc(d.portalUrl)}" target="_blank" rel="noopener" style="background:#D4AF37;color:#111;text-align:center;padding:11px;border-radius:10px;font-weight:800;text-decoration:none;">📦 ${tt("Open Order Portal (Confirm / Change)", "آرڈر پورٹل کھولیں (تصدیق / تبدیلی)", "打开订单门户 (确认/修改)")}</a>
+                    <a href="${esc(d.portalUrl)}" target="_blank" rel="noopener" style="background:#D4AF37;color:#111;text-align:center;padding:11px;border-radius:10px;font-weight:800;text-decoration:none;">📦 ${tt("Open Order Portal (Confirm / Change)", "آرڈر پورٹل کھولیں (تصدیق / تبدیلی)", "打开订单门户 (确认/修改)")}</a>
           <button type="button" onclick="document.getElementById('royalCheckoutModal').remove()" style="background:#eee;color:#111;border:none;padding:10px;border-radius:10px;font-weight:700;cursor:pointer;">${tt("Close", "بند کریں", "关闭")}</button>
         </div>
       `;
-
-      const shareBtn = modal.querySelector("#rcShareSlipBtn");
-if (shareBtn && slipFile) {
-  shareBtn.onclick = async () => {
-    const caption = `Order ${d.orderId} | Total: ${d.total} | TID: ${paymentTid || "-"} | Name: ${name} | Address: ${address}`;
-    const waUrl = `https://wa.me/${(s.whatsapp || "923336665688")}?text=${encodeURIComponent(caption + "\n(Attach slip screenshot here)")}`;
-
-    try {
-      const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [slipFile] }));
-      if (canShareFiles) {
-        await navigator.share({ files: [slipFile], text: caption });
-      } else {
-        const previewEl = modal.querySelector("#rcSlipPreview");
-        if (previewEl && previewEl.src) {
-          const a = document.createElement("a");
-          a.href = previewEl.src;
-          a.download = "slip-" + d.orderId + ".png";
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-        }
-        window.open(waUrl, "_blank");
-      }
-    } catch (err) {
-      console.error("share failed", err);
-      window.open(waUrl, "_blank");
-    }
-  };
-}
     } catch (e) {
       msg.style.color = "#9B1B30";
       msg.textContent = "❌ Network error: " + e.message;
