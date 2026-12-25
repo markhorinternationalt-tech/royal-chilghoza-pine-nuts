@@ -1994,11 +1994,18 @@ ${(() => {
         <button class="btn b-change" onclick="toggleChange()">✏️ Change Address / Qty</button>
         <a class="btn b-wa" href="https://wa.me/${__esc(waNum)}?text=${waMsg}" target="_blank" rel="noopener">💬 WhatsApp Us</a>
       </div>
-      <div id="changeBox" style="display:none;margin-top:12px;">
-        <textarea id="newAddr" rows="2" placeholder="New complete address / city"></textarea>
-        <input id="newQty" type="number" min="1" placeholder="New quantity (e.g. 1)">
-        <button class="btn b-change" onclick="doAction('change')">Submit Change Request</button>
-      </div>
+      ${(() => {
+  const cAddr = String(order.customer?.address || "").trim();
+  const cOk = cAddr.length >= 15;
+  return `
+    <div id="changeBox" style="display:${cOk ? "none" : "block"};margin-top:12px;">
+      ${!cOk ? `<div style="margin-bottom:6px;padding:8px 10px;border-radius:8px;background:#fef3c7;color:#92400e;font-size:.82rem;font-weight:700;">⚠ Address Incomplete: Please enter Area, Chowk, Landmark, or House/Shop/Hotel name (e.g. Near Al Siraj Hotel, Cometti Chowk, Rawalpindi).</div>` : ""}
+      <textarea id="newAddr" rows="2" placeholder="Area, Chowk, Landmark, House/Shop name, City"></textarea>
+      <input id="newQty" type="number" min="1" placeholder="New quantity (optional)">
+      <button class="btn b-change" onclick="doAction('change')">✅ Update Address & Verify</button>
+    </div>
+  `;
+})()}
     ` : ""}
     ${isConfirmed ? `
       <div style="margin-top:12px;padding:10px;border-radius:8px;background:#e7f7ec;color:#146c2e;font-weight:700;font-size:.85rem;">
