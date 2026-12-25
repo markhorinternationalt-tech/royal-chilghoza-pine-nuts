@@ -4816,12 +4816,50 @@ modal.innerHTML = `
       <label style="font-size:.78rem;font-weight:700;">${tt("Quantity (Kg / Packs)", "مقدار (کلو / پیک)", "数量 (公斤/包)")}</label>
       <input id="rcQty" type="number" min="1" value="1" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
 
-      <label style="font-size:.78rem;font-weight:700;">${tt("Payment Option", "ادائیگی کا طریقہ", "付款方式")}</label>
-      <select id="rcPayment" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
-        <option value="cod_advance">${optAdvance}</option>
-        <option value="cod_only">${tt("Pure COD (WhatsApp Confirmation)", "خالص COD (واٹس ایپ تصدیق)", "纯货到付款 (WhatsApp 确认)")}</option>
-        <option value="full_online">${optFull}</option>
-      </select>
+      <label style="font-size:.78rem;font-weight:700;">${tt("Payment Option", "پیمنٹ کا انتخاب", "付款方式")}</label>
+<select id="rcPayment" style="display:none;">
+  <option value="cod_advance">${optAdvance}</option>
+  <option value="cod_only">${tt("Pure COD (WhatsApp Confirmation)", "خالص COD (واٹس ایپ کنفرمیشن)", "纯货到付款")}</option>
+  <option value="full_online">${optFull}</option>
+</select>
+<div id="rcPayCards" style="display:grid;gap:8px;margin:6px 0 10px;">
+  <button type="button" class="rc-pay-card" data-rc-pay="cod_advance" style="text-align:left;padding:10px 12px;border-radius:10px;border:2px solid #38BDF8;background:linear-gradient(180deg,#0A5C8A,#063B5C);color:#F0F9FF;font-weight:700;cursor:pointer;">
+    💳 ${optAdvance}
+  </button>
+  <button type="button" class="rc-pay-card" data-rc-pay="cod_only" style="text-align:left;padding:10px 12px;border-radius:10px;border:1px solid #38BDF8;background:#052F49;color:#E0F2FE;font-weight:700;cursor:pointer;">
+    📦 ${tt("Pure COD (WhatsApp Confirmation)", "خالص COD (واٹس ایپ کنفرمیشن)", "纯货到付款")}
+  </button>
+  <button type="button" class="rc-pay-card" data-rc-pay="full_online" style="text-align:left;padding:10px 12px;border-radius:10px;border:1px solid #38BDF8;background:#052F49;color:#E0F2FE;font-weight:700;cursor:pointer;">
+    ⚡ ${optFull}
+  </button>
+</div>
+<script>
+  (function(){
+    const sel = document.getElementById("rcPayment");
+    const cards = document.querySelectorAll("#rcPayCards .rc-pay-card");
+    function paintPayCards(){
+      const v = sel ? sel.value : "cod_advance";
+      cards.forEach(c => {
+        const on = c.dataset.rcPay === v;
+        c.style.background = on ? "linear-gradient(180deg,#38BDF8,#0284C7)" : "#052F49";
+        c.style.color = on ? "#032134" : "#E0F2FE";
+        c.style.border = on ? "2px solid #BAE6FD" : "1px solid #38BDF8";
+      });
+    }
+    cards.forEach(c => {
+      c.onclick = () => {
+        if(!sel) return;
+        sel.value = c.dataset.rcPay;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        paintPayCards();
+      };
+    });
+    if(sel){
+      sel.addEventListener("change", paintPayCards);
+      paintPayCards();
+    }
+  })();
+</script>
 
       <div id="rcPayBox" style="display:none;background:#fff;border:1px dashed #D4AF37;border-radius:10px;padding:10px;margin:6px 0 8px;">
         <div id="rcPayAmountLine" style="font-size:.85rem;font-weight:800;margin-bottom:6px;color:#9B1B30;"></div>
