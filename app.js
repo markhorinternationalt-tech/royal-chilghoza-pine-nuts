@@ -6753,7 +6753,97 @@ ${(() => {
     };
   }
 }
+     if (activeTab === "accountant") {
+  const accEl = inner.querySelector("#roAccountantBox");
+  if (accEl) {
+    const active = orders.filter(o => !o.deleted);
+    const now = new Date();
+    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startWeek = startToday - (now.getDay() * 86400000);
+    const startMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const curFlt = localStorage.getItem("roAccFilter") || "all";
+    const list = curFlt === "all" ? active : active.filter(o => (o.createdAt || o.at || 0) >= (curFlt === "today" ? startToday : curFlt === "week" ? startWeek : startMonth));
 
+    let bookedCnt = 0, bookedAmt = 0, transitCnt = 0, transitAmt = 0, delCnt = 0, delAmt = 0, retCnt = 0, retAmt = 0, advAmt = 0, totalKg = 0;
+    list.forEach(o => {
+      const amt = Number(o.total || 0);
+      const st = String(o.status || "new").toLowerCase();
+      const isCancel = st.includes("cancel") || st.includes("return");
+      const isDel = st.includes("deliver");
+      if (!isCancel) {
+        bookedCnt++; bookedAmt += amt;
+        const kgM = String(o.variant?.label || "").match(/(\d+(?:\.\d+)?)\s*kg/i);
+        totalKg += (kgM ? parseFloat(kgM[1]) : 1) * Number(o.qty || 1);
+        if (o.paymentVerified || o.paymentTid || o.paymentSlip) advAmt += Number(o.advanceDue || 0) || 0;
+      }
+      if (isDel) { delCnt++; delAmt += amt; }
+      else if (isCancel) { retCnt++; retAmt += amt; }
+      else { transitCnt++; transitAmt += amt; }
+    });
+
+    const costPerKg = Number(localStorage.getItem("roAccCost") || 0);
+    const otherExp = Number(localStorage.getItem("roAccExp") || 0);
+    const stockInKg = Number(localStorage.getItem("roAccStockIn") || 0);
+    const closingKg = stockInKg - totalKg;
+    const estCost = totalKg * costPerKg;
+    const netProfit = bookedAmt - estCost - otherExp;
+
+    accEl.innerHTML = `
+      <div style="background:#052F49;border:1.5px solid #38BDF8;border-radius:12px;padding:12px;margin-top:8px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          ${["today:آج", "week:اس ہفتے", "month:اس مہینے", "all:کل ریکارڈ"].map(x => {
+            const [k, lbl] = x.split(":");
+            return `<button type="button" class="ro-btn ${curFlt === k ? 'ro-btn-gold' : 'ro-btn-dark'}" data-acc-filter="${k}">${lbl}</button>`;
+          }).join("")}
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <div class="ro-sum-box"><b>${bookedCnt}</b><span>بک ہوئے (Rs. ${bookedAmt.toLocaleString()})</span></div>
+          <div class="ro-sum-box"><b>${delCnt}</b><span>پہنچے (Rs. ${delAmt.toLocaleString()})</span></div>
+          <div class="ro-sum-box"><b>${transitCnt}</b><span>راستے میں (Rs. ${transitAmt.toLocaleString()})</span></div>
+          <div class="ro-sum-box"><b>${retCnt}</b><span>کینسل/واپس (Rs. ${retAmt.toLocaleString()})</span></div>
+          <div class="ro-sum-box"><b>Rs. ${advAmt.toLocaleString()}</b><span>ایڈوانس وصول</span></div>
+          <div class="ro-sum-box"><b>${totalKg.toFixed(1)} KG</b><span>اسٹاک آؤٹ</span></div>
+        </div>
+        <div style="background:#063B5C;border:1px solid #38BDF8;border-radius:8px;padding:10px;margin-bottom:10px;">
+          <div style="font-size:12px;color:#38BDF8;font-weight:700;margin-bottom:6px;">📦 اسٹاک، لاگت اور اخراجات</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+            <input id="roAccStockIn" type="number" value="${stockInKg || ''}" placeholder="اسٹاک ان پٹ (KG)" style="flex:1;min-width:105px;padding:7px;border-radius:6px;border:1px solid #38BDF8;background:#04293F;color:#fff;font-size:12px;">
+            <input id="roAccCost" type="number" value="${costPerKg || ''}" placeholder="فی کلو لاگت (Rs.)" style="flex:1;min-width:105px;padding:7px;border-radius:6px;border:1px solid #38BDF8;background:#04293F;color:#fff;font-size:12px;">
+            <input id="roAccExp" type="number" value="${otherExp || ''}" placeholder="دیگر اخراجات (Rs.)" style="flex:1;min-width:105px;padding:7px;border-radius:6px;border:1px solid #38BDF8;background:#04293F;color:#fff;font-size:12px;">
+            <button type="button" id="roAccSave" class="ro-btn ro-btn-gold">Save</button>
+          </div>
+          <div style="font-size:12px;color:#E0F2FE;line-height:1.7;">
+            <div>اسٹاک ان: <b>${stockInKg.toFixed(1)} KG</b> · فروخت: <b>${totalKg.toFixed(1)} KG</b> · بچا: <b style="color:${closingKg >= 0 ? '#4ade80' : '#f87171'}">${closingKg.toFixed(1)} KG</b></div>
+            <div>تخمینی لاگت: <b>Rs. ${estCost.toLocaleString()}</b> · اخراجات: <b>Rs. ${otherExp.toLocaleString()}</b></div>
+            <div style="font-size:14px;color:${netProfit >= 0 ? '#4ade80' : '#f87171'};font-weight:800;">خالص منافع: Rs. ${netProfit.toLocaleString()}</div>
+          </div>
+        </div>
+        <button type="button" id="roAccCopy" class="ro-btn ro-btn-dark">📋 Copy Report</button>
+      </div>
+    `;
+
+    accEl.querySelectorAll("[data-acc-filter]").forEach(b => {
+      b.onclick = () => { localStorage.setItem("roAccFilter", b.dataset.accFilter); renderPanel(); };
+    });
+    const saveAcc = accEl.querySelector("#roAccSave");
+    if (saveAcc) {
+      saveAcc.onclick = () => {
+        localStorage.setItem("roAccStockIn", accEl.querySelector("#roAccStockIn").value || "0");
+        localStorage.setItem("roAccCost", accEl.querySelector("#roAccCost").value || "0");
+        localStorage.setItem("roAccExp", accEl.querySelector("#roAccExp").value || "0");
+        renderPanel();
+      };
+    }
+    const copyAcc = accEl.querySelector("#roAccCopy");
+    if (copyAcc) {
+      copyAcc.onclick = () => {
+        const rep = `Royal CODSaver Report (${curFlt})\nBooked: ${bookedCnt} (Rs. ${bookedAmt})\nDelivered: ${delCnt} (Rs. ${delAmt})\nIn Transit: ${transitCnt} (Rs. ${transitAmt})\nCancelled/Returned: ${retCnt} (Rs. ${retAmt})\nAdvance: Rs. ${advAmt}\nStock In: ${stockInKg} KG | Sold: ${totalKg} KG | Closing: ${closingKg} KG\nEst. Cost: Rs. ${estCost} | Exp: Rs. ${otherExp}\nNet Profit: Rs. ${netProfit}`;
+        navigator.clipboard?.writeText(rep);
+        alert("Report copied!");
+      };
+    }
+  }
+}
       if (activeTab === "reviews") {
         const revEl = inner.querySelector("#roReviewsList");
         if (!reviews.length) {
