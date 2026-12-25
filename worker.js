@@ -215,6 +215,95 @@ CRITICAL RULES (YOU MUST FOLLOW THESE STRICTLY):
         return json({ reply: "AI Error: " + (err.message || "Unknown error") }, cors, 500);
       }
     }
+        // ---- CODSaver AI (Cloudflare Llama + DeepSeek + Strict Privacy) ----
+    if (url.pathname === "/api/codsaver-ai" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        const task = String(body.task || "draft");
+        const lang = String(body.lang || "ur");
+        const order = body.order || {};
+        const extra = String(body.extra || "");
+
+        const safeOrder = {
+          id: order.id || "",
+          status: order.status || "",
+          product: order.product?.name || "",
+          variant: order.variant?.label || "",
+          qty: order.qty || 1,
+          total: order.total || 0,
+          advanceDue: order.advanceDue || 0,
+          delivery: order.deliveryMethod || "COD",
+          customerName: order.customer?.name || "Customer",
+          city: order.customer?.city || "",
+          address: order.customer?.address || "",
+          tracking: order.tracking || "",
+          paymentTid: order.paymentTid || "",
+          paymentVerified: !!order.paymentVerified,
+          riskLabel: order.risk?.label || "",
+          riskScore: order.risk?.score || 0,
+          riskReasons: Array.isArray(order.risk?.reasons) ? order.risk.reasons.join(", ") : ""
+        };
+
+        const systemPrompt = `You are Royal CODSaver AI for Royal Chilghoza Pine Nuts (Chilas, Gilgit-Baltistan, Pakistan).
+STRICT SECURITY RULES:
+1. NEVER ask for, read, output, or store credit/debit card numbers, CVV, passwords, PIN, OTP, or banking login details.
+2. Only discuss COD order status, address/landmark improvement, tracking, WhatsApp drafts, and risk score explanation.
+3. Never use outside websites or competitors. Company WhatsApp: +92 333 6665688.
+4. Reply in requested language: ${lang} (Urdu, English, or Chinese).
+5. Keep replies short, polite, trustworthy, and professional.`;
+
+        const userPrompt = `Task: ${task}
+Order Data (text-only, no sensitive card data): ${JSON.stringify(safeOrder)}
+Extra Note: ${extra}`;
+
+        const messages = [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt }
+        ];
+
+        if (env.AI) {
+          const llamaModels = [
+            "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+            "@cf/meta/llama-3.1-8b-instruct"
+          ];
+          for (const model of llamaModels) {
+            try {
+              const res = await env.AI.run(model, { messages, max_tokens: 500, temperature: 0.4 });
+              const reply = res?.response || res?.result;
+              if (reply) return json({ ok: true, reply, engine: "llama:" + model }, cors);
+            } catch (e) { /* try next */ }
+          }
+        }
+
+        if (env.DEEPSEEK_API_KEY) {
+          try {
+            const ds = await fetch("https://api.deepseek.com/chat/completions", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${env.DEEPSEEK_API_KEY}`
+              },
+              body: JSON.stringify({
+                model: "deepseek-chat",
+                messages,
+                temperature: 0.4,
+                max_tokens: 500
+              })
+            });
+            if (ds.ok) {
+              const d = await ds.json();
+              const reply = d.choices?.[0]?.message?.content;
+              if (reply) return json({ ok: true, reply, engine: "deepseek" }, cors);
+            }
+          } catch (e) { /* ignore */ }
+        }
+
+        return json({ ok: false, error: "AI engine busy. Try again." }, cors, 503);
+      } catch (err) {
+        return json({ ok: false, error: err.message }, cors, 500);
+      }
+    }
+
     // =========================================================
     // KV STORAGE APIs
     // =========================================================
