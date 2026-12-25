@@ -6021,7 +6021,7 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
       visible: true, order: 99
     } : JSON.parse(JSON.stringify(data.products.find(x => x.id === prodId) || {}));
 
-    const varStr = (p.variants || []).map(v => `${v.label}|${v.price}|${v.oldPrice || 0}`).join("\n");
+    const varStr = (p.variants || []).map(v => `${v.label}|${v.price}|${v.oldPrice || 0}|${v.onlinePrice || ""}`).join("\n");
 
     openModal(`
       <h3 style="margin:0 0 8px;color:#d4af37;">${isNew ? "➕ Add New Product" : "✏️ Edit Product"}</h3>
@@ -6038,7 +6038,7 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
       <label>Image Upload (Cloudinary)</label><input type="file" id="rmsPFile" accept="image/*">
       <label>OR Image URL</label><input id="rmsPImage" value="${esc(p.image || "")}">
       <label>PDF / Catalog URL (optional)</label><input id="rmsPPdf" value="${esc(p.pdfUrl || "")}">
-      <label>Variants (each line: Label|Price|OldPrice)</label>
+      <label>Variants (each line: Label|COD Price|Old Price|Online/Advance Price)</label>
       <textarea id="rmsPVars" rows="4">${esc(varStr)}</textarea>
       <div class="rms-modal-actions">
         <button type="button" id="rmsPSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;">Save Product</button>
@@ -6056,7 +6056,7 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
         }
         const vars = bg.querySelector("#rmsPVars").value.split("\n").map(line => {
           const parts = line.split("|").map(x => x.trim());
-          return { label: parts[0] || "1 KG", price: Number(parts[1] || 0), oldPrice: Number(parts[2] || 0) };
+          return { label: parts[0] || "1 KG", price: Number(parts[1] || 0), oldPrice: Number(parts[2] || 0), onlinePrice: Number(parts[3] || 0) };
         }).filter(v => v.label);
 
         p.name = name;
