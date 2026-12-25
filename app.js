@@ -5232,15 +5232,17 @@ window.openRoyalCheckout = openCheckoutModal;
 
     function renderSettingsTab() {
       const th = settings.theme || {};
+      const advVal = (settings.advanceAmount !== undefined && settings.advanceAmount !== null) ? Number(settings.advanceAmount) : 0;
+      const discVal = (settings.onlineDiscount !== undefined && settings.onlineDiscount !== null) ? Number(settings.onlineDiscount) : 0;
       body.innerHTML = `
         <label style="font-size:.78rem;">Store Name</label>
         <input id="rsName" value="${esc(settings.storeName || "")}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
         <label style="font-size:.78rem;">WhatsApp Number</label>
         <input id="rsWa" value="${esc(settings.whatsapp || "923336665688")}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
         <label style="font-size:.78rem;">COD Advance Amount (PKR)</label>
-        <input id="rsAdv" type="number" value="${Number(settings.advanceAmount || 500)}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+        <input id="rsAdv" type="number" min="0" value="${advVal}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
         <label style="font-size:.78rem;">Full Online Discount (PKR)</label>
-        <input id="rsDisc" type="number" value="${Number(settings.onlineDiscount || 200)}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+        <input id="rsDisc" type="number" min="0" value="${discVal}" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
         <label style="font-size:.78rem;">Gold Color</label>
         <input id="rsGold" type="color" value="${esc(th.gold || "#D4AF37")}" style="width:100%;height:36px;margin:4px 0 8px;">
         <label style="font-size:.78rem;">Sale Badge Color</label>
@@ -5252,8 +5254,10 @@ window.openRoyalCheckout = openCheckoutModal;
         const msg = body.querySelector("#rsMsg");
         settings.storeName = body.querySelector("#rsName").value.trim();
         settings.whatsapp = body.querySelector("#rsWa").value.replace(/\D/g, "");
-        settings.advanceAmount = Number(body.querySelector("#rsAdv").value || 500);
-        settings.onlineDiscount = Number(body.querySelector("#rsDisc").value || 200);
+        const advRaw = body.querySelector("#rsAdv").value.trim();
+        const discRaw = body.querySelector("#rsDisc").value.trim();
+        settings.advanceAmount = advRaw === "" ? 0 : Math.max(0, Number(advRaw) || 0);
+        settings.onlineDiscount = discRaw === "" ? 0 : Math.max(0, Number(discRaw) || 0);
         settings.theme = Object.assign({}, settings.theme || {}, {
           gold: body.querySelector("#rsGold").value,
           sale: body.querySelector("#rsSale").value
