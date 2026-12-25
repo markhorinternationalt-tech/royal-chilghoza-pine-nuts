@@ -2307,13 +2307,14 @@ if (/(test|fake|dummy|xxx|abc|123123|asdf)/i.test(addrStr + " " + String(order.c
       await __kvPut(env, "store_orders", orders);
 
       const portalUrl = `${ROYAL_STORE_BASE}/order/${orderId}?token=${token}`;
-      const waText = encodeURIComponent(
-        `Assalam o Alaikum, I placed an order ${orderId}:\n` +
-        `Product: ${prod.name} (${chosenVariant.label}) x${qty}\n` +
-        `Total: PKR ${total}\n` +
-        `Name: ${order.customer.name}\n` +
-        `Address: ${order.customer.address}\n` +
-        `Confirm Portal: ${portalUrl}`
+const slipLine = order.paymentSlip ? `\nReceipt: ${order.paymentSlip}` : "";
+const waText = encodeURIComponent(
+  `Assalam o Alaikum, I placed an order ${orderId}:\n` +
+  `Product: ${prod.name} (${chosenVariant.label}) x${qty}\n` +
+  `Total: PKR ${total}\n` +
+  `Name: ${order.customer.name}\n` +
+  `Address: ${order.customer.address}\n` +
+  `Confirm Portal: ${portalUrl}` + slipLine
       );
       const waLink = `https://wa.me/${settings.whatsapp || ROYAL_WA_NUMBER}?text=${waText}`;
 
