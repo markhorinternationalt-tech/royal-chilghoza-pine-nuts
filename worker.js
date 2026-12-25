@@ -1830,6 +1830,7 @@ function __renderProductCard(p, settings) {
       data-v-label="${__esc(v.label)}"
       data-v-price="${Number(v.price || 0)}"
       data-v-old="${Number(v.oldPrice || 0)}">${__esc(v.label)}</button>
+      data-v-online="${Number(v.onlinePrice || 0)}">
   `).join("");
 
   return `
