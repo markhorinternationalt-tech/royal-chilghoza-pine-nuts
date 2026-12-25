@@ -4874,24 +4874,47 @@ modal.innerHTML = `
   let slipFile = null;
 
   function refreshPayBox() {
-    const mode = paySel.value;
-    const qty = Math.max(1, parseInt(qtyInput.value || 1, 10) || 1);
-    const subtotal = Number(product.price || 0) * qty;
-    if (mode === "cod_only") {
-      payBox.style.display = "none";
-      return;
-    }
-    payBox.style.display = "block";
-    if (mode === "cod_advance") {
-      payAmountLine.textContent = (lang === "ur" ? "پیشگی رقم: " : lang === "zh" ? "预付款: " : "Advance due: ") + money(advance);
-    } else {
-      const total = Math.max(0, subtotal - onlineDiscount);
-      payAmountLine.textContent = (lang === "ur" ? "مکمل آن لائن رقم: " : lang === "zh" ? "在线支付金额: " : "Full online amount: ") + money(total);
-    }
+  const mode = paySel.value;
+  const qty = Math.max(1, parseInt(qtyInput.value || 1, 10) || 1);
+  const basePrice = Number(product.price || 0);
+
+  const codUnit = Number(product.codPrice || 0) > 0 ? Number(product.codPrice) : basePrice;
+  const onlineUnit = Number(product.onlinePrice || 0) > 0
+    ? Number(product.onlinePrice)
+    : Math.max(0, basePrice - Number(onlineDiscount || 0));
+
+  const codTotal = Math.max(0, codUnit * qty);
+  const onlineTotal = Math.max(0, onlineUnit * qty);
+
+  const advCard = modal.querySelector('[data-rc-pay="full_online"]');
+  const codCard = modal.querySelector('[data-rc-pay="cod_only"]');
+
+  if (advCard) {
+    const sub = advCard.querySelector("div:last-child");
+    if (sub) sub.innerHTML = `${tt("Fast dispatch + discount", "جلدی ڈسپیچ + ڈسکاؤنٹ", "快速发货 + 折扣")}: <b>${money(onlineTotal)}</b> (${qty} × ${money(onlineUnit)})`;
   }
-  paySel.onchange = refreshPayBox;
-  qtyInput.oninput = refreshPayBox;
-  refreshPayBox();
+  if (codCard) {
+    const sub = codCard.querySelector("div:last-child");
+    if (sub) sub.innerHTML = `${tt("Pay on delivery", "ڈیلیوری پر ادائیگی", "货到付款")}: <b>${money(codTotal)}</b> (${qty} × ${money(codUnit)})`;
+  }
+
+  if (mode === "cod_only") {
+    payBox.style.display = "none";
+    return;
+  }
+
+  payBox.style.display = "block";
+  payAmountLine.textContent =
+    (lang === "ur"
+      ? "مکمل ایڈوانس / آن لائن رقم: "
+      : lang === "zh"
+      ? "预付款 / 在线支付金额: "
+      : "Advance / Online Amount: ") + money(onlineTotal);
+}
+paySel.onchange = refreshPayBox;
+qtyInput.oninput = refreshPayBox;
+qtyInput.onchange = refreshPayBox;
+refreshPayBox();
 
   async function loadTesseract() {
     if (window.Tesseract) return;
