@@ -4655,6 +4655,7 @@ function handleRoute() {
         const variantLabel = activeV ? activeV.dataset.vLabel : "1 KG";
         const price = activeV ? Number(activeV.dataset.vPrice || 0) : 0;
         const oldPrice = activeV ? Number(activeV.dataset.vOld || 0) : 0;
+          const onlinePrice = activeV ? Number(activeV.dataset.vOnline || 0) : 0;
         const nameEl = card.querySelector(".card-name");
         const imgEl = card.querySelector("img");
         const product = {
@@ -4664,6 +4665,7 @@ function handleRoute() {
           variantLabel,
           price,
           oldPrice,
+            onlinePrice,
           qty: 1
         };
         openCheckoutModal(product);
