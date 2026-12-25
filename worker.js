@@ -2180,7 +2180,7 @@ try {
   const riskReasons = [];
   const addrStr = String(order.customer.address || "");
   if (addrStr.length < 15) { riskScore += 30; riskReasons.push("Short address"); }
-  if (!/\d/.test(addrStr)) { riskScore += 15; riskReasons.push("No house/street no."); }
+  if (/chowk|road|hotel|street|house|shop|market|near|gali|mohalla|colony|phase|sector|plaza|school|masjid|bazar|stop/i.test(addrStr)) { riskScore = Math.max(0, riskScore - 5); riskReasons.push("Landmark/Area address"); }
   if (order.customer.gps) { riskScore = Math.max(0, riskScore - 10); riskReasons.push("Live GPS provided"); }
   if (cf && cf.country && cf.country !== "PK") { riskScore += 25; riskReasons.push("Foreign IP: " + cf.country); }
   const prevBad = (orders || []).filter(o => __normPhone(o.customer?.phone) === phoneNorm && /cancel|return/i.test(String(o.status || "")));
