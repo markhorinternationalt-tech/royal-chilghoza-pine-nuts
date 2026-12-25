@@ -6458,7 +6458,37 @@ const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
 
          if (activeTab === "orders") {
   const listEl = inner.querySelector("#roOrdersList");
-  const activeOrders = orders.filter(o => !o.deleted);
+  const curFilter = localStorage.getItem("roOrderFilter") || "all";
+const qStr = (localStorage.getItem("roOrderSearch") || "").trim().toLowerCase();
+const activeOrders = orders.filter(o => {
+  if (o.deleted) return false;
+  const s = String(o.status || "new").toLowerCase();
+  if (curFilter === "new" && !(s.includes("new") && !s.includes("confirm"))) return false;
+  if (curFilter === "confirmed" && !((s.includes("confirm") || s.includes("verif") || s.includes("change")) && !s.includes("dispatch") && !s.includes("deliver"))) return false;
+  if (curFilter === "dispatched" && !s.includes("dispatch")) return false;
+  if (curFilter === "delivered" && !s.includes("deliver")) return false;
+  if (curFilter === "returned" && !(s.includes("cancel") || s.includes("return"))) return false;
+  if (qStr) {
+    const hay = (String(o.id || "") + " " + String(o.customer?.name || "") + " " + String(o.customer?.phone || "")).toLowerCase();
+    if (!hay.includes(qStr)) return false;
+  }
+  return true;
+});
+
+inner.querySelectorAll("[data-ro-filter]").forEach(b => {
+  b.onclick = () => {
+    localStorage.setItem("roOrderFilter", b.dataset.roFilter);
+    renderPanel();
+  };
+});
+
+const roSearchBtn = inner.querySelector("#roSearchBtn");
+if (roSearchBtn) {
+  roSearchBtn.onclick = () => {
+    localStorage.setItem("roOrderSearch", (inner.querySelector("#roSearchInput")?.value || "").trim());
+    renderPanel();
+  };
+}
   if (!activeOrders.length) {
     listEl.innerHTML = `<p style="color:#aaa;font-size:.85rem;">Abhi koi order nahi aaya.</p>`;
   } else {
