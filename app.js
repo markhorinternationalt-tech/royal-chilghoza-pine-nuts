@@ -6449,6 +6449,7 @@ const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
 ` : ""}
         ${activeTab === "reviews" ? `<div id="roReviewsList"></div>` : ""}
         ${activeTab === "blocked" ? `<div id="roBlockedList"></div>` : ""}
+        ${activeTab === "accountant" ? `<div id="roAccountantBox"></div>` : ""}
       `;
 
       inner.querySelector("#roClose").onclick = () => bg.remove();
