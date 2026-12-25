@@ -4818,48 +4818,23 @@ modal.innerHTML = `
 
       <label style="font-size:.78rem;font-weight:700;">${tt("Payment Option", "پیمنٹ کا انتخاب", "付款方式")}</label>
 <select id="rcPayment" style="display:none;">
-  <option value="cod_advance">${optAdvance}</option>
-  <option value="cod_only">${tt("Pure COD (WhatsApp Confirmation)", "خالص COD (واٹس ایپ کنفرمیشن)", "纯货到付款")}</option>
-  <option value="full_online">${optFull}</option>
+  <option value="full_online" selected>${optFull}</option>
+  <option value="cod_only">${tt("Cash on Delivery (COD)", "کیش آن ڈیلیوری (COD)", "货到付款 (COD)")}</option>
 </select>
 <div id="rcPayCards" style="display:grid;gap:8px;margin:6px 0 10px;">
-  <button type="button" class="rc-pay-card" data-rc-pay="cod_advance" style="text-align:left;padding:10px 12px;border-radius:10px;border:2px solid #38BDF8;background:linear-gradient(180deg,#0A5C8A,#063B5C);color:#F0F9FF;font-weight:700;cursor:pointer;">
-    💳 ${optAdvance}
+  <button type="button" class="rc-pay-card" data-rc-pay="full_online"
+    onclick="var s=document.getElementById('rcPayment');if(s){s.value='full_online';s.dispatchEvent(new Event('change',{bubbles:true}));}var p=this.parentNode.querySelectorAll('.rc-pay-card');p.forEach(function(x){x.style.background='#052F49';x.style.color='#E0F2FE';x.style.border='1px solid #38BDF8';});this.style.background='linear-gradient(180deg,#38BDF8,#0284C7)';this.style.color='#032134';this.style.border='2px solid #BAE6FD';"
+    style="text-align:left;padding:10px 12px;border-radius:10px;border:2px solid #BAE6FD;background:linear-gradient(180deg,#38BDF8,#0284C7);color:#032134;font-weight:700;cursor:pointer;">
+    <div style="font-size:.88rem;">⚡ ${tt("Advance / Online Payment", "ایڈوانس / آن لائن پیمنٹ", "预付款 / 在线支付")} ${onlineDiscount > 0 ? "(-Rs." + onlineDiscount + ")" : ""}</div>
+    <div style="font-size:.72rem;opacity:.9;font-weight:600;margin-top:2px;">${tt("Fast dispatch + discount on advance payment", "ایڈوانس پر پارسل جلدی ڈسپیچ + ڈسکاؤنٹ", "预付款快速发货 + 折扣")}</div>
   </button>
-  <button type="button" class="rc-pay-card" data-rc-pay="cod_only" style="text-align:left;padding:10px 12px;border-radius:10px;border:1px solid #38BDF8;background:#052F49;color:#E0F2FE;font-weight:700;cursor:pointer;">
-    📦 ${tt("Pure COD (WhatsApp Confirmation)", "خالص COD (واٹس ایپ کنفرمیشن)", "纯货到付款")}
-  </button>
-  <button type="button" class="rc-pay-card" data-rc-pay="full_online" style="text-align:left;padding:10px 12px;border-radius:10px;border:1px solid #38BDF8;background:#052F49;color:#E0F2FE;font-weight:700;cursor:pointer;">
-    ⚡ ${optFull}
+  <button type="button" class="rc-pay-card" data-rc-pay="cod_only"
+    onclick="var s=document.getElementById('rcPayment');if(s){s.value='cod_only';s.dispatchEvent(new Event('change',{bubbles:true}));}var p=this.parentNode.querySelectorAll('.rc-pay-card');p.forEach(function(x){x.style.background='#052F49';x.style.color='#E0F2FE';x.style.border='1px solid #38BDF8';});this.style.background='linear-gradient(180deg,#38BDF8,#0284C7)';this.style.color='#032134';this.style.border='2px solid #BAE6FD';"
+    style="text-align:left;padding:10px 12px;border-radius:10px;border:1px solid #38BDF8;background:#052F49;color:#E0F2FE;font-weight:700;cursor:pointer;">
+    <div style="font-size:.88rem;">📦 ${tt("Cash on Delivery (COD)", "کیش آن ڈیلیوری (COD)", "货到付款 (COD)")}</div>
+    <div style="font-size:.72rem;opacity:.85;font-weight:600;margin-top:2px;">${tt("Pay full amount at your doorstep on delivery", "ڈیلیوری کے وقت گھر پر پوری رقم ادا کریں", "送货上门时全额付款")}</div>
   </button>
 </div>
-<script>
-  (function(){
-    const sel = document.getElementById("rcPayment");
-    const cards = document.querySelectorAll("#rcPayCards .rc-pay-card");
-    function paintPayCards(){
-      const v = sel ? sel.value : "cod_advance";
-      cards.forEach(c => {
-        const on = c.dataset.rcPay === v;
-        c.style.background = on ? "linear-gradient(180deg,#38BDF8,#0284C7)" : "#052F49";
-        c.style.color = on ? "#032134" : "#E0F2FE";
-        c.style.border = on ? "2px solid #BAE6FD" : "1px solid #38BDF8";
-      });
-    }
-    cards.forEach(c => {
-      c.onclick = () => {
-        if(!sel) return;
-        sel.value = c.dataset.rcPay;
-        sel.dispatchEvent(new Event("change", { bubbles: true }));
-        paintPayCards();
-      };
-    });
-    if(sel){
-      sel.addEventListener("change", paintPayCards);
-      paintPayCards();
-    }
-  })();
-</script>
 
       <div id="rcPayBox" style="display:none;background:#fff;border:1px dashed #D4AF37;border-radius:10px;padding:10px;margin:6px 0 8px;">
         <div id="rcPayAmountLine" style="font-size:.85rem;font-weight:800;margin-bottom:6px;color:#9B1B30;"></div>
