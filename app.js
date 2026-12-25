@@ -6400,6 +6400,7 @@ const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
           <button type="button" class="ro-tab ${activeTab === "reviews" ? "active" : ""}" data-ro-tab="reviews">⭐ Reviews (${reviews.length})</button>
           <button type="button" class="ro-tab ${activeTab === "blocked" ? "active" : ""}" data-ro-tab="blocked">🚫 Blacklist (${blocked.length})</button>
           <button type="button" class="ro-tab ${activeTab === 'trash' ? 'active' : ''}" data-ro-tab="trash">🗑 Trash (${orders.filter(o => o.deleted).length})</button>
+          <button type="button" class="ro-tab ${activeTab === 'accountant' ? 'active' : ''}" data-ro-tab="accountant">📊 Accountant</button>
         </div>
 
         ${activeTab === "orders" ? `
