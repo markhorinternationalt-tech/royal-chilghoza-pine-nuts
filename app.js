@@ -6797,12 +6797,12 @@ ${(() => {
       }).join("")}
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-      <div class="ro-sum-box"><b>${bookedCnt}</b><span>Booked / بک ہوئے (Rs. ${bookedAmt.toLocaleString()})</span></div>
-      <div class="ro-sum-box"><b>${delCnt}</b><span>Delivered / پہنچے (Rs. ${delAmt.toLocaleString()})</span></div>
-      <div class="ro-sum-box"><b>${transitCnt}</b><span>In Transit / راستے میں (Rs. ${transitAmt.toLocaleString()})</span></div>
-      <div class="ro-sum-box"><b>${retCnt}</b><span>Cancel/Return / واپس (Rs. ${retAmt.toLocaleString()})</span></div>
-      <div class="ro-sum-box"><b>Rs. ${advAmt.toLocaleString()}</b><span>Advance / ایڈوانس وصول</span></div>
-      <div class="ro-sum-box"><b dir="ltr">${totalKg.toFixed(1)} KG</b><span>Stock Out / اسٹاک آؤٹ</span></div>
+      <button type="button" class="ro-sum-box" style="cursor:pointer;font-family:inherit;width:100%;" onclick="localStorage.setItem('roOrderFilter','all');var b=document.querySelector('[data-ro-tab=&quot;orders&quot;]');if(b)b.click();"><b>${bookedCnt}</b><span>Booked / بک ہوئے (Rs. ${bookedAmt.toLocaleString()})</span></button>
+<button type="button" class="ro-sum-box" style="cursor:pointer;font-family:inherit;width:100%;" onclick="localStorage.setItem('roOrderFilter','delivered');var b=document.querySelector('[data-ro-tab=&quot;orders&quot;]');if(b)b.click();"><b>${delCnt}</b><span>Delivered / پہنچے (Rs. ${delAmt.toLocaleString()})</span></button>
+<button type="button" class="ro-sum-box" style="cursor:pointer;font-family:inherit;width:100%;" onclick="localStorage.setItem('roOrderFilter','all');var b=document.querySelector('[data-ro-tab=&quot;orders&quot;]');if(b)b.click();"><b>${transitCnt}</b><span>In Transit / راستے میں (Rs. ${transitAmt.toLocaleString()})</span></button>
+<button type="button" class="ro-sum-box" style="cursor:pointer;font-family:inherit;width:100%;" onclick="localStorage.setItem('roOrderFilter','returned');var b=document.querySelector('[data-ro-tab=&quot;orders&quot;]');if(b)b.click();"><b>${retCnt}</b><span>Cancel/Return / واپس (Rs. ${retAmt.toLocaleString()})</span></button>
+<button type="button" class="ro-sum-box" style="cursor:pointer;font-family:inherit;width:100%;" onclick="localStorage.setItem('roOrderFilter','all');var b=document.querySelector('[data-ro-tab=&quot;orders&quot;]');if(b)b.click();"><b>Rs. ${advAmt.toLocaleString()}</b><span>Advance / ایڈوانس وصول</span></button>
+<div class="ro-sum-box"><b dir="ltr">${totalKg.toFixed(1)} KG</b><span>Stock Out / اسٹاک آؤٹ</span></div>
     </div>
     <div style="background:#063B5C;border:1px solid #38BDF8;border-radius:8px;padding:10px;margin-bottom:10px;">
       <div style="font-size:12px;color:#38BDF8;font-weight:700;margin-bottom:6px;">📦 Stock, Cost & Expenses / اسٹاک، لاگت اور اخراجات</div>
