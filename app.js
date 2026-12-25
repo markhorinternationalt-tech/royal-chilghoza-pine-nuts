@@ -5045,18 +5045,33 @@ refreshPayBox();
       `;
 
       const shareBtn = modal.querySelector("#rcShareSlipBtn");
-      if (shareBtn && slipFile) {
-        shareBtn.onclick = async () => {
-          const caption = `Order ${d.orderId} | Total: ${d.total} | TID: ${paymentTid || "-"} | Name: ${name} | Address: ${address}`;
-          try {
-            if (navigator.canShare && navigator.canShare({ files: [slipFile] })) {
-              await navigator.share({ files: [slipFile], text: caption });
-            } else {
-              window.open(`https://wa.me/${(s.whatsapp || "923336665688")}?text=${encodeURIComponent(caption + "\n(Attach slip screenshot here manually)")}`, "_blank");
-            }
-          } catch (err) { console.error("share failed", err); }
-        };
+if (shareBtn && slipFile) {
+  shareBtn.onclick = async () => {
+    const caption = `Order ${d.orderId} | Total: ${d.total} | TID: ${paymentTid || "-"} | Name: ${name} | Address: ${address}`;
+    const waUrl = `https://wa.me/${(s.whatsapp || "923336665688")}?text=${encodeURIComponent(caption + "\n(Attach slip screenshot here)")}`;
+
+    try {
+      const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [slipFile] }));
+      if (canShareFiles) {
+        await navigator.share({ files: [slipFile], text: caption });
+      } else {
+        const previewEl = modal.querySelector("#rcSlipPreview");
+        if (previewEl && previewEl.src) {
+          const a = document.createElement("a");
+          a.href = previewEl.src;
+          a.download = "slip-" + d.orderId + ".png";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+        window.open(waUrl, "_blank");
       }
+    } catch (err) {
+      console.error("share failed", err);
+      window.open(waUrl, "_blank");
+    }
+  };
+}
     } catch (e) {
       msg.style.color = "#9B1B30";
       msg.textContent = "❌ Network error: " + e.message;
