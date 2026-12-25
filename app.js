@@ -5050,7 +5050,7 @@ try {
           qty,
           name, phone, city, address,
           deliveryMethod, paymentMode,
-          paymentChannel, paymentTid, paymentSlip: ""
+          paymentChannel, paymentTid, paymentSlip: slipUrl || ""
         })
       });
       const d = await r.json();
