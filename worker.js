@@ -2566,6 +2566,47 @@ if (
     const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
     return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
   }
+   // 8.4) Public slip upload (customer receipt, compressed)
+if (path === "/api/store/slip-upload" && request.method === "POST") {
+  try {
+    const fd = await request.formData();
+    const file = fd.get("file");
+    if (!file || typeof file === "string") return __jsonResp({ ok: false, error: "No file" }, 400);
+    const ct = String(file.type || "");
+    if (!ct.startsWith("image/")) return __jsonResp({ ok: false, error: "Only images allowed" }, 400);
+    if (file.size > 6 * 1024 * 1024) return __jsonResp({ ok: false, error: "Image too large (max 6 MB)" }, 400);
+
+    const cloudName = env.CLOUDINARY_CLOUD_NAME || env.CLOUDINARY_CLOUD || "agnhxdu4";
+    const apiKey = env.CLOUDINARY_API_KEY || env.CLOUDINARY_KEY || env.CLOUDINARY_KEY_ID;
+    const apiSecret = env.CLOUDINARY_API_SECRET || env.CLOUDINARY_SECRET;
+    if (!apiKey || !apiSecret) return __jsonResp({ ok: false, error: "Cloudinary credentials missing in Worker Secrets" }, 500);
+
+    const timestamp = Math.floor(Date.now() / 1000);
+    const folder = "store_slips";
+    const transformation = "w_420,c_limit,q_22,f_auto,e_sharpen:60";
+    const toSign = `folder=${folder}&timestamp=${timestamp}&transformation=${transformation}`;
+    const enc = new TextEncoder();
+    const hashBuf = await crypto.subtle.digest("SHA-1", enc.encode(toSign + apiSecret));
+    const signature = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+
+    const cf = new FormData();
+    cf.append("file", file);
+    cf.append("api_key", apiKey);
+    cf.append("timestamp", String(timestamp));
+    cf.append("folder", folder);
+    cf.append("transformation", transformation);
+    cf.append("signature", signature);
+
+    const upRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: "POST", body: cf });
+    const upData = await upRes.json();
+    if (!upData || !upData.secure_url) {
+      return __jsonResp({ ok: false, error: (upData && upData.error && upData.error.message) || "Cloudinary upload failed" }, 500);
+    }
+    return __jsonResp({ ok: true, url: upData.secure_url });
+  } catch (e) {
+    return __jsonResp({ ok: false, error: e.message }, 400);
+  }
+}
 
   // 8) Auto SSR for /store and /store/:slug
   if ((path === "/store" || path === "/store/" || path.startsWith("/store/")) && request.method === "GET") {
