@@ -4738,14 +4738,53 @@ function handleRoute() {
       : `Full Online Payment (Rs.${onlineDiscount} OFF)`;
 
   const modal = document.createElement("div");
-  modal.id = "royalCheckoutModal";
-  modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;";
-  modal.innerHTML = `
-    <div dir="${dir}" style="background:#F7F3EA;color:#1A1A1A;width:100%;max-width:480px;border-radius:16px;padding:18px;border:2px solid #D4AF37;max-height:92vh;overflow:auto;font-family:${baseFont};">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="margin:0;color:#9B1B30;font-size:1.1rem;">${tt("Order / Checkout (COD)", "آرڈر / چیک آؤٹ (COD)", "订单 / 结账 (COD)")}</h3>
-        <button type="button" id="rcCloseBtn" style="border:none;background:#eee;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">✕</button>
-      </div>
+modal.id = "royalCheckoutModal";
+modal.style.cssText = "position:fixed;inset:0;background:rgba(2,20,32,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;";
+modal.innerHTML = `
+  <style>
+    #royalCheckoutModal > div {
+      background: linear-gradient(180deg, #063B5C 0%, #04293F 100%) !important;
+      color: #F0F9FF !important;
+      border: 2px solid #38BDF8 !important;
+      box-shadow: 0 8px 24px rgba(0,0,0,.5) !important;
+    }
+    #royalCheckoutModal h3, #royalCheckoutModal h2 { color: #38BDF8 !important; }
+    #royalCheckoutModal label { color: #BAE6FD !important; font-weight: 700 !important; }
+    #royalCheckoutModal input, #royalCheckoutModal select, #royalCheckoutModal textarea {
+      background: #052F49 !important;
+      color: #FFFFFF !important;
+      border: 1px solid #38BDF8 !important;
+      border-radius: 8px !important;
+    }
+    #royalCheckoutModal input::placeholder, #royalCheckoutModal textarea::placeholder { color: #94A3B8 !important; }
+    #royalCheckoutModal div[style*="background:#fff"], #royalCheckoutModal div[style*="background:#f9f9f9"], #royalCheckoutModal div[style*="background:#F7F3EA"] {
+      background: #07466B !important;
+      border-color: #38BDF8 !important;
+      color: #F0F9FF !important;
+    }
+    #royalCheckoutModal div[style*="dashed"], #royalCheckoutModal div[style*="border:1px dashed"] {
+      background: #052F49 !important;
+      border-color: #38BDF8 !important;
+      color: #F0F9FF !important;
+    }
+    #royalCheckoutModal div[style*="color:#9B1B30"], #royalCheckoutModal span[style*="color:#9B1B30"], #royalCheckoutModal b[style*="color:#9B1B30"] {
+      color: #38BDF8 !important;
+    }
+    #royalCheckoutModal #rcCloseBtn { background: #0A5C8A !important; color: #F0F9FF !important; border: 1px solid #38BDF8 !important; }
+    #royalCheckoutModal button[type="submit"], #royalCheckoutModal #rcSubmitBtn, #royalCheckoutModal .rc-submit, #royalCheckoutModal button[style*="background:#9B1B30"], #royalCheckoutModal button[style*="background:#D4AF37"] {
+      background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%) !important;
+      color: #032134 !important;
+      border: 1px solid #BAE6FD !important;
+      box-shadow: 0 4px 0 #032134 !important;
+      font-weight: 800 !important;
+      border-radius: 10px !important;
+    }
+  </style>
+  <div dir="${dir}" style="background:#063B5C;color:#F0F9FF;width:100%;max-width:480px;border-radius:16px;padding:18px;border:2px solid #38BDF8;max-height:92vh;overflow:auto;font-family:${baseFont};">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;color:#38BDF8;font-size:1.1rem;">${tt("Order / Checkout (COD)", "آرڈر / چیک آؤٹ (COD)", "订单 / 结账 (COD)")}</h3>
+      <button type="button" id="rcCloseBtn" style="border:1px solid #38BDF8;background:#0A5C8A;color:#F0F9FF;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">✕</button>
+    </div>
 
       <div style="display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #ddd;border-radius:10px;padding:8px;margin-bottom:10px;">
         ${product.image ? `<img src="${esc(product.image)}" style="width:58px;height:58px;object-fit:cover;border-radius:8px;">` : ""}
