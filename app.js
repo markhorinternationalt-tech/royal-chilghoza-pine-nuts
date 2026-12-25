@@ -6404,15 +6404,38 @@ const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
         </div>
 
         ${activeTab === "orders" ? `
-          <div class="ro-summary">
-            <div class="ro-sum-box"><b>${orders.length}</b><span>Total Orders</span></div>
-            <div class="ro-sum-box"><b>${newCnt}</b><span>New</span></div>
-            <div class="ro-sum-box"><b>${confCnt}</b><span>Confirmed</span></div>
-            <div class="ro-sum-box"><b>${dispCnt}</b><span>Dispatched</span></div>
-            <div class="ro-sum-box"><b>${delCnt}</b><span>Delivered</span></div>
-            <div class="ro-sum-box"><b>${money(totalRev)}</b><span>Delivered Rev</span></div>
-          </div>
-          <div id="roOrdersList"></div>
+          ${(() => {
+  const act = orders.filter(o => !o.deleted);
+  const curF = localStorage.getItem("roOrderFilter") || "all";
+  const fNew = o => { const s=String(o.status||"new").toLowerCase(); return s.includes("new") && !s.includes("confirm"); };
+  const fConf = o => { const s=String(o.status||"").toLowerCase(); return (s.includes("confirm")||s.includes("verif")||s.includes("change")) && !s.includes("dispatch") && !s.includes("deliver"); };
+  const fDisp = o => String(o.status||"").toLowerCase().includes("dispatch");
+  const fDel = o => String(o.status||"").toLowerCase().includes("deliver");
+  const fRet = o => { const s=String(o.status||"").toLowerCase(); return s.includes("cancel")||s.includes("return"); };
+  const filters = [
+    ["all", "Total Orders", act.length, money(act.reduce((a,b)=>a+Number(b.total||0),0))],
+    ["new", "New", act.filter(fNew).length, ""],
+    ["confirmed", "Confirmed", act.filter(fConf).length, ""],
+    ["dispatched", "Dispatched", act.filter(fDisp).length, ""],
+    ["delivered", "Delivered", act.filter(fDel).length, money(act.filter(fDel).reduce((a,b)=>a+Number(b.total||0),0))],
+    ["returned", "Returned/Cancel", act.filter(fRet).length, ""]
+  ];
+  return `
+    <div class="ro-summary" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+      ${filters.map(([k, lbl, n, sub]) => `
+        <button type="button" class="ro-sum-box" data-ro-filter="${k}" style="cursor:pointer;text-align:center;padding:10px;border:${curF===k ? '2px solid #38BDF8' : '1px solid #38BDF8'};box-shadow:${curF===k ? '0 0 12px #38BDF8' : '0 3px 0 #032134'};">
+          <b style="display:block;font-size:1.1rem;">${(k==='delivered'||k==='all')&&sub ? sub : n}</b>
+          <span style="font-size:.72rem;">${lbl}</span>
+        </button>
+      `).join("")}
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <input id="roSearchInput" type="text" placeholder="🔍 Search Order ID / Phone..." value="${esc(localStorage.getItem("roOrderSearch") || "")}" style="flex:1;padding:8px;border-radius:8px;border:1px solid #38BDF8;background:#052F49;color:#fff;font-size:.82rem;">
+      <button type="button" id="roSearchBtn" class="ro-btn ro-btn-gold" style="margin:0;padding:8px 12px;">🔍</button>
+    </div>
+    <div id="roOrdersList"></div>
+  `;
+})()}
         ` : ""}
         ${activeTab === "trash" ? `
   <div class="ro-summary">
