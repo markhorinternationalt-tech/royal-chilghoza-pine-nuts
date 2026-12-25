@@ -4680,13 +4680,14 @@ function handleRoute() {
   if (existing) existing.remove();
 
   const s = storeCache.settings || {};
-  const advance = Number(s.advanceAmount || 500);
-  const onlineDiscount = Number(s.onlineDiscount || 200);
-  const pay = s.payments || {};
-  const walletTitle = String(pay.walletTitle || "").trim();
-  const bankTitle = String(pay.bankTitle || "").trim();
-  const bankIban = String(pay.bankIban || "").trim();
-  const raastQrUrl = String(pay.raastQrUrl || "").trim();
+const numOr = (v, d) => (v === undefined || v === null || v === "") ? d : Number(v);
+const advance = numOr(s.advanceAmount, 500);
+const onlineDiscount = numOr(s.onlineDiscount, 200);
+const pay = s.payments || {};
+const walletTitle = String(pay.walletTitle || "").trim();
+const bankTitle = String(pay.bankTitle || "").trim();
+const bankIban = String(pay.bankIban || "").trim();
+const raastQrUrl = String(pay.raastQrUrl || "").trim();
 
   const lang = (typeof state !== "undefined" && state && state.lang) ? state.lang : "en";
   const isUr = (lang === "ur" || lang === "ar");
