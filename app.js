@@ -6261,6 +6261,87 @@ const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
       const retCnt = orders.filter(o => String(o.status || "").toLowerCase().includes("cancel") || String(o.status || "").toLowerCase().includes("return")).length;
 
       inner.innerHTML = `
+      <style id="roFbrTheme">
+  /* === FBR OCEAN BLUE THEME + 3D PREMIUM BUTTONS === */
+  #roModalInner, .ro-modal-inner {
+    background: linear-gradient(180deg, #063B5C 0%, #04293F 100%) !important;
+    color: #F0F9FF !important;
+    border: 2px solid #38BDF8 !important;
+    border-radius: 16px !important;
+  }
+  .ro-tabs {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    margin-bottom: 12px !important;
+  }
+  .ro-tab {
+    margin: 0 !important;
+    padding: 10px 14px !important;
+    border-radius: 10px !important;
+    font-weight: 800 !important;
+    font-size: .82rem !important;
+    background: linear-gradient(180deg, #0A5C8A 0%, #063B5C 100%) !important;
+    color: #E0F2FE !important;
+    border: 1px solid #38BDF8 !important;
+    box-shadow: 0 4px 0 #032134, 0 6px 10px rgba(0,0,0,.4) !important;
+    transition: all .12s ease !important;
+  }
+  .ro-tab.active {
+    background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%) !important;
+    color: #032134 !important;
+    border-color: #BAE6FD !important;
+    box-shadow: 0 3px 0 #075985 !important;
+  }
+  .ro-tab:active {
+    transform: translateY(3px) !important;
+    box-shadow: 0 1px 0 #032134 !important;
+  }
+  .ro-btn, .ro-card button, .ro-card a.ro-btn {
+    margin: 6px 5px 6px 0 !important;
+    padding: 11px 16px !important;
+    border-radius: 10px !important;
+    font-weight: 800 !important;
+    font-size: .84rem !important;
+    border: 1px solid rgba(255,255,255,.28) !important;
+    box-shadow: 0 4px 0 #032134, 0 6px 12px rgba(0,0,0,.35) !important;
+    transition: all .12s ease !important;
+    display: inline-block !important;
+    text-decoration: none !important;
+  }
+  .ro-btn-gold {
+    background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%) !important;
+    color: #032134 !important;
+  }
+  .ro-btn-dark {
+    background: linear-gradient(180deg, #0E5A8A 0%, #063B5C 100%) !important;
+    color: #F0F9FF !important;
+  }
+  .ro-btn:active, .ro-card button:active, .ro-card a.ro-btn:active {
+    transform: translateY(3px) !important;
+    box-shadow: 0 1px 0 #032134 !important;
+  }
+  .ro-card {
+    background: linear-gradient(180deg, #07466B 0%, #052F49 100%) !important;
+    border: 1.5px solid #38BDF8 !important;
+    border-radius: 14px !important;
+    padding: 14px !important;
+    margin-bottom: 14px !important;
+    color: #F0F9FF !important;
+    box-shadow: 0 6px 16px rgba(0,0,0,.35) !important;
+  }
+  .ro-sum-box {
+    background: linear-gradient(180deg, #0A5C8A 0%, #063B5C 100%) !important;
+    border: 1px solid #38BDF8 !important;
+    border-radius: 12px !important;
+    color: #F0F9FF !important;
+    box-shadow: 0 3px 0 #032134 !important;
+  }
+  .ro-sum-box b { color: #38BDF8 !important; }
+  .ro-badge { border: 1px solid rgba(255,255,255,.3) !important; }
+  /* Green FBR checkmark accents */
+  .b-confirm, .ro-badge.confirmed { background: #15803D !important; color: #fff !important; }
+</style>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <h3 style="margin:0;color:#d4af37;">📦 Royal CODSaver — Orders &amp; Reviews</h3>
           <button type="button" id="roClose" style="background:#333;color:#fff;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;">✕</button>
