@@ -2251,7 +2251,7 @@ if (path === "/api/store/slip-upload" && request.method === "POST") {
 
       const variants = Array.isArray(prod.variants) && prod.variants.length ? prod.variants : [{ label: "1 KG", price: 0 }];
       const chosenVariant = variants.find(v => v.label === body.variantLabel) || variants[0];
-      const qty = Math.max(1, parseInt(body.qty || 1, 10) || 1);
+      const qty = Math.max(0.5, parseFloat(body.qty || 1) || 1);
       const subtotal = Number(chosenVariant.price || 0) * qty;
 
       const paymentMode = String(body.paymentMode || "cod_advance");
