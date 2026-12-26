@@ -6243,11 +6243,287 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
     return bg;
   }
 
+  function ensurePaymentAccountsList(s) {
+    if (Array.isArray(s.paymentAccounts) && s.paymentAccounts.length > 0) return s.paymentAccounts;
+    const pay = s.payments || {};
+    const list = [
+      {
+        id: "acc_meezan",
+        name: "Meezan Bank",
+        badge: "Business Account",
+        title: String(pay.bankTitle || "MARKHOR PINE NUTS TRADERS").trim(),
+        account: "98480105697692",
+        iban: String(pay.bankIban || "PK84MEZN0098480105697692").trim(),
+        branch: "Chilas Branch",
+        logo: "",
+        qr: "",
+        visible: true
+      },
+      {
+        id: "acc_easypaisa",
+        name: "EasyPaisa",
+        badge: "Mobile Wallet",
+        title: String(pay.walletTitle || "SYED AZEEM SHAH").trim(),
+        account: String(pay.easypaisa || "03336665688").trim(),
+        iban: "PK11TMFB0000000031479937",
+        branch: "",
+        logo: "",
+        qr: String(pay.raastQrUrl || "").trim(),
+        visible: true
+      }
+    ];
+    if (pay.jazzcash) {
+      list.push({
+        id: "acc_jazzcash",
+        name: "JazzCash",
+        badge: "Mobile Wallet",
+        title: String(pay.walletTitle || "SYED AZEEM SHAH").trim(),
+        account: String(pay.jazzcash).trim(),
+        iban: "",
+        branch: "",
+        logo: "",
+        qr: "",
+        visible: true
+      });
+    }
+    if (pay.sadapay) {
+      list.push({
+        id: "acc_sadapay",
+        name: "SadaPay",
+        badge: "Digital Bank",
+        title: String(pay.walletTitle || "SYED AZEEM SHAH").trim(),
+        account: String(pay.sadapay).trim(),
+        iban: "",
+        branch: "",
+        logo: "",
+        qr: "",
+        visible: true
+      });
+    }
+    s.paymentAccounts = list;
+    return list;
+  }
+
+  function openAccountEditorModal(s, idx) {
+    const list = ensurePaymentAccountsList(s);
+    const isNew = idx < 0 || idx >= list.length;
+    const acc = isNew ? {
+      id: "acc_" + Date.now().toString(36),
+      name: "",
+      badge: "Business Account",
+      title: "",
+      account: "",
+      iban: "",
+      branch: "",
+      logo: "",
+      qr: "",
+      visible: true
+    } : JSON.parse(JSON.stringify(list[idx]));
+
+    openModal(`
+      <h3 style="margin:0 0 8px;color:#d4af37;">${isNew ? "➕ Add New Bank / Wallet Account" : "✏️ Edit Payment Account"}</h3>
+      <label>Bank / Wallet Name * (e.g. Meezan Bank, EasyPaisa, Royal Store)</label>
+      <input id="paName" value="${esc(acc.name || "")}" placeholder="e.g. Meezan Bank / EasyPaisa">
+
+      <label>Badge / Label (e.g. Business Account, Official Wallet)</label>
+      <input id="paBadge" value="${esc(acc.badge || "")}" placeholder="e.g. Business Account">
+
+      <label>Account Title / Holder Name *</label>
+      <input id="paTitle" value="${esc(acc.title || "")}" placeholder="e.g. ROYAL CHILGHOZA / SYED AZEEM SHAH">
+
+      <label>Account / Mobile Number *</label>
+      <input id="paAccount" dir="ltr" value="${esc(acc.account || "")}" placeholder="03XXXXXXXXX or Bank Acc No">
+
+      <label>IBAN / Raast ID (Optional)</label>
+      <input id="paIban" dir="ltr" value="${esc(acc.iban || "")}" placeholder="PK00XXXX0000000000000000">
+
+      <label>Branch / Short Note (Optional)</label>
+      <input id="paBranch" value="${esc(acc.branch || "")}" placeholder="e.g. Chilas Branch">
+
+      <label>🏦 Upload Bank / Wallet Logo (Cloudinary)</label>
+      <input type="file" id="paLogoFile" accept="image/*">
+      ${acc.logo ? `<img src="${esc(acc.logo)}" style="width:48px;height:48px;object-fit:contain;border-radius:8px;border:1px solid #d4af37;background:#fff;margin-top:6px;">` : ""}
+      <label>OR Paste Logo URL (Optional)</label>
+      <input id="paLogoUrl" dir="ltr" value="${esc(acc.logo || "")}" placeholder="https://...">
+
+      <label>📲 Upload QR Code Image (Cloudinary)</label>
+      <input type="file" id="paQrFile" accept="image/*">
+      ${acc.qr ? `<img src="${esc(acc.qr)}" style="width:90px;height:90px;object-fit:contain;border-radius:8px;border:1px solid #d4af37;background:#fff;margin-top:6px;">` : ""}
+      <label>OR Paste QR Image URL (Leave blank for Auto-QR)</label>
+      <input id="paQrUrl" dir="ltr" value="${esc(acc.qr || "")}" placeholder="https://...">
+
+      <div id="paMsg" style="font-size:.8rem;margin-top:8px;font-weight:700;"></div>
+      <div class="rms-modal-actions">
+        <button type="button" id="paSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;cursor:pointer;">Save Account</button>
+        <button type="button" id="paBack" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;">Back</button>
+      </div>
+    `, bg => {
+      bg.querySelector("#paBack").onclick = () => openPaymentAccountsModal(s);
+      bg.querySelector("#paSave").onclick = async () => {
+        const msg = bg.querySelector("#paMsg");
+        const name = bg.querySelector("#paName").value.trim();
+        const title = bg.querySelector("#paTitle").value.trim();
+        const account = bg.querySelector("#paAccount").value.trim();
+        const iban = bg.querySelector("#paIban").value.trim();
+
+        if (!name || (!account && !iban)) {
+          msg.style.color = "#f87171";
+          msg.textContent = "❌ Account Name اور Account/IBAN نمبر لازمی ہیں۔";
+          return;
+        }
+
+        let logo = bg.querySelector("#paLogoUrl").value.trim();
+        const logoFile = bg.querySelector("#paLogoFile").files[0];
+        if (logoFile) {
+          msg.style.color = "#d4af37";
+          msg.textContent = "⏳ Uploading Bank Logo to Cloudinary...";
+          const logoUploaded = await uploadMediaFile(logoFile, "store_logos");
+          if (!logoUploaded) {
+            msg.style.color = "#f87171";
+            msg.textContent = "❌ Logo upload failed!";
+            return;
+          }
+          logo = logoUploaded;
+        }
+
+        let qr = bg.querySelector("#paQrUrl").value.trim();
+        const file = bg.querySelector("#paQrFile").files[0];
+        if (file) {
+          msg.style.color = "#d4af37";
+          msg.textContent = "⏳ Uploading QR to Cloudinary...";
+          const url = await uploadMediaFile(file, "store_qr");
+          if (!url) {
+            msg.style.color = "#f87171";
+            msg.textContent = "❌ QR upload failed!";
+            return;
+          }
+          qr = url;
+        }
+
+        acc.name = name;
+        acc.badge = bg.querySelector("#paBadge").value.trim();
+        acc.title = title;
+        acc.account = account;
+        acc.iban = iban;
+        acc.branch = bg.querySelector("#paBranch").value.trim();
+        acc.logo = logo;
+        acc.qr = qr;
+
+        if (isNew) list.push(acc);
+        else list[idx] = acc;
+
+        s.paymentAccounts = list;
+        msg.style.color = "#d4af37";
+        msg.textContent = "⏳ Saving...";
+        await kvSetSafe("store_settings", s);
+        if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
+        render();
+        openPaymentAccountsModal(s);
+      };
+    });
+  }
+
+  function openPaymentAccountsModal(settingsObj) {
+    const s = settingsObj || data.settings || DEFAULT_SETTINGS;
+    const list = ensurePaymentAccountsList(s);
+
+    const rowsHtml = list.length ? list.map((acc, i) => `
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(212,175,55,0.35);border-radius:12px;padding:10px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div style="display:flex;gap:8px;align-items:flex-start;">
+            ${acc.logo ? `<img src="${esc(acc.logo)}" style="width:36px;height:36px;border-radius:8px;background:#fff;object-fit:contain;border:1px solid #d4af37;flex-shrink:0;">` : `<div style="width:36px;height:36px;border-radius:8px;background:rgba(212,175,55,0.15);border:1px solid rgba(212,175,55,0.4);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;">🏦</div>`}
+            <div>
+              <b style="color:#d4af37;font-size:.95rem;">${esc(acc.name)}</b>
+              <span style="font-size:.66rem;padding:2px 6px;border-radius:6px;margin-left:6px;background:${acc.visible !== false ? "#166534" : "#555"};color:#fff;">
+                ${acc.visible !== false ? "👁 LIVE" : "🌫 HIDDEN"}
+              </span>
+              <div style="font-size:.78rem;color:#ccc;margin-top:2px;">${esc(acc.title || "")}</div>
+              <div style="font-size:.8rem;color:#fff;font-weight:700;margin-top:2px;" dir="ltr">${esc(acc.account || "")}</div>
+              ${acc.iban ? `<div style="font-size:.72rem;color:#aaa;" dir="ltr">${esc(acc.iban)}</div>` : ""}
+            </div>
+          </div>
+          ${acc.qr ? `<img src="${esc(acc.qr)}" style="width:46px;height:46px;border-radius:6px;background:#fff;object-fit:contain;flex-shrink:0;">` : `<span style="font-size:.68rem;color:#aaa;border:1px dashed #555;padding:4px 6px;border-radius:6px;flex-shrink:0;">Auto QR</span>`}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" data-pa-edit="${i}" style="background:#d4af37;color:#111;border:none;padding:5px 9px;border-radius:6px;font-weight:800;font-size:.75rem;cursor:pointer;">✏️ Edit / Logo / QR</button>
+          <button type="button" data-pa-vis="${i}" style="background:#2b313c;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-weight:700;font-size:.75rem;cursor:pointer;">${acc.visible !== false ? "🌫 Hide" : "👁 Show"}</button>
+          ${i > 0 ? `<button type="button" data-pa-up="${i}" style="background:#2b313c;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-weight:700;font-size:.75rem;cursor:pointer;">⬆</button>` : ""}
+          ${i < list.length - 1 ? `<button type="button" data-pa-down="${i}" style="background:#2b313c;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-weight:700;font-size:.75rem;cursor:pointer;">⬇</button>` : ""}
+          <button type="button" data-pa-del="${i}" style="background:#9b1b30;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-weight:700;font-size:.75rem;cursor:pointer;">🗑 Delete</button>
+        </div>
+      </div>
+    `).join("") : `<p style="color:#aaa;font-size:.85rem;">No accounts added yet.</p>`;
+
+    openModal(`
+      <h3 style="margin:0 0 8px;color:#d4af37;">💳 Manage Payment Accounts, Logos &amp; QR</h3>
+      <p style="font-size:.76rem;color:#ccc;margin:0 0 10px;">Add unlimited Bank / EasyPaisa / JazzCash accounts, upload Bank Logos &amp; QR codes anytime without coding.</p>
+      <button type="button" id="paAddNew" style="width:100%;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:10px;font-weight:800;margin-bottom:10px;cursor:pointer;">➕ Add New Bank / Wallet Account</button>
+      <div style="display:flex;flex-direction:column;gap:4px;">${rowsHtml}</div>
+      <div class="rms-modal-actions">
+        <button type="button" id="paBackSettings" style="flex:1;background:#333;color:#d4af37;border:1px solid #d4af37;padding:9px;border-radius:8px;font-weight:800;cursor:pointer;">← Back to Settings</button>
+        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#444;color:#fff;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;">Close</button>
+      </div>
+    `, bg => {
+      bg.querySelector("#paAddNew").onclick = () => openAccountEditorModal(s, -1);
+      bg.querySelector("#paBackSettings").onclick = openSettingsModal;
+
+      bg.querySelectorAll("[data-pa-edit]").forEach(b => {
+        b.onclick = () => openAccountEditorModal(s, +b.dataset.paEdit);
+      });
+      bg.querySelectorAll("[data-pa-vis]").forEach(b => {
+        b.onclick = async () => {
+          const i = +b.dataset.paVis;
+          list[i].visible = (list[i].visible === false) ? true : false;
+          s.paymentAccounts = list;
+          await kvSetSafe("store_settings", s);
+          if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
+          openPaymentAccountsModal(s);
+        };
+      });
+      bg.querySelectorAll("[data-pa-up]").forEach(b => {
+        b.onclick = async () => {
+          const i = +b.dataset.paUp;
+          if (i <= 0) return;
+          [list[i - 1], list[i]] = [list[i], list[i - 1]];
+          s.paymentAccounts = list;
+          await kvSetSafe("store_settings", s);
+          if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
+          openPaymentAccountsModal(s);
+        };
+      });
+      bg.querySelectorAll("[data-pa-down]").forEach(b => {
+        b.onclick = async () => {
+          const i = +b.dataset.paDown;
+          if (i >= list.length - 1) return;
+          [list[i + 1], list[i]] = [list[i], list[i + 1]];
+          s.paymentAccounts = list;
+          await kvSetSafe("store_settings", s);
+          if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
+          openPaymentAccountsModal(s);
+        };
+      });
+      bg.querySelectorAll("[data-pa-del]").forEach(b => {
+        b.onclick = async () => {
+          const i = +b.dataset.paDel;
+          if (!confirm(`Delete "${list[i].name}"?`)) return;
+          list.splice(i, 1);
+          s.paymentAccounts = list;
+          await kvSetSafe("store_settings", s);
+          if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
+          openPaymentAccountsModal(s);
+        };
+      });
+    });
+  }
+
   function openSettingsModal() {
     const s = data.settings || DEFAULT_SETTINGS;
     const th = s.theme || {};
     openModal(`
       <h3 style="margin:0 0 8px;color:#d4af37;">⚙ Store Theme &amp; Settings</h3>
+      <button type="button" id="rmsOpenPayAccBtn" style="width:100%;background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;border:none;padding:11px;border-radius:10px;font-weight:900;margin-bottom:10px;cursor:pointer;">
+        💳 Manage Bank / Wallet Accounts, Logos &amp; QR
+      </button>
       <label>Store Name (EN)</label><input id="rmsSetName" value="${esc(s.storeName || "")}">
       <label>Store Name (UR)</label><input id="rmsSetNameUr" value="${esc(s.storeNameUr || "")}">
       <label>Store Name (ZH)</label><input id="rmsSetNameZh" value="${esc(s.storeNameZh || "")}">
@@ -6255,39 +6531,28 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
       <label>WhatsApp Number</label><input id="rmsSetWa" value="${esc(s.whatsapp || "923336665688")}">
       <label>Gold Color</label><input type="color" id="rmsSetGold" value="${esc(th.gold || "#d4af37")}">
       <label>Sale Badge Color</label><input type="color" id="rmsSetSale" value="${esc(th.sale || "#9b1b30")}">
-      <label>COD Advance (PKR)</label><input type="number" id="rmsSetAdv" value="${Number(s.advanceAmount || 500)}">
-      <label>Wallet Account Title (JazzCash / EasyPaisa / SadaPay)</label><input id="rmsSetWalletTitle" value="${esc((s.payments && s.payments.walletTitle) || "")}" placeholder="Account Holder Name">
-<label>JazzCash Number</label><input id="rmsSetJazz" value="${esc((s.payments && s.payments.jazzcash) || "")}" placeholder="03XXXXXXXXX">
-<label>EasyPaisa Number</label><input id="rmsSetEasy" value="${esc((s.payments && s.payments.easypaisa) || "")}" placeholder="03XXXXXXXXX">
-<label>SadaPay Number / IBAN</label><input id="rmsSetSada" value="${esc((s.payments && s.payments.sadapay) || "")}" placeholder="03XXXXXXXXX / PK...">
-<label>Bank Account Title</label><input id="rmsSetBankTitle" value="${esc((s.payments && s.payments.bankTitle) || "")}" placeholder="Account Title">
-<label>Bank IBAN / Account No</label><input id="rmsSetBankIban" value="${esc((s.payments && s.payments.bankIban) || "")}" placeholder="PK00XXXX0000000000000000">
-<div class="rms-modal-actions">
+      <label>COD Advance (PKR)</label><input type="number" id="rmsSetAdv" value="${Number(s.advanceAmount !== undefined ? s.advanceAmount : 500)}">
+      <label>Online / Advance Payment Discount (PKR)</label><input type="number" id="rmsSetDisc" value="${Number(s.onlineDiscount !== undefined ? s.onlineDiscount : 200)}">
       <div class="rms-modal-actions">
-        <button type="button" id="rmsSetSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;">Save</button>
-        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;">Close</button>
+        <button type="button" id="rmsSetSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;cursor:pointer;">Save</button>
+        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;">Close</button>
       </div>
     `, bg => {
+      bg.querySelector("#rmsOpenPayAccBtn").onclick = () => openPaymentAccountsModal(s);
       bg.querySelector("#rmsSetSave").onclick = async () => {
         s.storeName = bg.querySelector("#rmsSetName").value.trim();
         s.storeNameUr = bg.querySelector("#rmsSetNameUr").value.trim();
         s.storeNameZh = bg.querySelector("#rmsSetNameZh").value.trim();
         s.storeTagline = bg.querySelector("#rmsSetTag").value.trim();
         s.whatsapp = bg.querySelector("#rmsSetWa").value.replace(/\D/g, "");
-        s.advanceAmount = Number(bg.querySelector("#rmsSetAdv").value || 500);
+        s.advanceAmount = Number(bg.querySelector("#rmsSetAdv").value || 0);
+        s.onlineDiscount = Number(bg.querySelector("#rmsSetDisc").value || 0);
         s.theme = Object.assign({}, th, {
           gold: bg.querySelector("#rmsSetGold").value,
           sale: bg.querySelector("#rmsSetSale").value
         });
-          s.payments = {
-              walletTitle: bg.querySelector("#rmsSetWalletTitle").value.trim(),
-  jazzcash: bg.querySelector("#rmsSetJazz").value.trim(),
-  easypaisa: bg.querySelector("#rmsSetEasy").value.trim(),
-  sadapay: bg.querySelector("#rmsSetSada").value.trim(),
-  bankTitle: bg.querySelector("#rmsSetBankTitle").value.trim(),
-  bankIban: bg.querySelector("#rmsSetBankIban").value.trim()
-};
         await kvSetSafe("store_settings", s);
+        if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
         bg.remove();
         render();
       };
