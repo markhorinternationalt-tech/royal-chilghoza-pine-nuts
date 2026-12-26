@@ -4675,10 +4675,12 @@ function handleRoute() {
     updateCartBadge();
   }
 
-  function ensurePaymentAccountsList(s) {
-    if (Array.isArray(s.paymentAccounts) && s.paymentAccounts.length > 0) return s.paymentAccounts;
-    const pay = s.payments || {};
-    const list = [
+    function getActivePaymentChannels(s) {
+    const pay = (s && s.payments) || {};
+    if (Array.isArray(s && s.paymentAccounts) && s.paymentAccounts.length > 0) {
+      return s.paymentAccounts;
+    }
+    const defaults = [
       {
         id: "acc_meezan",
         name: "Meezan Bank",
@@ -4703,7 +4705,7 @@ function handleRoute() {
       }
     ];
     if (pay.jazzcash) {
-      list.push({
+      defaults.push({
         id: "acc_jazzcash",
         name: "JazzCash",
         badge: "Mobile Wallet",
@@ -4716,7 +4718,7 @@ function handleRoute() {
       });
     }
     if (pay.sadapay) {
-      list.push({
+      defaults.push({
         id: "acc_sadapay",
         name: "SadaPay",
         badge: "Digital Bank",
@@ -4728,240 +4730,669 @@ function handleRoute() {
         visible: true
       });
     }
-    s.paymentAccounts = list;
-    return list;
+    return defaults;
   }
 
-  function openAccountEditorModal(s, idx) {
-    const list = ensurePaymentAccountsList(s);
-    const isNew = idx < 0 || idx >= list.length;
-    const acc = isNew ? {
-      id: "acc_" + Date.now().toString(36),
-      name: "",
-      badge: "Bank / Mobile Wallet",
-      title: "",
-      account: "",
-      iban: "",
-      branch: "",
-      qr: "",
-      visible: true
-    } : JSON.parse(JSON.stringify(list[idx]));
+  function openCheckoutModal(product) {
+    const existing = document.getElementById("royalCheckoutModal");
+    if (existing) existing.remove();
 
-    openModal(`
-      <h3 style="margin:0 0 8px;color:#d4af37;">${isNew ? "➕ Add New Bank / Wallet Account" : "✏️ Edit Payment Account"}</h3>
-      <label>Bank / Wallet Name * (e.g. EasyPaisa, Meezan Bank, Royal Store)</label>
-      <input id="paName" value="${esc(acc.name || "")}" placeholder="e.g. EasyPaisa / Meezan Bank">
+    const langBadge = document.getElementById("langOverlayBadge");
+    if (langBadge) langBadge.style.display = "none";
 
-      <label>Label / Badge (e.g. Business Account, Official Wallet)</label>
-      <input id="paBadge" value="${esc(acc.badge || "")}" placeholder="e.g. Business Account">
+    const s = storeCache.settings || {};
+    const numOr = (v, d) => (v === undefined || v === null || v === "") ? d : Number(v);
+    const onlineDiscount = numOr(s.onlineDiscount, 200);
+    const waNumber = String(s.whatsapp || "923336665688").replace(/\D/g, "") || "923336665688";
 
-      <label>Account Title / Holder Name *</label>
-      <input id="paTitle" value="${esc(acc.title || "")}" placeholder="e.g. ROYAL CHILGHOZA / SYED AZEEM SHAH">
+    const lang = (typeof state !== "undefined" && state && state.lang) ? state.lang : "en";
+    const isUr = (lang === "ur" || lang === "ar");
+    const dir = isUr ? "rtl" : "ltr";
+    const tt = (en, ur, zh) => lang === "ur" ? ur : (lang === "zh" ? zh : en);
+    const baseFont = isUr ? "'Noto Nastaliq Urdu','Noto Sans Arabic',Arial,sans-serif" : "'Inter',Arial,sans-serif";
 
-      <label>Account / Mobile Number *</label>
-      <input id="paAccount" dir="ltr" value="${esc(acc.account || "")}" placeholder="03XXXXXXXXX or Bank Acc No">
+    const channels = getActivePaymentChannels(s).filter(c => c && c.visible !== false);
 
-      <label>IBAN / Raast ID (Optional)</label>
-      <input id="paIban" dir="ltr" value="${esc(acc.iban || "")}" placeholder="PK00XXXX0000000000000000">
+    const tabsHtml = channels.map((c, idx) => `
+      <button type="button" class="rc-ch-tab ${idx === 0 ? "active" : ""}" data-rc-ch="${esc(c.id)}">
+        ${/bank|meezan|hbl|ubl|mcb|alfalah|allied|raast/i.test(c.name) ? "🏦" : "📱"} ${esc(c.name)}
+      </button>
+    `).join("");
 
-      <label>Branch / Short Note (Optional)</label>
-      <input id="paBranch" value="${esc(acc.branch || "")}" placeholder="e.g. Chilas Branch">
+    const panelsHtml = channels.length ? channels.map((c, idx) => {
+      const qrData = String(c.iban || c.account || c.name || "").trim();
+      const autoQr = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" + encodeURIComponent(qrData);
+      const qrSrc = String(c.qr || "").trim() || autoQr;
+      return `
+      <div class="rc-ch-panel" data-rc-ch-panel="${esc(c.id)}" style="display:${idx === 0 ? "block" : "none"};">
+        <div class="rc-acc-card">
+          <div>
+            ${c.badge ? `<span class="rc-acc-badge">${esc(c.badge)}</span>` : ""}
+            <div class="rc-acc-name">${esc(c.name)}</div>
+            <div class="rc-acc-title">${esc(c.title || "")}${c.branch ? ` · ${esc(c.branch)}` : ""}</div>
+          </div>
 
-      <label>Upload QR Code Image (Cloudinary)</label>
-      <input type="file" id="paQrFile" accept="image/*">
-      ${acc.qr ? `<img src="${esc(acc.qr)}" style="width:90px;height:90px;object-fit:contain;border-radius:8px;border:1px solid #d4af37;background:#fff;margin-top:6px;">` : ""}
+          ${c.account ? `
+          <div class="rc-copy-row">
+            <div>
+              <span class="rc-copy-lbl">${tt("Account / Mobile No", "اکاؤنٹ / موبائل نمبر", "账号 / 手机号")}</span>
+              <b dir="ltr" class="rc-copy-val">${esc(c.account)}</b>
+            </div>
+            <button type="button" class="rc-copy-btn" data-copy-val="${esc(c.account)}">${tt("Copy", "کاپی", "复制")}</button>
+          </div>` : ""}
 
-      <label>OR Paste QR Image URL (Leave blank for Auto-QR)</label>
-      <input id="paQrUrl" dir="ltr" value="${esc(acc.qr || "")}" placeholder="https://...">
+          ${c.iban ? `
+          <div class="rc-copy-row">
+            <div>
+              <span class="rc-copy-lbl">IBAN / Raast</span>
+              <b dir="ltr" class="rc-copy-val" style="font-size:.76rem;">${esc(c.iban)}</b>
+            </div>
+            <button type="button" class="rc-copy-btn" data-copy-val="${esc(c.iban)}">${tt("Copy", "کاپی", "复制")}</button>
+          </div>` : ""}
 
-      <div id="paMsg" style="font-size:.8rem;margin-top:8px;font-weight:700;"></div>
-      <div class="rms-modal-actions">
-        <button type="button" id="paSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;cursor:pointer;">Save Account</button>
-        <button type="button" id="paBack" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;">Back</button>
+          <div class="rc-qr-wrap">
+            <img src="${esc(qrSrc)}" onerror="if(this.dataset.fb)return;this.dataset.fb=1;this.src='${esc(autoQr)}';" alt="QR" class="rc-qr-img">
+            <div class="rc-qr-info">
+              <div>${tt("Scan QR with any Banking, EasyPaisa or JazzCash app.", "کسی بھی بینک، ایزی پیسہ یا جیز کیش ایپ سے QR اسکین کریں۔", "请使用任何银行或钱包应用扫码付款。")}</div>
+              <a href="${esc(qrSrc)}" target="_blank" rel="noopener" class="rc-qr-link">⬇ ${tt("Open / Download QR", "QR کھولیں / محفوظ کریں", "打开/下载二维码")}</a>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }).join("") : `<div style="padding:12px;text-align:center;font-size:.82rem;color:#f5df86;">${tt("No online accounts active. Please select Cash on Delivery or contact WhatsApp.", "فی الحال آن لائن اکاؤنٹ دستیاب نہیں۔ براہ کرم COD منتخب کریں۔", "暂无在线账户，请选择货到付款。")}</div>`;
+
+    const modal = document.createElement("div");
+    modal.id = "royalCheckoutModal";
+    modal.style.cssText = "position:fixed;inset:0;background:rgba(1,10,5,0.88);backdrop-filter:blur(6px);z-index:1000001;display:flex;align-items:center;justify-content:center;padding:10px;overflow:auto;";
+
+    modal.innerHTML = `
+      <style>
+        #royalCheckoutModal * { box-sizing: border-box; }
+        .rc-shell {
+          width:100%; max-width:500px; max-height:93vh; overflow-y:auto;
+          background:linear-gradient(165deg, #062113 0%, #03120a 100%);
+          color:#f4f1e9; border:1.5px solid rgba(212,175,55,0.6);
+          border-radius:20px; padding:18px;
+          box-shadow:0 24px 60px rgba(0,0,0,0.85), 0 0 30px rgba(212,175,55,0.12);
+          font-family:${baseFont};
+        }
+        .rc-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid rgba(212,175,55,0.22); }
+        .rc-brand-mini { font-size:.66rem; letter-spacing:2px; color:#d4af37; text-transform:uppercase; font-weight:700; }
+        .rc-title { margin:2px 0 0; font-size:1.18rem; color:#f4f1e9; font-weight:800; font-family:var(--heading-font,'Playfair Display',serif); }
+        .rc-close { width:34px; height:34px; border-radius:50%; border:1px solid rgba(212,175,55,0.45); background:rgba(212,175,55,0.1); color:#d4af37; font-size:1rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        .rc-prod-bar { display:flex; gap:12px; align-items:center; background:rgba(255,255,255,0.04); border:1px solid rgba(212,175,55,0.3); border-radius:14px; padding:10px; margin-bottom:14px; }
+        .rc-prod-thumb { width:56px; height:56px; border-radius:10px; border:1px solid rgba(212,175,55,0.4); background:rgba(212,175,55,0.08); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; font-size:1.5rem; }
+        .rc-prod-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+        .rc-lbl { display:block; font-size:.76rem; font-weight:700; color:#d4af37; margin:10px 0 5px; letter-spacing:.3px; }
+        .rc-inp {
+          width:100%; padding:10px 12px; border-radius:10px;
+          border:1px solid rgba(212,175,55,0.32); background:rgba(2,14,8,0.85);
+          color:#fff; font-size:.9rem; outline:none; transition:border-color .2s;
+        }
+        .rc-inp:focus { border-color:#d4af37; box-shadow:0 0 0 2px rgba(212,175,55,0.18); }
+        .rc-inp::placeholder { color:rgba(244,241,233,0.4); }
+        .rc-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+        @media(max-width:420px){ .rc-grid-2 { grid-template-columns:1fr; } }
+
+        .rc-del-grid { display:grid; gap:8px; margin-top:4px; }
+        .rc-del-card {
+          display:flex; align-items:center; justify-content:space-between; gap:10px;
+          padding:11px 12px; border-radius:12px; cursor:pointer; text-align:inherit;
+          background:rgba(255,255,255,0.03); border:1px solid rgba(212,175,55,0.25);
+          color:#e5e1d5; transition:all .18s ease; width:100%;
+        }
+        .rc-del-card.active {
+          background:linear-gradient(135deg, rgba(212,175,55,0.2), rgba(212,175,55,0.07));
+          border:1.5px solid #d4af37; box-shadow:0 0 14px rgba(212,175,55,0.16);
+        }
+        .rc-del-main { display:flex; align-items:center; gap:10px; }
+        .rc-del-ico { font-size:1.25rem; }
+        .rc-del-name { font-size:.86rem; font-weight:800; color:#fff; }
+        .rc-del-sub { font-size:.72rem; color:#c8c2b2; margin-top:2px; }
+        .rc-del-dot { width:18px; height:18px; border-radius:50%; border:2px solid rgba(212,175,55,0.5); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:.68rem; }
+        .rc-del-card.active .rc-del-dot { background:#d4af37; border-color:#d4af37; color:#03120a; font-weight:900; }
+
+        .rc-qty-row { display:flex; align-items:center; gap:8px; }
+        .rc-qty-btn { width:40px; height:40px; border-radius:10px; border:1px solid rgba(212,175,55,0.45); background:rgba(212,175,55,0.12); color:#d4af37; font-size:1.2rem; font-weight:800; cursor:pointer; }
+
+        .rc-pay-cards { display:grid; gap:8px; margin-top:4px; }
+        .rc-pay-card {
+          width:100%; padding:12px; border-radius:12px; cursor:pointer; text-align:inherit;
+          background:rgba(255,255,255,0.03); border:1px solid rgba(212,175,55,0.28);
+          color:#f4f1e9; transition:all .18s ease;
+        }
+        .rc-pay-card.active {
+          background:linear-gradient(135deg, #e2c04c 0%, #c49628 100%);
+          border:1.5px solid #f5df86; color:#04160c;
+          box-shadow:0 6px 18px rgba(212,175,55,0.25);
+        }
+        .rc-pay-card.active .rc-pay-sub { color:#122e1d; }
+        .rc-pay-sub { font-size:.74rem; opacity:.9; margin-top:3px; font-weight:600; }
+
+        .rc-pay-box { margin-top:10px; padding:12px; border-radius:14px; background:rgba(2,14,8,0.75); border:1px dashed rgba(212,175,55,0.55); }
+        .rc-amt-banner { background:rgba(212,175,55,0.12); border:1px solid rgba(212,175,55,0.35); border-radius:10px; padding:9px 12px; text-align:center; font-size:.9rem; font-weight:800; color:#f5df86; margin-bottom:10px; }
+        .rc-ch-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+        .rc-ch-tab { flex:1; min-width:110px; padding:8px 10px; border-radius:9px; border:1px solid rgba(212,175,55,0.35); background:rgba(255,255,255,0.04); color:#d4af37; font-size:.8rem; font-weight:800; cursor:pointer; }
+        .rc-ch-tab.active { background:#d4af37; color:#03120a; border-color:#f5df86; }
+        .rc-acc-card { background:#f8f5ec; color:#0a1c11; border-radius:12px; padding:12px; border:1.5px solid #d4af37; }
+        .rc-acc-badge { display:inline-block; background:#062113; color:#d4af37; font-size:.64rem; font-weight:800; padding:2px 8px; border-radius:99px; text-transform:uppercase; }
+        .rc-acc-name { font-size:1rem; font-weight:900; color:#062113; margin-top:4px; }
+        .rc-acc-title { font-size:.78rem; font-weight:700; color:#3a5243; margin-bottom:8px; }
+        .rc-copy-row { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; border:1px solid #dfd7c2; border-radius:8px; padding:7px 10px; margin-bottom:6px; }
+        .rc-copy-lbl { display:block; font-size:.66rem; color:#666; font-weight:700; }
+        .rc-copy-val { font-size:.86rem; color:#062113; word-break:break-all; }
+        .rc-copy-btn { border:none; background:#062113; color:#d4af37; border-radius:7px; padding:6px 10px; font-size:.72rem; font-weight:800; cursor:pointer; flex-shrink:0; }
+        .rc-qr-wrap { display:flex; align-items:center; gap:10px; margin-top:8px; padding-top:8px; border-top:1px dashed #d4c9ab; }
+        .rc-qr-img { width:105px; height:105px; border-radius:8px; border:1px solid #d4af37; background:#fff; object-fit:contain; flex-shrink:0; }
+        .rc-qr-info { font-size:.74rem; color:#2b4233; line-height:1.45; }
+        .rc-qr-link { display:inline-block; margin-top:5px; color:#062113; font-weight:800; text-decoration:underline; }
+
+        .rc-overseas-box {
+          display:none; margin-top:12px; padding:14px; border-radius:14px;
+          background:linear-gradient(145deg, rgba(212,175,55,0.16), rgba(180,83,9,0.12));
+          border:1.5px solid #d4af37; color:#fef3c7;
+        }
+        .rc-overseas-title { font-size:.94rem; font-weight:900; color:#f5df86; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+        .rc-overseas-text { font-size:.8rem; line-height:1.55; color:#f4ebd0; margin:0; }
+
+        .rc-submit {
+          width:100%; margin-top:14px; padding:13px 16px; border-radius:12px;
+          border:1px solid #f5df86; cursor:pointer;
+          background:linear-gradient(135deg, #e7c655 0%, #c69626 100%);
+          color:#03120a; font-size:.95rem; font-weight:900;
+          box-shadow:0 8px 22px rgba(212,175,55,0.28);
+          transition:transform .12s ease;
+        }
+        .rc-submit:active { transform:scale(0.99); }
+        .rc-submit.overseas {
+          background:linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+          color:#fff; border-color:#86efac;
+          box-shadow:0 8px 22px rgba(37,211,102,0.28);
+        }
+      </style>
+
+      <div class="rc-shell" dir="${dir}">
+        <div class="rc-top">
+          <div>
+            <div class="rc-brand-mini">Royal Chilghoza · Checkout</div>
+            <h3 class="rc-title">${tt("Complete Your Order", "اپنا آرڈر مکمل کریں", "完成您的订单")}</h3>
+          </div>
+          <button type="button" id="rcCloseBtn" class="rc-close" aria-label="Close">✕</button>
+        </div>
+
+        <div class="rc-prod-bar">
+          <div class="rc-prod-thumb">
+            ${product.image
+              ? `<img src="${esc(product.image)}" alt="" onerror="this.remove();this.parentNode.textContent='🌰';">`
+              : `<span>🌰</span>`}
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:800;font-size:.9rem;color:#fff;">${esc(product.name)}</div>
+            <div style="font-size:.78rem;color:#d4af37;margin-top:2px;">
+              ${tt("Size", "وزن", "规格")}: <b>${esc(product.variantLabel)}</b> · <span id="rcHeaderUnit">${money(product.price)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rc-grid-2">
+          <div>
+            <label class="rc-lbl">${tt("Full Name *", "مکمل نام *", "姓名 *")}</label>
+            <input id="rcName" class="rc-inp" type="text" placeholder="${tt("Your full name", "آپ کا نام", "您的姓名")}">
+          </div>
+          <div>
+            <label class="rc-lbl">${tt("WhatsApp / Mobile *", "واٹس ایپ / موبائل *", "WhatsApp / 手机号 *")}</label>
+            <input id="rcPhone" class="rc-inp" type="tel" dir="ltr" placeholder="03XXXXXXXXX" style="text-align:left;">
+          </div>
+        </div>
+
+        <label class="rc-lbl">${tt("Delivery Method", "ڈیلیوری کا طریقہ منتخب کریں", "选择配送方式")}</label>
+        <input type="hidden" id="rcDelivery" value="COD All Pakistan">
+        <div class="rc-del-grid" id="rcDeliveryCards">
+          <button type="button" class="rc-del-card active" data-del-val="COD All Pakistan">
+            <div class="rc-del-main">
+              <span class="rc-del-ico">🚚</span>
+              <div>
+                <div class="rc-del-name">${tt("All Pakistan Courier (COD / Advance)", "آل پاکستان کوریئر (لیپرڈز / TCS / پاک پوسٹ)", "全巴基斯坦快递")}</div>
+                <div class="rc-del-sub">${tt("Leopards / TCS / Pakistan Post", "گھر بیٹھے محفوظ پارسل", "安全快捷送达")}</div>
+              </div>
+            </div>
+            <span class="rc-del-dot">✓</span>
+          </button>
+
+          <button type="button" class="rc-del-card" data-del-val="Rawalpindi By-Hand Pickup">
+            <div class="rc-del-main">
+              <span class="rc-del-ico">🤝</span>
+              <div>
+                <div class="rc-del-name">${tt("Rawalpindi / Islamabad By-Hand", "راولپنڈی / اسلام آباد ہاتھوں ہاتھ", "拉瓦尔品第 / 伊斯兰堡自取")}</div>
+                <div class="rc-del-sub">${tt("Committee Chowk / Direct Handover", "کمیٹی چوک پر براہِ راست وصولی", "委员会广场自取")}</div>
+              </div>
+            </div>
+            <span class="rc-del-dot"></span>
+          </button>
+
+          <button type="button" class="rc-del-card" data-del-val="Overseas Pakistan Post">
+            <div class="rc-del-main">
+              <span class="rc-del-ico">✈️</span>
+              <div>
+                <div class="rc-del-name">${tt("Overseas / International Parcel", "اوورسیز / بیرونِ ملک پارسل", "海外国际包裹")}</div>
+                <div class="rc-del-sub">${tt("Shipping charges & arrival time confirmed on WhatsApp first", "پہلے واٹس ایپ پر ڈیلیوری چارجز اور وقت فکس ہوگا", "先在 WhatsApp 确认国际运费和到达时间")}</div>
+              </div>
+            </div>
+            <span class="rc-del-dot"></span>
+          </button>
+        </div>
+
+        <div class="rc-grid-2">
+          <div>
+            <label class="rc-lbl" id="rcCityLabel">${tt("City / District", "شہر / ضلع", "城市 / 地区")}</label>
+            <input id="rcCity" class="rc-inp" type="text" placeholder="${tt("e.g. Islamabad, Lahore", "مثلاً اسلام آباد، لاہور", "例如：北京 / 迪拜")}">
+          </div>
+          <div>
+            <label class="rc-lbl">${tt("Quantity (Kg / Packs)", "مقدار (کلو / پیک)", "数量 (公斤/包)")}</label>
+            <div class="rc-qty-row">
+              <button type="button" class="rc-qty-btn" id="rcQtyMinus">−</button>
+              <input id="rcQty" class="rc-inp" type="number" min="0.5" step="0.5" value="1" style="text-align:center;font-weight:800;">
+              <button type="button" class="rc-qty-btn" id="rcQtyPlus">+</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="rc-lbl">${tt("Complete Address *", "مکمل پتہ *", "详细收货地址 *")}</label>
+        <textarea id="rcAddress" class="rc-inp" rows="2" placeholder="${tt("House, street, area, landmark...", "مکان نمبر، گلی، علاقہ، قریبی مشہور جگہ...", "门牌号、街道、区域...")}"></textarea>
+
+        <div id="rcOverseasNotice" class="rc-overseas-box">
+          <div class="rc-overseas-title">⚠️ ${tt("Overseas Confirmation Required Before Payment", "اوورسیز آرڈر: پیمنٹ سے پہلے واٹس ایپ کنفرمیشن لازمی ہے", "海外订单：付款前需通过 WhatsApp 确认")}</div>
+          <p class="rc-overseas-text">
+            ${tt(
+              "Please do NOT pay yet. International shipping charges and estimated arrival time depend on your country and parcel weight. First confirm your order on WhatsApp — once our team fixes the shipping charges and arrival time with you, you will pay the final total (Product + Delivery Charges).",
+              "براہِ کرم ابھی کوئی ادائیگی نہ کریں! انٹرنیشنل ڈیلیوری چارجز اور پارسل پہنچنے کا وقت (Arrival Time) آپ کے ملک اور وزن کے مطابق طے ہوتا ہے۔ پہلے واٹس ایپ پر رابطہ کریں؛ ڈیلیوری چارجز اور وقت فکس ہونے کے بعد آپ پروڈکٹ اور ڈیلیوری چارجز سمیت مکمل رقم ادا کریں گے۔",
+              "请暂时不要付款！国际运费和预计到达时间取决于您的国家和重量。请先通过 WhatsApp 确认运费和到达时间，确认后再支付产品及运费总额。"
+            )}
+          </p>
+        </div>
+
+        <div id="rcPaymentSection">
+          <label class="rc-lbl">${tt("Payment Option", "پیمنٹ کا طریقہ منتخب کریں", "选择付款方式")}</label>
+          <input type="hidden" id="rcPayment" value="${channels.length ? "full_online" : "cod_only"}">
+          <div class="rc-pay-cards">
+            <button type="button" class="rc-pay-card ${channels.length ? "active" : ""}" data-rc-pay="full_online">
+              <div style="font-size:.9rem;font-weight:900;">⚡ ${tt("Advance / Online Payment", "ایڈوانس / آن لائن پیمنٹ", "预付款 / 在线支付")} ${onlineDiscount > 0 ? `(-Rs.${onlineDiscount})` : ""}</div>
+              <div class="rc-pay-sub">${tt("Fast dispatch + discount", "تیز تر ڈسپیچ + ڈسکاؤنٹ", "快速发货 + 折扣")}</div>
+            </button>
+            <button type="button" class="rc-pay-card ${channels.length ? "" : "active"}" data-rc-pay="cod_only">
+              <div style="font-size:.9rem;font-weight:900;">📦 ${tt("Cash on Delivery (COD)", "کیش آن ڈیلیوری (COD)", "货到付款 (COD)")}</div>
+              <div class="rc-pay-sub">${tt("Pay on delivery at your doorstep", "پارسل ملنے پر گھر پر ادائیگی کریں", "货到付款")}</div>
+            </button>
+          </div>
+
+          <div id="rcPayBox" class="rc-pay-box">
+            <div id="rcPayAmountLine" class="rc-amt-banner"></div>
+            <input type="hidden" id="rcPayChannel" value="${esc(channels[0] ? channels[0].name : "")}">
+            <div class="rc-ch-tabs" id="rcChTabs">${tabsHtml}</div>
+            <div id="rcChPanels">${panelsHtml}</div>
+
+            ${channels.length ? `
+            <label class="rc-lbl" style="margin-top:10px;">1. ${tt("Payment Slip / Screenshot", "1. ادائیگی کی سلپ / اسکرین شاٹ", "1. 付款截图")}</label>
+            <input id="rcSlip" class="rc-inp" type="file" accept="image/*" style="padding:8px;">
+            <div id="rcOcrStatus" style="font-size:.73rem;color:#c8c2b2;margin:5px 0;">${tt("Attach payment screenshot — TID will be detected automatically.", "رسید منتخب کریں، TID خودکار پڑھ لیا جائے گا۔", "选择截图后自动读取交易号。")}</div>
+            <img id="rcSlipPreview" style="display:none;width:100%;max-height:170px;object-fit:contain;border:1px solid rgba(212,175,55,0.4);border-radius:10px;margin-bottom:8px;background:#020d07;" alt="receipt preview">
+
+            <label class="rc-lbl">2. ${tt("Transaction ID / TID", "2. ٹرانزیکشن آئی ڈی (TID)", "2. 交易号 (TID)")}</label>
+            <input id="rcTid" class="rc-inp" type="text" dir="ltr" placeholder="TID / Ref No" style="text-align:left;">
+            ` : ""}
+          </div>
+        </div>
+
+        <button type="button" id="rcSubmitBtn" class="rc-submit">
+          ${tt("Place Order (Confirm via WhatsApp / Portal)", "آرڈر مکمل کریں (واٹس ایپ / پورٹل)", "提交订单 (WhatsApp / 门户确认)")}
+        </button>
+        <div id="rcMsg" style="margin-top:10px;font-size:.82rem;font-weight:700;text-align:center;"></div>
       </div>
-    `, bg => {
-      bg.querySelector("#paBack").onclick = () => openPaymentAccountsModal(s);
-      bg.querySelector("#paSave").onclick = async () => {
-        const msg = bg.querySelector("#paMsg");
-        const name = bg.querySelector("#paName").value.trim();
-        const title = bg.querySelector("#paTitle").value.trim();
-        const account = bg.querySelector("#paAccount").value.trim();
-        const iban = bg.querySelector("#paIban").value.trim();
+    `;
 
-        if (!name || (!account && !iban)) {
+    document.body.appendChild(modal);
+
+    function closeCheckout() {
+      modal.remove();
+      if (langBadge) langBadge.style.display = "flex";
+    }
+    modal.querySelector("#rcCloseBtn").onclick = closeCheckout;
+
+    const delInput = modal.querySelector("#rcDelivery");
+    const paySection = modal.querySelector("#rcPaymentSection");
+    const overseasBox = modal.querySelector("#rcOverseasNotice");
+    const cityLabel = modal.querySelector("#rcCityLabel");
+    const cityInput = modal.querySelector("#rcCity");
+    const submitBtn = modal.querySelector("#rcSubmitBtn");
+    const payInput = modal.querySelector("#rcPayment");
+    const payBox = modal.querySelector("#rcPayBox");
+    const payAmountLine = modal.querySelector("#rcPayAmountLine");
+    const qtyInput = modal.querySelector("#rcQty");
+    const slipInput = modal.querySelector("#rcSlip");
+    const slipPreview = modal.querySelector("#rcSlipPreview");
+    const ocrStatus = modal.querySelector("#rcOcrStatus");
+    const tidInput = modal.querySelector("#rcTid");
+    const payChannelInput = modal.querySelector("#rcPayChannel");
+
+    let slipFile = null;
+    let slipUrl = "";
+
+    function isOverseasSelected() {
+      return delInput.value === "Overseas Pakistan Post";
+    }
+
+    function refreshUI() {
+      const qty = Math.max(0.5, parseFloat(qtyInput.value || 1) || 1);
+      const basePrice = Number(product.price || 0);
+      const codUnit = Number(product.codPrice || 0) > 0 ? Number(product.codPrice) : basePrice;
+      const onlineUnit = Number(product.onlinePrice || 0) > 0
+        ? Number(product.onlinePrice)
+        : Math.max(0, basePrice - Number(onlineDiscount || 0));
+
+      const codTotal = Math.max(0, codUnit * qty);
+      const onlineTotal = Math.max(0, onlineUnit * qty);
+
+      const advCard = modal.querySelector('[data-rc-pay="full_online"]');
+      const codCard = modal.querySelector('[data-rc-pay="cod_only"]');
+      if (advCard) {
+        const sub = advCard.querySelector(".rc-pay-sub");
+        if (sub) sub.innerHTML = `${tt("Fast dispatch + discount", "تیز تر ڈسپیچ + ڈسکاؤنٹ", "快速发货 + 折扣")}: <b>${money(onlineTotal)}</b> (${qty} × ${money(onlineUnit)})`;
+      }
+      if (codCard) {
+        const sub = codCard.querySelector(".rc-pay-sub");
+        if (sub) sub.innerHTML = `${tt("Pay on delivery", "ڈیلیوری پر ادائیگی", "货到付款")}: <b>${money(codTotal)}</b> (${qty} × ${money(codUnit)})`;
+      }
+
+      if (isOverseasSelected()) {
+        paySection.style.display = "none";
+        overseasBox.style.display = "block";
+        cityLabel.textContent = tt("Country & City *", "ملک اور شہر *", "国家与城市 *");
+        cityInput.placeholder = tt("e.g. UAE - Dubai / UK - London", "مثلاً دبئی، لندن، امریکہ", "例如：阿联酋迪拜 / 美国");
+        submitBtn.classList.add("overseas");
+        submitBtn.textContent = "💬 " + tt("Confirm Shipping & Arrival Time on WhatsApp", "واٹس ایپ پر ڈیلیوری چارجز اور وقت کنفرم کریں", "在 WhatsApp 确认国际运费与到达时间");
+      } else {
+        paySection.style.display = "block";
+        overseasBox.style.display = "none";
+        cityLabel.textContent = tt("City / District", "شہر / ضلع", "城市 / 地区");
+        cityInput.placeholder = tt("e.g. Islamabad, Lahore", "مثلاً اسلام آباد، لاہور", "城市 / 地区");
+        submitBtn.classList.remove("overseas");
+        submitBtn.textContent = tt("Place Order (Confirm via WhatsApp / Portal)", "آرڈر مکمل کریں (واٹس ایپ / پورٹل)", "提交订单 (WhatsApp / 门户确认)");
+
+        if (payInput.value === "cod_only") {
+          payBox.style.display = "none";
+        } else {
+          payBox.style.display = "block";
+          payAmountLine.textContent = tt("Advance / Online Amount to Pay: ", "ایڈوانس / آن لائن رقم: ", "需支付预付款金额: ") + money(onlineTotal);
+        }
+      }
+    }
+
+    modal.querySelectorAll(".rc-del-card").forEach(card => {
+      card.onclick = () => {
+        modal.querySelectorAll(".rc-del-card").forEach(c => {
+          c.classList.remove("active");
+          const d = c.querySelector(".rc-del-dot");
+          if (d) d.textContent = "";
+        });
+        card.classList.add("active");
+        const dot = card.querySelector(".rc-del-dot");
+        if (dot) dot.textContent = "✓";
+        delInput.value = card.dataset.delVal;
+        refreshUI();
+      };
+    });
+
+    modal.querySelectorAll(".rc-pay-card").forEach(card => {
+      card.onclick = () => {
+        modal.querySelectorAll(".rc-pay-card").forEach(c => c.classList.remove("active"));
+        card.classList.add("active");
+        payInput.value = card.dataset.rcPay;
+        refreshUI();
+      };
+    });
+
+    modal.querySelectorAll(".rc-ch-tab").forEach(tab => {
+      tab.onclick = () => {
+        const chId = tab.dataset.rcCh;
+        const chObj = channels.find(x => x.id === chId);
+        modal.querySelectorAll(".rc-ch-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        modal.querySelectorAll(".rc-ch-panel").forEach(p => {
+          p.style.display = p.dataset.rcChPanel === chId ? "block" : "none";
+        });
+        if (chObj) payChannelInput.value = chObj.name;
+      };
+    });
+
+    modal.querySelector("#rcQtyMinus").onclick = () => {
+      const v = Math.max(0.5, (parseFloat(qtyInput.value || 1) || 1) - 0.5);
+      qtyInput.value = v;
+      refreshUI();
+    };
+    modal.querySelector("#rcQtyPlus").onclick = () => {
+      const v = (parseFloat(qtyInput.value || 1) || 1) + 0.5;
+      qtyInput.value = v;
+      refreshUI();
+    };
+    qtyInput.oninput = refreshUI;
+    qtyInput.onchange = refreshUI;
+    refreshUI();
+
+    modal.querySelectorAll("[data-copy-val]").forEach(b => {
+      b.onclick = () => {
+        const v = b.dataset.copyVal || "";
+        if (navigator.clipboard) navigator.clipboard.writeText(v);
+        b.textContent = tt("Copied ✓", "کاپی ✓", "已复制 ✓");
+        setTimeout(() => { b.textContent = tt("Copy", "کاپی", "复制"); }, 1200);
+      };
+    });
+
+    async function loadTesseract() {
+      if (window.Tesseract) return;
+      await new Promise((resolve, reject) => {
+        const sc = document.createElement("script");
+        sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        sc.onload = resolve;
+        sc.onerror = reject;
+        document.head.appendChild(sc);
+      });
+    }
+
+    async function compressSlipForUpload(file) {
+      return new Promise((resolve) => {
+        try {
+          const img = new Image();
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            img.onload = () => {
+              const maxW = 700;
+              const scale = Math.min(1, maxW / img.width);
+              const w = Math.round(img.width * scale);
+              const h = Math.round(img.height * scale);
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+              canvas.toBlob((blob) => {
+                if (!blob) { resolve(file); return; }
+                resolve(new File([blob], "slip.jpg", { type: "image/jpeg" }));
+              }, "image/jpeg", 0.42);
+            };
+            img.onerror = () => resolve(file);
+            img.src = e.target.result;
+          };
+          reader.onerror = () => resolve(file);
+          reader.readAsDataURL(file);
+        } catch (e) { resolve(file); }
+      });
+    }
+
+    if (slipInput) {
+      slipInput.onchange = async () => {
+        const f = slipInput.files && slipInput.files[0];
+        if (!f) { slipFile = null; slipUrl = ""; slipPreview.style.display = "none"; return; }
+        slipFile = f;
+        slipPreview.src = URL.createObjectURL(f);
+        slipPreview.style.display = "block";
+        slipUrl = "";
+        ocrStatus.textContent = tt("Uploading receipt...", "رسید اپ لوڈ ہو رہی ہے...", "正在上传截图...");
+        try {
+          const compFile = await compressSlipForUpload(f);
+          const fdx = new FormData();
+          fdx.append("file", compFile);
+          const upR = await fetch("/api/store/slip-upload", { method: "POST", body: fdx });
+          const upD = await upR.json();
+          if (upD && upD.ok && upD.url) slipUrl = upD.url;
+        } catch (upErr) { console.error("slip upload:", upErr); }
+
+        ocrStatus.textContent = tt("Reading TID...", "TID پڑھی جا رہی ہے...", "正在读取交易号...");
+        try {
+          await loadTesseract();
+          const res = await window.Tesseract.recognize(f, "eng");
+          const text = (res && res.data && res.data.text) || "";
+          const nums = text.match(/\b\d{8,15}\b/g) || [];
+          if (nums.length) {
+            tidInput.value = nums[0];
+            ocrStatus.textContent = "✅ " + tt("TID detected: ", "TID مل گئی: ", "已识别交易号: ") + nums[0];
+          } else {
+            ocrStatus.textContent = tt("Could not read TID, please type manually.", "TID نہیں پڑھی جا سکی، براہ کرم خود لکھیں۔", "无法读取交易号，请手动输入。");
+          }
+        } catch (e) {
+          ocrStatus.textContent = tt("Please type TID manually.", "براہ کرم TID خود لکھیں۔", "请手动输入交易号。");
+        }
+      };
+    }
+
+    submitBtn.onclick = async () => {
+      const msg = modal.querySelector("#rcMsg");
+      const name = modal.querySelector("#rcName").value.trim();
+      const phone = modal.querySelector("#rcPhone").value.trim();
+      const city = cityInput.value.trim();
+      const address = modal.querySelector("#rcAddress").value.trim();
+      const deliveryMethod = delInput.value;
+      const overseas = isOverseasSelected();
+      const qty = Math.max(0.5, parseFloat(qtyInput.value || 1) || 1);
+      const paymentMode = overseas ? "cod_only" : payInput.value;
+      const paymentChannel = overseas ? "Overseas WhatsApp Confirmation" : (payChannelInput ? payChannelInput.value : "");
+      const paymentTid = overseas ? "SHIPPING_TBD" : (tidInput ? tidInput.value.trim() : "");
+
+      if (!name || !phone || !address || (overseas && !city)) {
+        msg.style.color = "#f87171";
+        msg.textContent = overseas
+          ? tt("❌ Name, WhatsApp number, Country/City and Address are required.", "❌ نام، واٹس ایپ نمبر، ملک/شہر اور پتہ لازمی ہیں۔", "❌ 姓名、WhatsApp、国家/城市和地址均为必填项。")
+          : tt("❌ Name, phone and address are required.", "❌ نام، فون نمبر اور پتہ لازمی ہیں۔", "❌ 姓名、电话和地址为必填项。");
+        return;
+      }
+
+      if (!overseas && paymentMode !== "cod_only" && channels.length) {
+        if (!slipFile && !paymentTid) {
           msg.style.color = "#f87171";
-          msg.textContent = "❌ Account Name اور Account/IBAN نمبر لازمی ہیں۔";
+          msg.textContent = tt("❌ Please attach payment slip or enter TID.", "❌ براہ کرم پیمنٹ کی سلپ لگائیں یا TID لکھیں۔", "❌ 请上传付款截图或填写交易号。");
+          return;
+        }
+        const confirmText = tt(
+          "Please confirm:\nName: " + name + "\nChannel: " + paymentChannel + "\nTID: " + (paymentTid || "(Receipt attached)") + "\n\nAre details correct?",
+          "تصدیق کریں:\nنام: " + name + "\nاکاؤنٹ: " + paymentChannel + "\nTID: " + (paymentTid || "(رسید منسلک)") + "\n\nکیا تفصیلات درست ہیں؟",
+          "请确认:\n姓名: " + name + "\n渠道: " + paymentChannel + "\n交易号: " + (paymentTid || "(已附截图)") + "\n\n信息是否正确？"
+        );
+        if (!confirm(confirmText)) return;
+      }
+
+      msg.style.color = "#d4af37";
+      msg.textContent = tt("Processing order...", "آرڈر محفوظ کیا جا رہا ہے...", "正在提交订单...");
+      submitBtn.disabled = true;
+
+      try {
+        const r = await fetch("/api/store/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            productId: product.id,
+            variantLabel: product.variantLabel,
+            qty,
+            name, phone, city, address,
+            deliveryMethod,
+            paymentMode,
+            paymentChannel,
+            paymentTid,
+            paymentSlip: overseas ? "" : (slipUrl || "")
+          })
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          msg.style.color = "#f87171";
+          msg.textContent = "❌ " + (d.error || "Order failed");
+          submitBtn.disabled = false;
           return;
         }
 
-        let qr = bg.querySelector("#paQrUrl").value.trim();
-        const file = bg.querySelector("#paQrFile").files[0];
-        if (file) {
-          msg.style.color = "#d4af37";
-          msg.textContent = "⏳ Uploading QR to Cloudinary...";
-          const url = await uploadMediaFile(file, "store_qr");
-          if (!url) {
-            msg.style.color = "#f87171";
-            msg.textContent = "❌ QR upload failed!";
-            return;
-          }
-          qr = url;
-        }
+        try {
+          const myOrders = JSON.parse(localStorage.getItem("royalMyOrders") || "[]");
+          const filtered = myOrders.filter(x => x.id !== d.orderId);
+          filtered.unshift({
+            id: d.orderId, token: d.token || "", total: d.total,
+            portalUrl: d.portalUrl, product: product.name,
+            variant: product.variantLabel, qty: qty, at: Date.now()
+          });
+          localStorage.setItem("royalMyOrders", JSON.stringify(filtered.slice(0, 30)));
+        } catch (e) {}
 
-        acc.name = name;
-        acc.badge = bg.querySelector("#paBadge").value.trim();
-        acc.title = title;
-        acc.account = account;
-        acc.iban = iban;
-        acc.branch = bg.querySelector("#paBranch").value.trim();
-        acc.qr = qr;
+        const overseasWaText = encodeURIComponent(
+          `Assalam o Alaikum! 🌍 OVERSEAS ORDER QUOTE REQUEST (#${d.orderId})\n` +
+          `Product: ${product.name} (${product.variantLabel}) x${qty}\n` +
+          `Product Value: ${money(d.total)} (Shipping charges NOT included yet)\n` +
+          `Name: ${name}\n` +
+          `Country/City: ${city}\n` +
+          `Address: ${address}\n\n` +
+          `⚠️ Please confirm International Shipping Charges & Estimated Arrival Time first so I can pay the complete total including delivery.`
+        );
+        const finalWaLink = overseas ? `https://wa.me/${waNumber}?text=${overseasWaText}` : d.whatsappLink;
 
-        if (isNew) list.push(acc);
-        else list[idx] = acc;
-
-        s.paymentAccounts = list;
-        msg.style.color = "#d4af37";
-        msg.textContent = "⏳ Saving...";
-        await kvSetSafe("store_settings", s);
-        if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
-        render();
-        openPaymentAccountsModal(s);
-      };
-    });
-  }
-
-  function openPaymentAccountsModal(settingsObj) {
-    const s = settingsObj || data.settings || DEFAULT_SETTINGS;
-    const list = ensurePaymentAccountsList(s);
-
-    const rowsHtml = list.length ? list.map((acc, i) => `
-      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(212,175,55,0.35);border-radius:12px;padding:10px;margin-bottom:8px;">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-          <div>
-            <b style="color:#d4af37;font-size:.95rem;">${esc(acc.name)}</b>
-            <span style="font-size:.66rem;padding:2px 6px;border-radius:6px;margin-left:6px;background:${acc.visible !== false ? "#166534" : "#555"};color:#fff;">
-              ${acc.visible !== false ? "👁 LIVE" : "🌫 HIDDEN"}
-            </span>
-            <div style="font-size:.78rem;color:#ccc;margin-top:2px;">${esc(acc.title || "")}</div>
-            <div style="font-size:.8rem;color:#fff;font-weight:700;margin-top:2px;" dir="ltr">${esc(acc.account || "")}</div>
-            ${acc.iban ? `<div style="font-size:.72rem;color:#aaa;" dir="ltr">${esc(acc.iban)}</div>` : ""}
+        modal.querySelector(".rc-shell").innerHTML = `
+          <div style="text-align:center;padding:8px 4px;">
+            <div style="font-size:2.4rem;margin-bottom:6px;">${overseas ? "✈️" : "✅"}</div>
+            <h3 style="margin:0 0 6px;color:#4ade80;">
+              ${overseas
+                ? tt("Overseas Request Registered:", "اوورسیز درخواست درج ہو گئی:", "海外订单咨询已登记:")
+                : tt("Order Placed Successfully:", "آرڈر کامیابی سے ہو گیا:", "下单成功:")} #${esc(d.orderId)}
+            </h3>
+            <p style="font-size:.9rem;margin:6px 0;color:#f5df86;">
+              ${overseas
+                ? tt("Product Price:", "پروڈکٹ قیمت:", "产品价格:") + ` <b>${money(d.total)}</b> + ` + tt("Shipping (To be confirmed)", "ڈیلیوری چارجز (واٹس ایپ پر طے ہوں گے)", "运费待确认")
+                : tt("Total:", "کل رقم:", "总计:") + ` <b>${money(d.total)}</b>`}
+            </p>
+            <p style="font-size:.82rem;color:#d6d0c0;line-height:1.5;margin:8px 0 14px;">
+              ${overseas
+                ? tt("Click below to send your details on WhatsApp. Do not pay until we confirm your shipping rate & arrival time.", "اب نیچے واٹس ایپ بٹن دبائیں۔ جب تک ہم ڈیلیوری چارجز اور پہنچنے کا وقت کنفرم نہ کریں، پیمنٹ نہ کریں۔", "请点击下方按钮在 WhatsApp 确认运费与到达时间后再付款。")
+                : tt("Please send your order on WhatsApp or open the Order Portal below to track your parcel.", "اب نیچے واٹس ایپ پر تصدیق بھیجیں یا آرڈر پورٹل میں اپنا پارسل ٹریک کریں۔", "请在 WhatsApp 发送订单，或打开订单门户追踪包裹。")}
+            </p>
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              <a href="${esc(finalWaLink)}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;text-align:center;padding:12px;border-radius:11px;font-weight:900;text-decoration:none;">
+                💬 ${overseas ? tt("Confirm Shipping & Time on WhatsApp", "واٹس ایپ پر ڈیلیوری چارجز کنفرم کریں", "在 WhatsApp 确认运费") : tt("Send Receipt / Confirm on WhatsApp", "واٹس ایپ پر بھیجیں", "在 WhatsApp 发送")}
+              </a>
+              <a href="${esc(d.portalUrl)}" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;text-align:center;padding:12px;border-radius:11px;font-weight:900;text-decoration:none;">
+                📦 ${tt("Open Order Portal", "آرڈر پورٹل کھولیں", "打开订单门户")}
+              </a>
+              <button type="button" id="rcDoneClose" style="background:rgba(255,255,255,0.08);color:#f4f1e9;border:1px solid rgba(212,175,55,0.35);padding:10px;border-radius:11px;font-weight:700;cursor:pointer;">
+                ${tt("Close", "بند کریں", "关闭")}
+              </button>
+            </div>
           </div>
-          ${acc.qr ? `<img src="${esc(acc.qr)}" style="width:46px;height:46px;border-radius:6px;background:#fff;object-fit:contain;">` : `<span style="font-size:.68rem;color:#aaa;border:1px dashed #555;padding:4px 6px;border-radius:6px;">Auto QR</span>`}
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-          <button type="button" data-pa-edit="${i}" style="background:#d4af37;color:#111;border:none;padding:5px 9px;border-radius:6px;font-weight:800;font-size:.75rem;cursor:pointer;">✏️ Edit / QR</button>
-          <button type="button" data-pa-vis="${i}" style="background:#2b313c;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-weight:700;font-size:.75rem;cursor:pointer;">${acc.visible !== false ? "🌫 Hide" : "👁 Show"}</button>
-          ${i > 0 ? `<button type="button" data-pa-up="${i}" style="background:#2b313c;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-weight:700;font-size:.75rem;cursor:pointer;">⬆</button>` : ""}
-          ${i < list.length - 1 ? `<button type="button" data-pa-down="${i}" style="background:#2b313c;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-weight:700;font-size:.75rem;cursor:pointer;">⬇</button>` : ""}
-          <button type="button" data-pa-del="${i}" style="background:#9b1b30;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-weight:700;font-size:.75rem;cursor:pointer;">🗑 Delete</button>
-        </div>
-      </div>
-    `).join("") : `<p style="color:#aaa;font-size:.85rem;">No accounts added yet.</p>`;
-
-    openModal(`
-      <h3 style="margin:0 0 8px;color:#d4af37;">💳 Manage Payment Accounts &amp; QR</h3>
-      <p style="font-size:.76rem;color:#ccc;margin:0 0 10px;">Add new Bank / EasyPaisa / JazzCash accounts, upload QR codes, rename, hide or reorder anytime without coding.</p>
-      <button type="button" id="paAddNew" style="width:100%;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:10px;font-weight:800;margin-bottom:10px;cursor:pointer;">➕ Add New Bank / Wallet Account</button>
-      <div>${rowsHtml}</div>
-      <div class="rms-modal-actions">
-        <button type="button" id="paBackSettings" style="flex:1;background:#333;color:#d4af37;border:1px solid #d4af37;padding:9px;border-radius:8px;font-weight:800;cursor:pointer;">← Back to Settings</button>
-        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#444;color:#fff;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;">Close</button>
-      </div>
-    `, bg => {
-      bg.querySelector("#paAddNew").onclick = () => openAccountEditorModal(s, -1);
-      bg.querySelector("#paBackSettings").onclick = openSettingsModal;
-
-      bg.querySelectorAll("[data-pa-edit]").forEach(b => {
-        b.onclick = () => openAccountEditorModal(s, +b.dataset.paEdit);
-      });
-      bg.querySelectorAll("[data-pa-vis]").forEach(b => {
-        b.onclick = async () => {
-          const i = +b.dataset.paVis;
-          list[i].visible = (list[i].visible === false) ? true : false;
-          s.paymentAccounts = list;
-          await kvSetSafe("store_settings", s);
-          if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
-          openPaymentAccountsModal(s);
-        };
-      });
-      bg.querySelectorAll("[data-pa-up]").forEach(b => {
-        b.onclick = async () => {
-          const i = +b.dataset.paUp;
-          if (i <= 0) return;
-          [list[i - 1], list[i]] = [list[i], list[i - 1]];
-          s.paymentAccounts = list;
-          await kvSetSafe("store_settings", s);
-          if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
-          openPaymentAccountsModal(s);
-        };
-      });
-      bg.querySelectorAll("[data-pa-down]").forEach(b => {
-        b.onclick = async () => {
-          const i = +b.dataset.paDown;
-          if (i >= list.length - 1) return;
-          [list[i + 1], list[i]] = [list[i], list[i + 1]];
-          s.paymentAccounts = list;
-          await kvSetSafe("store_settings", s);
-          if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
-          openPaymentAccountsModal(s);
-        };
-      });
-      bg.querySelectorAll("[data-pa-del]").forEach(b => {
-        b.onclick = async () => {
-          const i = +b.dataset.paDel;
-          if (!confirm(`Delete "${list[i].name}"?`)) return;
-          list.splice(i, 1);
-          s.paymentAccounts = list;
-          await kvSetSafe("store_settings", s);
-          if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
-          openPaymentAccountsModal(s);
-        };
-      });
-    });
+        `;
+        const dc = modal.querySelector("#rcDoneClose");
+        if (dc) dc.onclick = closeCheckout;
+      } catch (e) {
+        msg.style.color = "#f87171";
+        msg.textContent = "❌ Network error: " + e.message;
+        submitBtn.disabled = false;
+      }
+    };
   }
-
-  function openSettingsModal() {
-    const s = data.settings || DEFAULT_SETTINGS;
-    const th = s.theme || {};
-    openModal(`
-      <h3 style="margin:0 0 8px;color:#d4af37;">⚙ Store Theme &amp; Settings</h3>
-      <button type="button" id="rmsOpenPayAccBtn" style="width:100%;background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;border:none;padding:11px;border-radius:10px;font-weight:900;margin-bottom:10px;cursor:pointer;">
-        💳 Manage Bank / Wallet Accounts &amp; QR (Add / Edit)
-      </button>
-      <label>Store Name (EN)</label><input id="rmsSetName" value="${esc(s.storeName || "")}">
-      <label>Store Name (UR)</label><input id="rmsSetNameUr" value="${esc(s.storeNameUr || "")}">
-      <label>Store Name (ZH)</label><input id="rmsSetNameZh" value="${esc(s.storeNameZh || "")}">
-      <label>Tagline (EN)</label><textarea id="rmsSetTag" rows="2">${esc(s.storeTagline || "")}</textarea>
-      <label>WhatsApp Number</label><input id="rmsSetWa" value="${esc(s.whatsapp || "923336665688")}">
-      <label>Gold Color</label><input type="color" id="rmsSetGold" value="${esc(th.gold || "#d4af37")}">
-      <label>Sale Badge Color</label><input type="color" id="rmsSetSale" value="${esc(th.sale || "#9b1b30")}">
-      <label>COD Advance (PKR)</label><input type="number" id="rmsSetAdv" value="${Number(s.advanceAmount !== undefined ? s.advanceAmount : 500)}">
-      <label>Online / Advance Payment Discount (PKR)</label><input type="number" id="rmsSetDisc" value="${Number(s.onlineDiscount !== undefined ? s.onlineDiscount : 200)}">
-      <div class="rms-modal-actions">
-        <button type="button" id="rmsSetSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;cursor:pointer;">Save</button>
-        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;">Close</button>
-      </div>
-    `, bg => {
-      bg.querySelector("#rmsOpenPayAccBtn").onclick = () => openPaymentAccountsModal(s);
-      bg.querySelector("#rmsSetSave").onclick = async () => {
-        s.storeName = bg.querySelector("#rmsSetName").value.trim();
-        s.storeNameUr = bg.querySelector("#rmsSetNameUr").value.trim();
-        s.storeNameZh = bg.querySelector("#rmsSetNameZh").value.trim();
-        s.storeTagline = bg.querySelector("#rmsSetTag").value.trim();
-        s.whatsapp = bg.querySelector("#rmsSetWa").value.replace(/\D/g, "");
-        s.advanceAmount = Number(bg.querySelector("#rmsSetAdv").value || 0);
-        s.onlineDiscount = Number(bg.querySelector("#rmsSetDisc").value || 0);
-        s.theme = Object.assign({}, th, {
-          gold: bg.querySelector("#rmsSetGold").value,
-          sale: bg.querySelector("#rmsSetSale").value
-        });
-        await kvSetSafe("store_settings", s);
-        if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
-        bg.remove();
-        render();
-      };
-    });
-  }
+  window.openRoyalCheckout = openCheckoutModal;
+  window.__royalSyncStoreSettings = function(newSettings) {
+    storeCache.settings = newSettings;
+  };
+  
   /* =====================================================
      B) ADMIN STORE MANAGER (Products, Sections, Settings)
   ===================================================== */
