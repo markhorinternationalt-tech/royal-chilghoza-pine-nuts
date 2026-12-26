@@ -4724,6 +4724,7 @@ const raastQrUrl = String(pay.raastQrUrl || "").trim();
       </div>`;
     }).join("")
   : `<p style="font-size:.8rem;color:#BAE6FD;font-weight:700;">${tt("Payment details are not set yet. Please choose Pure COD or contact us on WhatsApp.", "ادائیگی کی تفصیلات ابھی سیٹ نہیں ہیں۔ خالص COD چنیں یا واٹس ایپ پر رابطہ کریں۔", "支付信息尚未设置。")}</p>`;
+        const channelSelectHtml = channels.length > 1
     ? `<label style="font-size:.76rem;font-weight:700;">${tt("Which channel did you pay to?", "آپ نے کس اکاؤنٹ میں پیسے بھیجے؟", "您通过哪个渠道付款？")}</label>
        <select id="rcPayChannel" style="width:100%;padding:8px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
          ${channels.map(c => `<option value="${esc(c.name)}">${esc(c.name)}${c.title ? " — " + esc(c.title) : ""}</option>`).join("")}
