@@ -4702,27 +4702,28 @@ const raastQrUrl = String(pay.raastQrUrl || "").trim();
   if (bankIban) channels.push({ name: tt("Bank Transfer", "بینک ٹرانسفر", "银行转账"), title: bankTitle, value: bankIban });
 
   const channelsHtml = channels.length
-    ? channels.map((c) => {
-        const qrData = encodeURIComponent(c.value);
-        const qrImg = raastQrUrl || `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${qrData}`;
-        return `
-        <div style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px;margin-bottom:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div style="font-size:.78rem;line-height:1.35;">
-              <b>${esc(c.name)}</b>${c.title ? ` · ${esc(c.title)}` : ""}<br>
-              <span dir="ltr" style="font-weight:800;font-size:.82rem;">${esc(c.value)}</span>
-            </div>
-            <button type="button" data-copy-val="${esc(c.value)}" style="border:1px solid #D4AF37;background:#111;color:#D4AF37;border-radius:6px;padding:4px 9px;font-size:.7rem;font-weight:800;cursor:pointer;">${tt("Copy", "کاپی", "复制")}</button>
+  ? channels.map((c) => {
+      const qrData = encodeURIComponent(c.value);
+      const qrImg = (c.qr || raastQrUrl || `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${qrData}`);
+      return `
+      <div style="background:#F0F9FF !important;border:2px solid #38BDF8 !important;border-radius:12px;padding:10px;margin-bottom:10px;color:#063B5C !important;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div style="font-size:.82rem;line-height:1.45;color:#063B5C;">
+            <b style="font-size:.9rem;">${esc(c.name)}</b>${c.title ? ` · <span style="color:#075985;">${esc(c.title)}</span>` : ""}<br>
+            <span dir="ltr" style="font-weight:800;font-size:.86rem;color:#032134;">${esc(c.value)}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
-            <img src="${qrImg}" alt="QR" style="width:110px;height:110px;border-radius:6px;border:1px solid #eee;">
-            <div style="font-size:.72rem;color:#555;">${tt("Scan QR in your banking/wallet app to pay.", "ادائیگی کے لیے اپنی بینک/والٹ ایپ میں QR اسکین کریں۔", "请用银行/钱包应用扫码付款。")}</div>
+          <button type="button" data-copy-val="${esc(c.value)}" style="border:none;background:#0284C7;color:#fff;border-radius:8px;padding:6px 10px;font-size:.72rem;font-weight:800;cursor:pointer;">${tt("Copy", "کاپی", "复制")}</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+          <img src="${qrImg}" alt="QR" style="width:115px;height:115px;border-radius:8px;border:1px solid #38BDF8;background:#fff;">
+          <div style="font-size:.76rem;color:#075985;line-height:1.4;">
+            ${tt("Scan QR in your banking/wallet app to pay.", "ادائیگی کے لیے اپنی بینک/والٹ ایپ میں QR اسکین کریں۔", "请用银行/钱包应用扫码付款。")}<br>
+            <a href="${qrImg}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;color:#0284C7;font-weight:800;text-decoration:underline;">${tt("Open / Download QR", "QR کھولیں / ڈاؤن لوڈ کریں", "打开/下载二维码")}</a>
           </div>
-        </div>`;
-      }).join("")
-    : `<p style="font-size:.78rem;color:#9B1B30;font-weight:700;">${tt("Payment details are not set yet. Please choose Pure COD or contact us on WhatsApp.", "ادائیگی کی تفصیلات ابھی سیٹ نہیں ہیں۔ خالص COD چنیں یا واٹس ایپ پر رابطہ کریں۔", "支付信息尚未设置。")}</p>`;
-
-  const channelSelectHtml = channels.length > 1
+        </div>
+      </div>`;
+    }).join("")
+  : `<p style="font-size:.8rem;color:#BAE6FD;font-weight:700;">${tt("Payment details are not set yet. Please choose Pure COD or contact us on WhatsApp.", "ادائیگی کی تفصیلات ابھی سیٹ نہیں ہیں۔ خالص COD چنیں یا واٹس ایپ پر رابطہ کریں۔", "支付信息尚未设置。")}</p>`;
     ? `<label style="font-size:.76rem;font-weight:700;">${tt("Which channel did you pay to?", "آپ نے کس اکاؤنٹ میں پیسے بھیجے؟", "您通过哪个渠道付款？")}</label>
        <select id="rcPayChannel" style="width:100%;padding:8px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
          ${channels.map(c => `<option value="${esc(c.name)}">${esc(c.name)}${c.title ? " — " + esc(c.title) : ""}</option>`).join("")}
