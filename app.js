@@ -4817,7 +4817,7 @@ modal.innerHTML = `
       </select>
 
       <label style="font-size:.78rem;font-weight:700;">${tt("Quantity (Kg / Packs)", "مقدار (کلو / پیک)", "数量 (公斤/包)")}</label>
-      <input id="rcQty" type="number" min="1" value="1" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
+      <input id="rcQty" type="number" min="0.5" step="0.5" value="1" style="width:100%;padding:9px;margin:4px 0 8px;border:1px solid #bbb;border-radius:8px;">
 
       <label style="font-size:.78rem;font-weight:700;">${tt("Payment Option", "پیمنٹ کا انتخاب", "付款方式")}</label>
 <select id="rcPayment" style="display:none;">
