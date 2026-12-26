@@ -4878,7 +4878,7 @@ modal.innerHTML = `
 
   function refreshPayBox() {
   const mode = paySel.value;
-  const qty = Math.max(1, parseInt(qtyInput.value || 1, 10) || 1);
+  const qty = Math.max(0.5, parseFloat(qtyInput.value || 1) || 1);
   const basePrice = Number(product.price || 0);
 
   const codUnit = Number(product.codPrice || 0) > 0 ? Number(product.codPrice) : basePrice;
