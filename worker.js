@@ -1604,7 +1604,7 @@ const localBusinessSchema = {
 </html>`;
 }
 /* =========================================================
-   ROYAL STORE + CODSaver + AUTO SSR (MASTER MODULE)
+   ROYAL STORE + CODSaver + LLAMA AI + AUTO SSR (MASTER v2)
    ⚠️ Existing renderHubSSR / renderGatewaySSR untouched
 ========================================================= */
 
@@ -1675,13 +1675,133 @@ function __jsonResp(obj, status = 200) {
   });
 }
 
+function __extractJsonObject(text) {
+  if (!text) return null;
+  try {
+    const str = String(text).trim();
+    const m = str.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    return JSON.parse(m[0]);
+  } catch (e) { return null; }
+}
+
+async function __analyzeSlipWithLlamaVision(env, arrayBuffer) {
+  const fallback = {
+    checked: false,
+    isReceipt: false,
+    verdict: "UNCLEAR",
+    imageType: "unknown",
+    bankOrApp: "",
+    amountPkr: 0,
+    tid: "",
+    dateTime: "",
+    senderName: "",
+    receiverName: "",
+    summary: "AI check unavailable"
+  };
+  if (!env.AI || !arrayBuffer) return fallback;
+
+  const prompt = `You are a fraud-detection receipt inspector for a Pakistani e-commerce store (EasyPaisa, JazzCash, Meezan Bank, Bank Alfalah, SadaPay, Raast).
+Inspect this image carefully. Is this a genuine digital banking / mobile wallet payment transaction receipt screenshot, OR is it a newspaper clipping, document, selfie, blank photo, or unrelated image?
+Reply ONLY with valid JSON in this exact format:
+{
+  "isPaymentReceipt": true or false,
+  "imageType": "bank_wallet_receipt" | "newspaper_or_document" | "selfie_or_photo" | "blank_or_unclear" | "other",
+  "bankOrApp": "EasyPaisa | JazzCash | Meezan Bank | Bank Alfalah | SadaPay | Raast | Other | None",
+  "amountPkr": number (0 if not visible),
+  "tid": "transaction id / ref number string or empty",
+  "dateTime": "date and time printed on receipt or empty",
+  "senderName": "sender account name if visible or empty",
+  "receiverName": "receiver/beneficiary name if visible or empty",
+  "summary": "1 concise sentence describing what is in this image"
+}`;
+
+  const imageArray = [...new Uint8Array(arrayBuffer)];
+  const runVision = async () => {
+    return await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", {
+      prompt,
+      image: imageArray,
+      max_tokens: 320,
+      temperature: 0.1
+    });
+  };
+
+  try {
+    let res;
+    try {
+      res = await runVision();
+    } catch (e1) {
+      if (/agree|license/i.test(String(e1 && e1.message ? e1.message : e1))) {
+        await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", { prompt: "agree" });
+        res = await runVision();
+      } else {
+        throw e1;
+      }
+    }
+    const raw = (res && (res.response || res.result)) || "";
+    const parsed = __extractJsonObject(raw);
+    if (!parsed) {
+      return { ...fallback, checked: true, summary: String(raw).slice(0, 140) || "Could not parse receipt" };
+    }
+    const isReceipt = parsed.isPaymentReceipt === true && parsed.imageType === "bank_wallet_receipt";
+    const verdict = isReceipt
+      ? "REAL_RECEIPT"
+      : (parsed.imageType === "blank_or_unclear" ? "UNCLEAR" : "FAKE_OR_UNRELATED");
+
+    return {
+      checked: true,
+      isReceipt,
+      verdict,
+      imageType: String(parsed.imageType || "other"),
+      bankOrApp: String(parsed.bankOrApp || ""),
+      amountPkr: Number(parsed.amountPkr || 0) || 0,
+      tid: String(parsed.tid || "").trim(),
+      dateTime: String(parsed.dateTime || "").trim(),
+      senderName: String(parsed.senderName || "").trim(),
+      receiverName: String(parsed.receiverName || "").trim(),
+      summary: String(parsed.summary || "").trim()
+    };
+  } catch (e) {
+    return { ...fallback, summary: "Vision skip: " + String(e && e.message ? e.message : e).slice(0, 80) };
+  }
+}
+
+async function __analyzeAddressWithLlama(env, order) {
+  if (!env.AI) return null;
+  const sys = `You validate e-commerce delivery addresses (Pakistan & International). Detect fake, gibberish, joke, or impossibly vague addresses. Reply ONLY with valid JSON: {"quality":"good"|"vague"|"fake","reason":"short explanation in 10 words max"}`;
+  const usr = JSON.stringify({
+    name: order.customer?.name || "",
+    city: order.customer?.city || "",
+    address: order.customer?.address || "",
+    delivery: order.deliveryMethod || ""
+  });
+  const models = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct"];
+  for (const m of models) {
+    try {
+      const res = await env.AI.run(m, {
+        messages: [{ role: "system", content: sys }, { role: "user", content: usr }],
+        max_tokens: 120,
+        temperature: 0.1
+      });
+      const parsed = __extractJsonObject(res?.response || res?.result || "");
+      if (parsed && parsed.quality) {
+        return {
+          quality: String(parsed.quality).toLowerCase(),
+          reason: String(parsed.reason || "").trim()
+        };
+      }
+    } catch (e) { /* try next */ }
+  }
+  return null;
+}
+
 function __defaultStoreSettings() {
   return {
     storeName: "Royal Chilgoza & Dry Fruits Store",
     storeNameUr: "رائل چلغوزہ اور خشک میوہ جات",
     currency: "PKR",
     theme: {
-      bg: "#0B0C10",
+      bg: "#03140A",
       card: "#F7F3EA",
       gold: "#D4AF37",
       copper: "#C87D3B",
@@ -1694,12 +1814,7 @@ function __defaultStoreSettings() {
     advanceAmount: 500,
     onlineDiscount: 200,
     freeDeliveryText: "Free By-Hand Pickup: Committee Chowk, Rawalpindi",
-    payments: {
-      jazzcash: "",
-      easypaisa: "",
-      bankTitle: "",
-      bankIban: ""
-    },
+    payments: { jazzcash: "", easypaisa: "", bankTitle: "", bankIban: "" },
     updatedAt: Date.now()
   };
 }
@@ -1768,8 +1883,9 @@ async function __getStoreData(env) {
 }
 
 function __storeCss(theme) {
+  const rawBg = (theme && theme.bg && theme.bg !== "#0B0C10") ? theme.bg : "#03140A";
   const t = Object.assign({
-    bg: "#0B0C10",
+    bg: "#03140A",
     card: "#F7F3EA",
     gold: "#D4AF37",
     copper: "#C87D3B",
@@ -1777,7 +1893,7 @@ function __storeCss(theme) {
     textDark: "#1A1A1A",
     fontHeading: "'Playfair Display', Georgia, serif",
     fontBody: "'Inter', Arial, sans-serif"
-  }, theme || {});
+  }, theme || {}, { bg: rawBg });
 
   return `
     :root{
@@ -1785,24 +1901,24 @@ function __storeCss(theme) {
       --sale:${t.sale}; --text-dark:${t.textDark}; --fh:${t.fontHeading}; --fb:${t.fontBody};
     }
     *{box-sizing:border-box;}
-    body{margin:0;background:var(--bg);color:#E8E4D9;font-family:var(--fb);line-height:1.5;}
+    body{margin:0;background:linear-gradient(180deg, #062113 0%, #03140A 100%);min-height:100vh;color:#F4F1E9;font-family:var(--fb);line-height:1.5;}
     a{color:inherit;text-decoration:none;}
     .wrap{max-width:1120px;margin:0 auto;padding:16px;}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid rgba(212,175,55,.25);}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid rgba(212,175,55,.28);}
     .brand{font-family:var(--fh);font-size:1.3rem;color:var(--gold);letter-spacing:.5px;}
-    .pill{background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.4);color:var(--gold);padding:6px 12px;border-radius:999px;font-size:.8rem;}
-    .hero{background:linear-gradient(135deg,rgba(212,175,55,.14),rgba(200,125,59,.08));border:1px solid rgba(212,175,55,.3);border-radius:18px;padding:22px;margin:16px 0;}
+    .pill{background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.45);color:var(--gold);padding:6px 12px;border-radius:999px;font-size:.8rem;}
+    .hero{background:linear-gradient(135deg,rgba(212,175,55,.15),rgba(10,47,30,.6));border:1px solid rgba(212,175,55,.35);border-radius:18px;padding:22px;margin:16px 0;}
     .hero h1{font-family:var(--fh);color:var(--gold);margin:0 0 8px;font-size:1.8rem;}
     .hero p{margin:0;color:#d8d3c6;font-size:.95rem;}
     .trust{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
-    .trust span{background:rgba(30,125,58,.15);border:1px solid rgba(30,125,58,.5);color:#9be3b2;padding:5px 10px;border-radius:8px;font-size:.78rem;}
+    .trust span{background:rgba(30,125,58,.2);border:1px solid rgba(74,222,128,.35);color:#bbf7d0;padding:5px 10px;border-radius:8px;font-size:.78rem;}
     .section-title{font-family:var(--fh);color:var(--gold);font-size:1.35rem;margin:24px 0 12px;}
     .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;}
-    .card{background:var(--card);color:var(--text-dark);border-radius:14px;overflow:hidden;border:1px solid rgba(212,175,55,.35);display:flex;flex-direction:column;}
-    .card-img{position:relative;width:100%;aspect-ratio:1/1;background:radial-gradient(circle at center, rgba(212,175,55,0.18), #121418 70%);overflow:hidden;display:flex;align-items:center;justify-content:center;}
+    .card{background:var(--card);color:var(--text-dark);border-radius:14px;overflow:hidden;border:1px solid rgba(212,175,55,.45);display:flex;flex-direction:column;}
+    .card-img{position:relative;width:100%;aspect-ratio:1/1;background:radial-gradient(circle at center, rgba(212,175,55,0.18), #0c1f14 70%);overflow:hidden;display:flex;align-items:center;justify-content:center;}
     .card-img img{width:100%;height:100%;object-fit:cover;display:block;font-size:0;color:transparent;}
     .sale-badge{position:absolute;top:8px;left:8px;background:var(--sale);color:#fff;font-size:.68rem;font-weight:800;padding:4px 8px;border-radius:6px;letter-spacing:.4px;}
-    .gold-badge{position:absolute;top:8px;right:8px;background:var(--gold);color:#111;font-size:.65rem;font-weight:800;padding:4px 8px;border-radius:6px;}
+    .gold-badge{position:absolute;top:8px;right:8px;background:var(--gold);color:#03140A;font-size:.65rem;font-weight:800;padding:4px 8px;border-radius:6px;}
     .card-body{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1;}
     .card-name{font-weight:700;font-size:.9rem;line-height:1.25;}
     .sold{font-size:.72rem;color:#8a5a1f;font-weight:700;}
@@ -1811,27 +1927,31 @@ function __storeCss(theme) {
     .price-old{font-size:.78rem;text-decoration:line-through;color:#8a8a8a;}
     .variants{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px;}
     .v-btn{border:1px solid #c9c3b4;background:#fff;color:#222;padding:3px 7px;border-radius:6px;font-size:.7rem;cursor:pointer;}
-    .v-btn.active{background:#111;color:var(--gold);border-color:var(--gold);}
-    .add-btn{margin-top:auto;background:#111;color:var(--gold);border:1px solid var(--gold);padding:8px 10px;border-radius:8px;font-weight:800;font-size:.8rem;cursor:pointer;}
+    .v-btn.active{background:#03140A;color:var(--gold);border-color:var(--gold);}
+    .add-btn{margin-top:auto;background:#03140A;color:var(--gold);border:1px solid var(--gold);padding:8px 10px;border-radius:8px;font-weight:800;font-size:.8rem;cursor:pointer;}
     .wa-float{position:fixed;right:16px;bottom:16px;background:#25D366;color:#fff;padding:12px 16px;border-radius:999px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.4);z-index:50;}
     .footer{text-align:center;color:#9c9688;font-size:.8rem;padding:24px 0;border-top:1px solid rgba(212,175,55,.2);margin-top:30px;}
     @media(min-width:700px){ .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));} }
   `;
 }
 
-function __renderProductCard(p, settings) {
+function __renderProductCard(p, settings, ratingInfo) {
   const variants = Array.isArray(p.variants) && p.variants.length ? p.variants : [{ label: "1 KG", price: 0, oldPrice: 0 }];
   const first = variants[0];
   const hasSale = Number(first.oldPrice || 0) > Number(first.price || 0);
   const salePct = hasSale ? Math.round(((first.oldPrice - first.price) / first.oldPrice) * 100) : 0;
 
   const vHtml = variants.map((v, i) => `
-  <button type="button" class="v-btn ${i === 0 ? "active" : ""}"
-    data-v-label="${__esc(v.label)}"
-    data-v-price="${Number(v.price || 0)}"
-    data-v-old="${Number(v.oldPrice || 0)}"
-    data-v-online="${Number(v.onlinePrice || 0)}">${__esc(v.label)}</button>
-`).join("");
+    <button type="button" class="v-btn ${i === 0 ? "active" : ""}"
+      data-v-label="${__esc(v.label)}"
+      data-v-price="${Number(v.price || 0)}"
+      data-v-old="${Number(v.oldPrice || 0)}"
+      data-v-online="${Number(v.onlinePrice || 0)}">${__esc(v.label)}</button>
+  `).join("");
+
+  const ratingHtml = ratingInfo && ratingInfo.count > 0
+    ? `<div style="font-size:.72rem;color:#92610c;font-weight:800;">⭐ ${ratingInfo.avg} (${ratingInfo.count} Reviews)</div>`
+    : "";
 
   return `
     <article class="card" data-product-id="${__esc(p.id)}">
@@ -1842,22 +1962,31 @@ function __renderProductCard(p, settings) {
       </div>
       <div class="card-body">
         <div class="card-name">${__esc(p.name)}</div>
+        ${ratingHtml}
         ${p.soldCount ? `<div class="sold">🔥 ${__esc(p.soldCount)} Units Sold</div>` : ""}
         <div class="price-row">
           <span class="price-now" data-price-now>${__money(first.price)}</span>
           ${hasSale ? `<span class="price-old" data-price-old>${__money(first.oldPrice)}</span>` : ""}
         </div>
         <div class="variants">${vHtml}</div>
-        <button type="button" class="add-btn" data-add-cart>Add to Cart / Order COD</button>
+        <button type="button" class="add-btn" data-add-cart>Order Now</button>
       </div>
     </article>
   `;
+}
+
+function __calcRatingStats(reviews) {
+  const pub = (Array.isArray(reviews) ? reviews : []).filter(r => r && r.published !== false);
+  if (!pub.length) return { avg: "5.0", count: 0 };
+  const sum = pub.reduce((a, b) => a + (Number(b.rating) || 5), 0);
+  return { avg: (sum / pub.length).toFixed(1), count: pub.length };
 }
 
 function __renderStoreSSRHtml({ settings, sections, products, reviews, activeSection }) {
   const visibleSections = sections.filter(s => s.visible !== false).filter(s => products.some(p => p.visible !== false && p.sectionId === s.id)).sort((a, b) => (a.order || 0) - (b.order || 0));
   const activeId = activeSection ? activeSection.id : (visibleSections[0] ? visibleSections[0].id : "");
   const list = products.filter(p => p.visible !== false && (!activeId || p.sectionId === activeId || !p.sectionId)).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const ratingInfo = __calcRatingStats(reviews);
 
   const title = activeSection
     ? `${activeSection.name} — Royal Chilgoza & Dry Fruits Store`
@@ -1875,7 +2004,7 @@ function __renderStoreSSRHtml({ settings, sections, products, reviews, activeSec
       "name": p.name,
       "image": p.image || undefined,
       "description": p.desc || desc,
-      "brand": { "@type": "Brand", "name": "Royal Chilgoza Pine Nuts" },
+      "brand": { "@type": "Brand", "name": "Royal Chilghoza Pine Nuts" },
       "offers": {
         "@type": "Offer",
         "priceCurrency": "PKR",
@@ -1887,11 +2016,11 @@ function __renderStoreSSRHtml({ settings, sections, products, reviews, activeSec
   });
 
   const catTabs = visibleSections.map(s => `
-    <a class="pill" href="/store/${__esc(s.id)}" style="${s.id === activeId ? 'background:var(--gold);color:#111;font-weight:800;' : ''}">${__esc(s.name)}</a>
+    <a class="pill" href="/store/${__esc(s.id)}" style="${s.id === activeId ? 'background:var(--gold);color:#03140A;font-weight:800;' : ''}">${__esc(s.name)}</a>
   `).join(" ");
 
   const cardsHtml = list.length
-    ? list.map(p => __renderProductCard(p, settings)).join("")
+    ? list.map(p => __renderProductCard(p, settings, ratingInfo)).join("")
     : `<p style="color:#aaa;">Products coming soon.</p>`;
 
   const waText = encodeURIComponent("Assalam o Alaikum, mujhe Royal Store se order karna hai.");
@@ -1929,8 +2058,8 @@ function __renderStoreSSRHtml({ settings, sections, products, reviews, activeSec
       <div class="trust">
         <span>✓ COD All Pakistan</span>
         <span>✓ Rawalpindi By-Hand</span>
-        <span>✓ Overseas 104 Countries</span>
-        <span>✓ WhatsApp Confirmed Orders</span>
+        <span>✓ Overseas Worldwide</span>
+        ${ratingInfo.count > 0 ? `<span>⭐ ${ratingInfo.avg}/5 (${ratingInfo.count} Verified Reviews)</span>` : `<span>✓ Admin Verified Orders</span>`}
       </div>
     </div>
 
@@ -1940,7 +2069,7 @@ function __renderStoreSSRHtml({ settings, sections, products, reviews, activeSec
     <div class="grid" id="storeProductGrid">${cardsHtml}</div>
 
     <div class="footer">
-      Royal Chilgoza Pine Nuts · Chilas (GB) & Committee Chowk, Rawalpindi · WhatsApp: +${__esc(settings.whatsapp || ROYAL_WA_NUMBER)}
+      Royal Chilghoza Pine Nuts · Chilas (GB) & Committee Chowk, Rawalpindi · WhatsApp: +${__esc(settings.whatsapp || ROYAL_WA_NUMBER)}
     </div>
   </div>
 
@@ -1958,170 +2087,215 @@ function __renderOrderPortalHtml(order, settings) {
   const p = order.product || {};
   const v = order.variant || {};
   const waNum = settings.whatsapp || ROYAL_WA_NUMBER;
+  const isOverseas = !!(order.isOverseas || /overseas/i.test(String(order.deliveryMethod || "")));
+  const stL = String(order.status || "new").toLowerCase();
+  const isConf = stL.includes("confirm") || stL.includes("verif") || stL.includes("dispatch") || stL.includes("deliver");
+  const isDisp = stL.includes("dispatch") || stL.includes("deliver");
+  const isDel = stL.includes("deliver");
+  const isIssue = stL.includes("issue") || stL.includes("hold") || stL.includes("problem");
+  const isCancel = stL.includes("cancel") || stL.includes("return");
+  const isLocked = isDel || isCancel || isDisp || isConf;
+
+  const isOnlinePaid = (order.paymentMode === "full_online" || order.paymentMode === "cod_advance") && !isOverseas;
+  let payBadgeHtml = "";
+  if (isOverseas) {
+    payBadgeHtml = `<span class="badge badge-gold">✈️ OVERSEAS · SHIPPING QUOTE PENDING</span>`;
+  } else if (order.paymentVerified) {
+    payBadgeHtml = `<span class="badge badge-green">✅ PAYMENT VERIFIED</span>`;
+  } else if (isOnlinePaid && (order.paymentTid || order.paymentSlip)) {
+    payBadgeHtml = `<span class="badge badge-amber">⏳ ADVANCE SUBMITTED · VERIFYING</span>`;
+  } else {
+    payBadgeHtml = `<span class="badge badge-amber">📦 COD · ${isDel ? "PAID" : "PAY ON DELIVERY"}</span>`;
+  }
+
+  const addr = String(order.customer?.address || "").trim();
+  const addrOk = addr.length >= 15;
+  const city = (order.customer?.city || addr.split(",").pop() || "Destination").trim();
+  const cName = order.customer?.name || "Customer";
+
+  const steps = [
+    { k: "ORDER", d: true, a: false },
+    { k: "ADDRESS", d: addrOk, a: !addrOk },
+    { k: "VERIFY", d: isConf, a: !isConf && addrOk },
+    { k: "DISPATCH", d: isDisp, a: !isDisp && isConf },
+    { k: "TRACK", d: isDisp && !!order.tracking, a: !order.tracking && isDisp },
+    { k: "DELIVERED", d: isDel, a: !isDel && isDisp },
+    { k: "REVIEW", d: isDel && !!order.reviewSubmitted, a: isDel && !order.reviewSubmitted }
+  ];
+
   const waMsg = encodeURIComponent(
-    `Assalam o Alaikum. Order ${order.id} | ${p.name || ""} (${v.label || ""}) | Qty: ${order.qty || 1} | Total: PKR ${order.total || 0}`
+    `Assalam o Alaikum! Inquiry for Order #${order.id}\nProduct: ${p.name || ""} (${v.label || ""}) x${order.qty || 1}\nStatus: ${order.status || "Pending Verification"}`
   );
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
-  <title>Order ${__esc(order.id)} — Royal Chilgoza</title>
-  <style>${__storeCss(settings.theme)}
-    .box{max-width:560px;margin:24px auto;background:var(--card);color:var(--text-dark);border-radius:16px;padding:18px;border:1px solid var(--gold);}
-    .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #ddd;font-size:.9rem;}
-    .btn{display:inline-block;padding:10px 14px;border-radius:10px;font-weight:800;cursor:pointer;border:none;margin:6px 4px 0 0;font-size:.88rem;}
-    .b-confirm{background:#1E7D3A;color:#fff;}
-    .b-cancel{background:var(--sale);color:#fff;}
-    .b-change{background:var(--copper);color:#fff;}
-    .b-wa{background:#25D366;color:#fff;}
-    input,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #ccc;margin-top:6px;font-family:inherit;}
-    .row{gap:12px;align-items:flex-start;}
-.row span{flex-shrink:0;}
-.row b{text-align:right;}
-body{background:#04293F !important;color:#F0F9FF !important;}
-.box{background:linear-gradient(180deg,#07466B 0%,#052F49 100%) !important;color:#F0F9FF !important;border:2px solid #38BDF8 !important;border-radius:16px !important;box-shadow:0 8px 24px rgba(0,0,0,.45) !important;}
-.box h2{color:#38BDF8 !important;}
-.row{border-bottom:1px dashed rgba(186,230,253,.25) !important;color:#E0F2FE !important;}
-.row b{color:#FFFFFF !important;}
-.btn{padding:12px 16px !important;border-radius:10px !important;font-weight:800 !important;margin:8px 6px 0 0 !important;border:1px solid rgba(255,255,255,.25) !important;box-shadow:0 4px 0 #032134 !important;}
-.b-confirm{background:linear-gradient(180deg,#22C55E,#15803D) !important;color:#fff !important;}
-.b-cancel{background:linear-gradient(180deg,#EF4444,#991B1B) !important;color:#fff !important;}
-.b-change{background:linear-gradient(180deg,#38BDF8,#0284C7) !important;color:#032134 !important;}
-.b-wa{background:linear-gradient(180deg,#25D366,#15803D) !important;color:#fff !important;}
-/* Inside Portal White/Light boxes to FBR Blue */
-div[style*="background:#f8faf8"]{background:#052F49 !important;border-color:#38BDF8 !important;}
-div[style*="background:#fff"]{background:#063B5C !important;border-color:#38BDF8 !important;}
-div[style*="background:#e7f7ec"]{background:#0A5C8A !important;color:#BAE6FD !important;border:1px solid #38BDF8 !important;}
-div[style*="background:#fdecec"]{background:#7F1D1D !important;color:#FEE2E2 !important;border:1px solid #EF4444 !important;}
-span[style*="border-radius:99px"]{border:1px solid #38BDF8 !important;}
+  <title>Order #${__esc(order.id)} — Royal Chilghoza</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;}
+    body{margin:0;padding:16px;min-height:100vh;background:linear-gradient(165deg,#062113 0%,#03120a 100%);color:#f4f1e9;font-family:'Inter',Arial,sans-serif;line-height:1.5;}
+    .box{max-width:540px;margin:10px auto;background:linear-gradient(165deg,#072817 0%,#03140a 100%);border:1.5px solid rgba(212,175,55,0.6);border-radius:20px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,0.75);}
+    .brand-top{font-size:.66rem;letter-spacing:2px;color:#d4af37;text-transform:uppercase;font-weight:800;}
+    .ord-title{margin:4px 0 4px;font-family:'Playfair Display',serif;font-size:1.4rem;color:#f5df86;}
+    .ord-sub{font-size:.82rem;color:#c8c2b2;margin-bottom:12px;}
+    .steps{display:flex;justify-content:space-between;gap:4px;padding:10px 6px;background:rgba(2,14,8,0.7);border:1px solid rgba(212,175,55,0.28);border-radius:14px;overflow-x:auto;margin-bottom:12px;}
+    .badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+    .badge{font-size:.68rem;font-weight:800;padding:4px 10px;border-radius:99px;letter-spacing:.2px;}
+    .badge-gold{background:rgba(212,175,55,0.2);color:#f5df86;border:1px solid #d4af37;}
+    .badge-green{background:rgba(22,163,74,0.25);color:#86efac;border:1px solid #22c55e;}
+    .badge-amber{background:rgba(245,158,11,0.2);color:#fde68a;border:1px solid #f59e0b;}
+    .badge-red{background:rgba(220,38,38,0.25);color:#fca5a5;border:1px solid #ef4444;}
+    .route-card{background:rgba(2,14,8,0.75);border:1px solid rgba(212,175,55,0.28);border-radius:14px;padding:10px 8px 6px;margin-bottom:14px;}
+    .row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed rgba(212,175,55,0.22);font-size:.88rem;}
+    .row span{color:#c8c2b2;flex-shrink:0;}
+    .row b{color:#fff;text-align:right;word-break:break-word;}
+    .notice{margin-top:12px;padding:12px;border-radius:12px;font-size:.82rem;font-weight:600;line-height:1.5;}
+    .notice-gold{background:rgba(212,175,55,0.14);border:1px solid #d4af37;color:#fef3c7;}
+    .notice-green{background:rgba(22,163,74,0.18);border:1px solid #22c55e;color:#bbf7d0;}
+    .notice-red{background:rgba(220,38,38,0.18);border:1px solid #ef4444;color:#fecaca;}
+    .btn{display:inline-block;padding:11px 14px;border-radius:11px;font-weight:800;cursor:pointer;border:1px solid transparent;margin:8px 6px 0 0;font-size:.85rem;text-decoration:none;}
+    .b-gold{background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;}
+    .b-cancel{background:#7f1d1d;color:#fff;border-color:#ef4444;}
+    .b-wa{background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;}
+    .inp{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(212,175,55,0.35);background:rgba(2,14,8,0.85);color:#fff;margin-top:6px;font-family:inherit;}
+    .star-btn{background:none;border:none;font-size:1.7rem;cursor:pointer;color:#555;padding:2px 4px;transition:transform .1s;}
+    .star-btn.on{color:#facc15;}
   </style>
 </head>
 <body>
   <div class="box">
-    <h2 style="margin:0 0 4px;color:var(--sale);">Order #${__esc(order.id)}</h2>
-    <div style="font-size:.8rem;color:#666;margin-bottom:10px;">Status: <b id="ordStatus">${__esc(order.status || "New")}</b></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="brand-top">Royal Chilghoza · Order Portal</span>
+      <a href="/" style="font-size:.75rem;color:#d4af37;font-weight:700;">← Store</a>
+    </div>
+    <h2 class="ord-title">Order #${__esc(order.id)}</h2>
+    <div class="ord-sub">Status: <b id="ordStatus" style="color:#f5df86;">${__esc(order.status || "Pending Verification")}</b></div>
 
-${(() => {
-  const stL = String(order.status || "new").toLowerCase();
-  const isConf = stL.includes("confirm") || stL.includes("verif") || stL.includes("dispatch") || stL.includes("deliver");
-  const isDisp = stL.includes("dispatch") || stL.includes("deliver");
-  const isDel = stL.includes("deliver");
-  const isCancel = stL.includes("cancel") || stL.includes("return");
-  const addr = String(order.customer?.address || "");
-  const addrOk = addr.trim().length >= 15;
-  const steps = [
-    { k: "ORDER", d: true, a: false },
-    { k: "ADDRESS", d: addrOk, a: !addrOk },
-    { k: "CONFIRM", d: isConf, a: !isConf && addrOk },
-    { k: "DISPATCH", d: isDisp, a: !isDisp && isConf },
-    { k: "TRACK", d: isDisp && !!order.tracking, a: !order.tracking && isDisp },
-    { k: "DELIVERED", d: isDel, a: !isDel && isDisp },
-    { k: "REVIEW", d: isDel, a: isDel }
-  ];
-  const city = addr.split(",").pop()?.trim() || "Destination";
-  const cName = order.customer?.name || "Customer";
-  return `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin:8px 0 12px;padding:10px 6px;background:#f8faf8;border:1px solid #e2ece4;border-radius:12px;overflow-x:auto;">
+    <div class="steps">
       ${steps.map(s => {
-        const bg = s.d ? "#1E7D3A" : (s.a ? "#fff" : "#e5e7eb");
-        const bd = s.d ? "#1E7D3A" : (s.a ? "#1E7D3A" : "#cbd5e1");
-        const col = s.d ? "#fff" : (s.a ? "#1E7D3A" : "#94a3b8");
+        const bg = s.d ? "#16a34a" : (s.a ? "rgba(212,175,55,0.2)" : "rgba(255,255,255,0.06)");
+        const bd = s.d ? "#22c55e" : (s.a ? "#d4af37" : "rgba(255,255,255,0.15)");
+        const col = s.d ? "#fff" : (s.a ? "#f5df86" : "#6b7280");
         const txt = s.d ? "✓" : (s.a ? "●" : "");
         return `<div style="flex:1;min-width:42px;text-align:center;">
-          <div style="width:22px;height:22px;line-height:22px;border-radius:50%;margin:0 auto 4px;background:${bg};border:2px solid ${bd};color:${col};font-size:11px;font-weight:700;">${txt}</div>
-          <div style="font-size:7.5px;font-weight:700;letter-spacing:.2px;color:${s.d||s.a ? "#1E7D3A" : "#94a3b8"};">${s.k}</div>
+          <div style="width:22px;height:22px;line-height:20px;border-radius:50%;margin:0 auto 4px;background:${bg};border:1.5px solid ${bd};color:${col};font-size:11px;font-weight:800;">${txt}</div>
+          <div style="font-size:7.5px;font-weight:800;letter-spacing:.2px;color:${s.d||s.a ? "#f5df86" : "#6b7280"};">${s.k}</div>
         </div>`;
       }).join("")}
     </div>
 
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
-      <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;background:#fef3c7;color:#92400e;">COD • ${isDel ? "PAID" : "PAYMENT PENDING"}</span>
-      <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;background:${addrOk ? "#dcfce7" : "#fee2e2"};color:${addrOk ? "#166534" : "#991b1b"};">${addrOk ? "✓ ADDRESS VERIFIED" : "⚠ DETAILS MISSING"}</span>
-      <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;background:${isCancel ? "#fee2e2" : isDel ? "#dcfce7" : isDisp ? "#dbeafe" : isConf ? "#dcfce7" : "#f3f4f6"};color:${isCancel ? "#991b1b" : isDel ? "#166534" : isDisp ? "#1e40af" : isConf ? "#166534" : "#374151"};">${__esc(order.status || "New").toUpperCase()}</span>
+    <div class="badges">
+      ${payBadgeHtml}
+      <span class="badge ${addrOk ? "badge-green" : "badge-red"}">${addrOk ? "✓ ADDRESS OK" : "⚠ ADDRESS SHORT"}</span>
+      <span class="badge ${isCancel || isIssue ? "badge-red" : isDel || isConf ? "badge-green" : "badge-gold"}">${__esc(order.status || "Pending Verification").toUpperCase()}</span>
     </div>
 
-    <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 8px 6px;margin-bottom:14px;text-align:center;">
-      <div style="display:flex;justify-content:space-between;font-size:9px;font-weight:700;color:#475569;margin-bottom:2px;padding:0 4px;">
-        <span>Chilas Warehouse</span>
+    <div class="route-card">
+      <div style="display:flex;justify-content:space-between;font-size:9.5px;font-weight:700;color:#d4af37;margin-bottom:2px;padding:0 4px;">
+        <span>Chilas Origin</span>
         <span>${__esc(city)} Hub</span>
         <span>${__esc(cName)}</span>
       </div>
-      <svg viewBox="0 0 320 64" style="width:100%;height:64px;display:block;">
-        <path d="M25 46 Q 110 8, 165 40 T 295 22" fill="none" stroke="${isDel ? "#1E7D3A" : "#cbd5e1"}" stroke-width="3" stroke-dasharray="${isDisp && !isDel ? "6 4" : "0"}" stroke-linecap="round"/>
-        <circle cx="25" cy="46" r="9" fill="#1E7D3A"/>
+      <svg viewBox="0 0 320 64" style="width:100%;height:62px;display:block;">
+        <path d="M25 46 Q 110 8, 165 40 T 295 22" fill="none" stroke="${isDel ? "#22c55e" : "#d4af37"}" stroke-opacity="${isDel ? "1" : "0.45"}" stroke-width="3" stroke-dasharray="${isDisp && !isDel ? "6 4" : "0"}" stroke-linecap="round"/>
+        <circle cx="25" cy="46" r="9" fill="#16a34a"/>
         <text x="25" y="50" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">W</text>
-        <circle cx="165" cy="34" r="9" fill="${isDisp ? "#1E7D3A" : "#94a3b8"}"/>
+        <circle cx="165" cy="34" r="9" fill="${isDisp ? "#16a34a" : "#374151"}"/>
         <text x="165" y="38" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">H</text>
-        <circle cx="295" cy="22" r="9" fill="${isDel ? "#1E7D3A" : "#94a3b8"}"/>
+        <circle cx="295" cy="22" r="9" fill="${isDel ? "#16a34a" : "#374151"}"/>
         <text x="295" y="26" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">C</text>
       </svg>
     </div>
-  `;
-})()}
+
     <div class="row"><span>Product</span><b>${__esc(p.name || "")}</b></div>
     <div class="row"><span>Size / Weight</span><b>${__esc(v.label || "")}</b></div>
     <div class="row"><span>Quantity</span><b>${__esc(order.qty || 1)}</b></div>
-    <div class="row"><span>Total</span><b>${__money(order.total || 0)}</b></div>
+    <div class="row"><span>${isOverseas ? "Product Price" : "Total Amount"}</span><b>${__money(order.total || 0)}${isOverseas ? " + Shipping TBD" : ""}</b></div>
     <div class="row"><span>Delivery</span><b>${__esc(order.deliveryMethod || "COD")}</b></div>
+    ${order.paymentChannel ? `<div class="row"><span>Payment Method</span><b>${__esc(order.paymentChannel)}${order.paymentTid && order.paymentTid !== "SHIPPING_TBD" ? " · TID: " + __esc(order.paymentTid) : ""}</b></div>` : ""}
     <div class="row"><span>Name</span><b>${__esc(order.customer?.name || "")}</b></div>
-    <div class="row"><span>Phone</span><b>${__esc(order.customer?.phone || "")}</b></div>
+    <div class="row"><span>Phone</span><b dir="ltr">${__esc(order.customer?.phone || "")}</b></div>
     <div class="row"><span>Address</span><b>${__esc(order.customer?.address || "")}</b></div>
-    ${order.tracking ? `<div class="row"><span>Tracking</span><b>${__esc(order.tracking)}</b></div>` : ""}
+    ${order.tracking ? `<div class="row"><span>Tracking No</span><b style="color:#4ade80;">${__esc(order.tracking)}</b></div>` : ""}
 
-    ${(() => {
-  const stL = String(order.status || "new").toLowerCase();
-  const isLocked = stL.includes("deliver") || stL.includes("cancel") || stL.includes("return") || stL.includes("dispatch");
-  const isConfirmed = !isLocked && (stL.includes("confirm") || stL.includes("verif"));
-  const isNew = !isLocked && !isConfirmed;
-  return `
-    ${isNew ? `
-      <div style="margin-top:12px;">
-        <button class="btn b-confirm" onclick="doAction('confirm')">✅ Confirm Order</button>
+    ${isIssue ? `<div class="notice notice-red">⚠️ <b>Courier / Delivery Notice:</b> ${__esc(order.courierNote || "There is a temporary courier delay. Please contact us on WhatsApp.")}</div>` : ""}
+
+    ${isOverseas && !isConf ? `
+      <div class="notice notice-gold">
+        ✈️ <b>Overseas Order:</b> Do not pay yet. Our team will confirm exact international shipping charges and estimated arrival time on WhatsApp before final payment.
+      </div>
+    ` : ""}
+
+    ${!isLocked ? `
+      <div class="notice notice-gold">
+        ⏳ <b>Pending Admin Verification:</b> Our team is checking your payment / order details and will confirm your order shortly.
+      </div>
+      <div style="margin-top:10px;">
+        <button class="btn b-gold" onclick="toggleChange()">✏️ Update Address / Qty</button>
         <button class="btn b-cancel" onclick="doAction('cancel')">❌ Cancel Order</button>
-        <button class="btn b-change" onclick="toggleChange()">✏️ Change Address / Qty</button>
         <a class="btn b-wa" href="https://wa.me/${__esc(waNum)}?text=${waMsg}" target="_blank" rel="noopener">💬 WhatsApp Us</a>
       </div>
-      ${(() => {
-  const cAddr = String(order.customer?.address || "").trim();
-  const cOk = cAddr.length >= 15;
-  return `
-    <div id="changeBox" style="display:${cOk ? "none" : "block"};margin-top:12px;">
-      ${!cOk ? `<div style="margin-bottom:6px;padding:8px 10px;border-radius:8px;background:#fef3c7;color:#92400e;font-size:.82rem;font-weight:700;">⚠ Address Incomplete: Please enter Area, Chowk, Landmark, or House/Shop/Hotel name (e.g. Near Al Siraj Hotel, Cometti Chowk, Rawalpindi).</div>` : ""}
-      <textarea id="newAddr" rows="2" placeholder="Area, Chowk, Landmark, House/Shop name, City"></textarea>
-      <input id="newQty" type="number" min="1" placeholder="New quantity (optional)">
-      <button class="btn b-change" onclick="doAction('change')">✅ Update Address & Verify</button>
-    </div>
-  `;
-})()}
-    ` : ""}
-    ${isConfirmed ? `
-      <div style="margin-top:12px;padding:10px;border-radius:8px;background:#e7f7ec;color:#146c2e;font-weight:700;font-size:.85rem;">
-        ✅ Order confirmed. For any change, please contact us on WhatsApp.
+      <div id="changeBox" style="display:${addrOk ? "none" : "block"};margin-top:12px;">
+        ${!addrOk ? `<div class="notice notice-gold" style="margin-bottom:8px;">⚠ Address looks short. Please add Area, Street, Landmark, or House/Shop name.</div>` : ""}
+        <textarea id="newAddr" class="inp" rows="2" placeholder="Area, Chowk, Landmark, House/Shop name, City"></textarea>
+        <input id="newQty" class="inp" type="number" min="0.5" step="0.5" placeholder="New quantity (optional)">
+        <button class="btn b-gold" onclick="doAction('change')">✅ Save Updated Details</button>
       </div>
-      <a class="btn b-wa" style="margin-top:8px;" href="https://wa.me/${__esc(waNum)}?text=${waMsg}" target="_blank" rel="noopener">💬 WhatsApp Us</a>
     ` : ""}
-    ${isLocked ? `
-      <div style="margin-top:12px;padding:10px;border-radius:8px;background:#fdecec;color:#9B1B30;font-weight:700;font-size:.85rem;">
-        🔒 This order is ${__esc(order.status)} and cannot be changed here. Contact us on WhatsApp for help.
+
+    ${isConf && !isDel && !isCancel ? `
+      <div class="notice notice-green">
+        ✅ Order verified &amp; confirmed by Royal Chilghoza!${order.tracking ? " Tracking: " + __esc(order.tracking) : ""}
       </div>
-      <a class="btn b-wa" style="margin-top:8px;" href="https://wa.me/${__esc(waNum)}?text=${waMsg}" target="_blank" rel="noopener">💬 WhatsApp Us</a>
+      <a class="btn b-wa" href="https://wa.me/${__esc(waNum)}?text=${waMsg}" target="_blank" rel="noopener">💬 WhatsApp Us</a>
     ` : ""}
-  `;
-})()}
+
+    ${isDel && !order.reviewSubmitted ? `
+      <div id="revCard" style="margin-top:16px;padding:14px;border-radius:14px;background:rgba(212,175,55,0.1);border:1.5px solid #d4af37;">
+        <h3 style="margin:0 0 6px;color:#f5df86;font-size:1.05rem;">⭐ Rate Your Royal Chilghoza Experience</h3>
+        <p style="margin:0 0 8px;font-size:.8rem;color:#d6d0c0;">Your parcel is delivered! Please share your honest 5-star feedback.</p>
+        <div id="starPicker" style="margin-bottom:8px;">
+          ${[1,2,3,4,5].map(n => `<button type="button" class="star-btn on" data-star="${n}" onclick="setStars(${n})">★</button>`).join("")}
+        </div>
+        <input id="revCountry" class="inp" value="${__esc(order.customer?.city || "Pakistan")}" placeholder="Your City / Country">
+        <textarea id="revText" class="inp" rows="3" placeholder="How was the quality, taste and packaging?"></textarea>
+        <button type="button" id="revSubmitBtn" class="btn b-gold" style="width:100%;margin-top:10px;" onclick="submitOrderReview()">⭐ Submit Feedback</button>
+        <div id="revMsg" style="margin-top:8px;font-size:.82rem;font-weight:700;"></div>
+      </div>
+    ` : ""}
+
+    ${isDel && order.reviewSubmitted ? `
+      <div class="notice notice-green">⭐ Thank you! Your feedback has been submitted for Royal Chilghoza.</div>
+    ` : ""}
+
+    ${isCancel ? `
+      <div class="notice notice-red">🔒 This order is ${__esc(order.status)}. Contact us on WhatsApp if you need help.</div>
+      <a class="btn b-wa" href="https://wa.me/${__esc(waNum)}?text=${waMsg}" target="_blank" rel="noopener">💬 WhatsApp Us</a>
+    ` : ""}
+
     <div id="msg" style="margin-top:10px;font-weight:700;font-size:.85rem;"></div>
   </div>
 
   <script>
     const ORDER_ID = ${JSON.stringify(order.id)};
     const ORDER_TOKEN = ${JSON.stringify(order.token || "")};
+    let chosenStars = 5;
+    function setStars(n){
+      chosenStars = n;
+      document.querySelectorAll('.star-btn').forEach(b => {
+        b.classList.toggle('on', Number(b.dataset.star) <= n);
+      });
+    }
     function toggleChange(){
       const b = document.getElementById('changeBox');
-      b.style.display = b.style.display === 'none' ? 'block' : 'none';
+      if(b) b.style.display = b.style.display === 'none' ? 'block' : 'none';
     }
     async function doAction(action){
+      if(action === 'cancel' && !confirm('Cancel this order?')) return;
       const address = (document.getElementById('newAddr') || {}).value || '';
       const qty = (document.getElementById('newQty') || {}).value || '';
       const msgEl = document.getElementById('msg');
@@ -2133,20 +2307,40 @@ ${(() => {
           body: JSON.stringify({ id: ORDER_ID, token: ORDER_TOKEN, action, address, qty })
         });
         const d = await r.json();
-        if(!d.ok){ msgEl.textContent = '❌ ' + (d.error || 'Failed'); return; }
+        if(!d.ok){ msgEl.style.color='#fca5a5'; msgEl.textContent = '❌ ' + (d.error || 'Failed'); return; }
         if(d.status) document.getElementById('ordStatus').textContent = d.status;
+        msgEl.style.color='#86efac';
         msgEl.textContent = '✅ ' + (d.message || 'Done');
-        if(action === 'confirm'){
-  const waBtn = document.querySelector('a.b-wa');
-  if(waBtn && waBtn.href){
-    setTimeout(() => { window.location.href = waBtn.href; }, 500);
-  }
-}
-        if(action === 'cancel' || action === 'confirm'){
-          document.querySelectorAll('.btn').forEach(b => b.disabled = true);
-        }
+        if(action === 'cancel') setTimeout(() => location.reload(), 700);
       } catch(e){
+        msgEl.style.color='#fca5a5';
         msgEl.textContent = '❌ Network error';
+      }
+    }
+    async function submitOrderReview(){
+      const text = (document.getElementById('revText') || {}).value.trim();
+      const country = (document.getElementById('revCountry') || {}).value.trim();
+      const rMsg = document.getElementById('revMsg');
+      if(!text){ rMsg.style.color='#fca5a5'; rMsg.textContent = '❌ Please write a short review first.'; return; }
+      rMsg.style.color='#f5df86'; rMsg.textContent = 'Submitting...';
+      try {
+        const r = await fetch('/api/store/review', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            orderId: ORDER_ID,
+            token: ORDER_TOKEN,
+            name: ${JSON.stringify(order.customer?.name || "Customer")},
+            country,
+            rating: chosenStars,
+            text
+          })
+        });
+        const d = await r.json();
+        if(!d.ok){ rMsg.style.color='#fca5a5'; rMsg.textContent = '❌ ' + (d.error || 'Failed'); return; }
+        document.getElementById('revCard').innerHTML = '<div style="color:#86efac;font-weight:700;">⭐ Thank you! Your ' + chosenStars + '-star feedback has been submitted.</div>';
+      } catch(e){
+        rMsg.style.color='#fca5a5'; rMsg.textContent = '❌ Network error';
       }
     }
   </script>
@@ -2169,52 +2363,58 @@ async function handleStoreAPIAndSSR(request, env) {
     });
   }
 
-  // 8.4) Public slip upload (customer receipt, compressed)
-if (path === "/api/store/slip-upload" && request.method === "POST") {
-  try {
-    const fd = await request.formData();
-    const file = fd.get("file");
-    if (!file || typeof file === "string") return __jsonResp({ ok: false, error: "No file" }, 400);
-    const ct = String(file.type || "");
-    if (!ct.startsWith("image/")) return __jsonResp({ ok: false, error: "Only images allowed" }, 400);
-    if (file.size > 6 * 1024 * 1024) return __jsonResp({ ok: false, error: "Image too large (max 6 MB)" }, 400);
+  // 1) Public Slip Upload + Free Llama 3.2 Vision Receipt Inspection
+  if (path === "/api/store/slip-upload" && request.method === "POST") {
+    try {
+      const fd = await request.formData();
+      const file = fd.get("file");
+      if (!file || typeof file === "string") return __jsonResp({ ok: false, error: "No file" }, 400);
+      const ct = String(file.type || "");
+      if (!ct.startsWith("image/")) return __jsonResp({ ok: false, error: "Only images allowed" }, 400);
+      if (file.size > 6 * 1024 * 1024) return __jsonResp({ ok: false, error: "Image too large (max 6 MB)" }, 400);
 
-    const cloudName = env.CLOUDINARY_CLOUD_NAME || env.CLOUDINARY_CLOUD || "agnhxdu4";
-    const apiKey = env.CLOUDINARY_API_KEY || env.CLOUDINARY_KEY || env.CLOUDINARY_KEY_ID;
-    const apiSecret = env.CLOUDINARY_API_SECRET || env.CLOUDINARY_SECRET;
-    if (!apiKey || !apiSecret) return __jsonResp({ ok: false, error: "Cloudinary credentials missing in Worker Secrets" }, 500);
+      const cloudName = env.CLOUDINARY_CLOUD_NAME || env.CLOUDINARY_CLOUD || "agnhxdu4";
+      const apiKey = env.CLOUDINARY_API_KEY || env.CLOUDINARY_KEY || env.CLOUDINARY_KEY_ID;
+      const apiSecret = env.CLOUDINARY_API_SECRET || env.CLOUDINARY_SECRET;
+      if (!apiKey || !apiSecret) return __jsonResp({ ok: false, error: "Cloudinary credentials missing in Worker Secrets" }, 500);
 
-    const timestamp = Math.floor(Date.now() / 1000);
-    const folder = "store_slips";
-    const transformation = "w_420,c_limit,q_22,f_auto,e_sharpen:60";
-    const toSign = `folder=${folder}&timestamp=${timestamp}&transformation=${transformation}`;
-    const enc = new TextEncoder();
-    const hashBuf = await crypto.subtle.digest("SHA-1", enc.encode(toSign + apiSecret));
-    const signature = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      const fileBytes = await file.arrayBuffer();
+      const blobFile = new File([fileBytes], file.name || "slip.jpg", { type: ct });
 
-    const cf = new FormData();
-    cf.append("file", file);
-    cf.append("api_key", apiKey);
-    cf.append("timestamp", String(timestamp));
-    cf.append("folder", folder);
-    cf.append("transformation", transformation);
-    cf.append("signature", signature);
+      const timestamp = Math.floor(Date.now() / 1000);
+      const folder = "store_slips";
+      const transformation = "w_420,c_limit,q_22,f_auto,e_sharpen:60";
+      const toSign = `folder=${folder}&timestamp=${timestamp}&transformation=${transformation}`;
+      const enc = new TextEncoder();
+      const hashBuf = await crypto.subtle.digest("SHA-1", enc.encode(toSign + apiSecret));
+      const signature = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
 
-    const upRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: "POST", body: cf });
-    const upData = await upRes.json();
-    if (!upData || !upData.secure_url) {
-      return __jsonResp({ ok: false, error: (upData && upData.error && upData.error.message) || "Cloudinary upload failed" }, 500);
+      const cf = new FormData();
+      cf.append("file", blobFile);
+      cf.append("api_key", apiKey);
+      cf.append("timestamp", String(timestamp));
+      cf.append("folder", folder);
+      cf.append("transformation", transformation);
+      cf.append("signature", signature);
+
+      const [upRes, slipAi] = await Promise.all([
+        fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: "POST", body: cf }),
+        __analyzeSlipWithLlamaVision(env, fileBytes)
+      ]);
+      const upData = await upRes.json();
+      if (!upData || !upData.secure_url) {
+        return __jsonResp({ ok: false, error: (upData && upData.error && upData.error.message) || "Cloudinary upload failed" }, 500);
+      }
+      return __jsonResp({ ok: true, url: upData.secure_url, slipAi });
+    } catch (e) {
+      return __jsonResp({ ok: false, error: e.message }, 400);
     }
-    return __jsonResp({ ok: true, url: upData.secure_url });
-  } catch (e) {
-    return __jsonResp({ ok: false, error: e.message }, 400);
   }
-}
 
-  // 1) Public Store Data
+  // 2) Public Store Data (with rating summary)
   if (path === "/api/store/public" && request.method === "GET") {
     const data = await __getStoreData(env);
-    const publishedReviews = data.reviews.filter(r => r && r.published === true);
+    const publishedReviews = data.reviews.filter(r => r && r.published !== false);
     const visibleSections = data.sections.filter(s => s.visible !== false);
     const visibleProducts = data.products.filter(p => p.visible !== false);
     return __jsonResp({
@@ -2222,11 +2422,12 @@ if (path === "/api/store/slip-upload" && request.method === "POST") {
       settings: data.settings,
       sections: visibleSections,
       products: visibleProducts,
-      reviews: publishedReviews
+      reviews: publishedReviews,
+      ratingStats: __calcRatingStats(publishedReviews)
     });
   }
 
-  // 2) Place COD / Online Order (Public Safe)
+  // 3) Place Order (Llama AI Address + Receipt Fraud Check + Admin-Only Confirmation)
   if (path === "/api/store/order" && request.method === "POST") {
     try {
       const body = await request.json();
@@ -2239,44 +2440,67 @@ if (path === "/api/store/slip-upload" && request.method === "POST") {
         return __jsonResp({ ok: false, error: "Name, phone and address are required." }, 400);
       }
 
-      // Blacklist check
       const blocked = await __kvGet(env, "blocked_numbers", []);
       if (Array.isArray(blocked) && blocked.some(b => __normPhone(b.phone || b) === phoneNorm)) {
-        return __jsonResp({ ok: false, error: "This phone number is blocked due to previous fake/returned orders. Please contact on WhatsApp." }, 403);
+        return __jsonResp({ ok: false, error: "This phone number is blocked. Please contact us on WhatsApp." }, 403);
       }
 
-      // Validate product & variant server-side
       const prod = data.products.find(p => p.id === body.productId);
       if (!prod) return __jsonResp({ ok: false, error: "Product not found." }, 404);
 
       const variants = Array.isArray(prod.variants) && prod.variants.length ? prod.variants : [{ label: "1 KG", price: 0 }];
       const chosenVariant = variants.find(v => v.label === body.variantLabel) || variants[0];
       const qty = Math.max(0.5, parseFloat(body.qty || 1) || 1);
-      const subtotal = Number(chosenVariant.price || 0) * qty;
+      const unitCod = Number(chosenVariant.price || 0);
+      const unitOnline = Number(chosenVariant.onlinePrice || 0) > 0
+        ? Number(chosenVariant.onlinePrice)
+        : Math.max(0, unitCod - Number(settings.onlineDiscount || 0));
 
-      const paymentMode = String(body.paymentMode || "cod_advance");
+      const isOverseas = /overseas/i.test(String(body.deliveryMethod || ""));
+      let paymentMode = isOverseas ? "overseas_quote" : String(body.paymentMode || "cod_only");
+      let unitApplied = unitCod;
       let discount = 0;
       let advanceDue = 0;
-      if (paymentMode === "full_online") {
-        discount = Number(settings.onlineDiscount || 0);
-      } else if (paymentMode === "cod_advance") {
+
+      if (!isOverseas && paymentMode === "full_online") {
+        unitApplied = unitOnline;
+        discount = Math.max(0, (unitCod - unitOnline) * qty);
+      } else if (!isOverseas && paymentMode === "cod_advance") {
         advanceDue = Number(settings.advanceAmount || 0);
       }
-      const total = Math.max(0, subtotal - discount);
 
+      const subtotal = unitCod * qty;
+      const total = Math.max(0, unitApplied * qty);
       const orderId = "RC-" + Date.now().toString(36).toUpperCase().slice(-5) + Math.floor(100 + Math.random() * 900);
       const token = crypto.randomUUID();
-
       const cf = request.cf || {};
       const orders = await __kvGet(env, "store_orders", []);
+
+      const paymentTid = String(body.paymentTid || "").trim();
+      const paymentSlip = isOverseas ? "" : String(body.paymentSlip || "").trim();
+      let slipAi = (body.slipAi && typeof body.slipAi === "object") ? body.slipAi : null;
+
+      // If slip URL exists without slipAi (e.g. older client), inspect via Vision
+      if (!isOverseas && paymentSlip && (!slipAi || !slipAi.checked)) {
+        try {
+          const imgRes = await fetch(paymentSlip);
+          if (imgRes.ok) {
+            const buf = await imgRes.arrayBuffer();
+            slipAi = await __analyzeSlipWithLlamaVision(env, buf);
+          }
+        } catch (e) {}
+      }
+
       const order = {
         id: orderId,
         token,
         createdAt: Date.now(),
-        status: "New",
+        status: isOverseas ? "Overseas Quote Pending" : "Pending Verification",
+        isOverseas,
+        shippingTBD: isOverseas,
         source: "Website Store",
         product: { id: prod.id, name: prod.name, image: prod.image || "" },
-        variant: { label: chosenVariant.label, price: Number(chosenVariant.price || 0) },
+        variant: { label: chosenVariant.label, price: unitCod },
         qty,
         subtotal,
         discount,
@@ -2284,8 +2508,10 @@ if (path === "/api/store/slip-upload" && request.method === "POST") {
         total,
         paymentMode,
         paymentChannel: String(body.paymentChannel || "").trim(),
-paymentTid: String(body.paymentTid || "").trim(),
-paymentSlip: String(body.paymentSlip || "").trim(),
+        paymentTid,
+        paymentSlip,
+        slipAi,
+        paymentVerified: false,
         deliveryMethod: body.deliveryMethod || "COD All Pakistan",
         customer: {
           name: String(body.name || "").trim(),
@@ -2303,60 +2529,95 @@ paymentSlip: String(body.paymentSlip || "").trim(),
           timezone: cf.timezone || "",
           ip: request.headers.get("CF-Connecting-IP") || ""
         },
-        history: [{ action: "created", at: Date.now(), note: "Order placed via store" }]
+        history: [{ action: "created", at: Date.now(), note: "Order placed (Admin verification pending)" }]
       };
 
-      // --- ROYAL CODSaver RISK SCORE (Free Local Engine) ---
-try {
-  let riskScore = 0;
-  const riskReasons = [];
-  const addrStr = String(order.customer.address || "");
-  if (addrStr.length < 15) { riskScore += 30; riskReasons.push("Short address"); }
-  if (/chowk|road|hotel|street|house|shop|market|near|gali|mohalla|colony|phase|sector|plaza|school|masjid|bazar|stop/i.test(addrStr)) { riskScore = Math.max(0, riskScore - 5); riskReasons.push("Landmark/Area address"); }
-  if (order.customer.gps) { riskScore = Math.max(0, riskScore - 10); riskReasons.push("Live GPS provided"); }
-  if (cf && cf.country && cf.country !== "PK") { riskScore += 25; riskReasons.push("Foreign IP: " + cf.country); }
-  const prevBad = (orders || []).filter(o => __normPhone(o.customer?.phone) === phoneNorm && /cancel|return/i.test(String(o.status || "")));
-  if (prevBad.length > 0) { riskScore += 40; riskReasons.push("Prev Cancel/Return (" + prevBad.length + ")"); }
-  const prev24h = (orders || []).filter(o => __normPhone(o.customer?.phone) === phoneNorm && (Date.now() - (o.createdAt || o.at || 0)) < 86400000);
-  if (prev24h.length >= 2) { riskScore += 15; riskReasons.push("Multiple orders in 24h"); }
-  const tidClean = String(order.paymentTid || "").trim();
-const hasRealAdvance = !!(order.paymentVerified || (tidClean.length >= 4 && tidClean !== "-") || String(order.paymentSlip || "").trim());
-const isPureCod = /cod_only|pure cod/i.test(String(order.paymentMode || ""));
-if (hasRealAdvance) {
-  riskScore = Math.max(0, riskScore - 20);
-  riskReasons.push("Advance payment provided");
-} else if (isPureCod) {
-  riskScore += 10;
-  riskReasons.push("Pure COD (no advance)");
-} else {
-  riskScore += 15;
-  riskReasons.push("No valid TID/slip");
-}
+      // Free Llama AI Address Check + Smart Risk Engine
+      const addressAi = await __analyzeAddressWithLlama(env, order);
+      if (addressAi) order.addressAi = addressAi;
 
-if (/(test|fake|dummy|xxx|abc|123123|asdf)/i.test(addrStr + " " + String(order.customer?.name || ""))) {
-  riskScore += 40;
-  riskReasons.push("Suspicious test/fake text");
-}
-  riskScore = Math.min(100, riskScore);
-  const riskLevel = riskScore >= 50 ? "RED" : (riskScore >= 25 ? "YELLOW" : "GREEN");
-  const riskLabel = riskLevel === "RED" ? "🔴 High Risk" : (riskLevel === "YELLOW" ? "🟡 Medium" : "🟢 Safe");
-  order.risk = { score: riskScore, level: riskLevel, label: riskLabel, reasons: riskReasons };
-} catch (e) {
-  order.risk = { score: 0, level: "GREEN", label: "🟢 Safe", reasons: [] };
-}
-      
+      try {
+        let riskScore = 0;
+        const riskReasons = [];
+        const addrStr = String(order.customer.address || "");
+
+        if (addrStr.length < 15) { riskScore += 30; riskReasons.push("Short address"); }
+        if (addressAi) {
+          if (addressAi.quality === "fake") { riskScore += 55; riskReasons.push("🚨 AI Fake Address: " + addressAi.reason); }
+          else if (addressAi.quality === "vague") { riskScore += 20; riskReasons.push("⚠ AI Vague Address: " + addressAi.reason); }
+          else { riskReasons.push("✓ AI Address OK"); }
+        }
+        if (/(test|fake|dummy|xxx|asdf|qwerty|123123)/i.test(addrStr + " " + order.customer.name)) {
+          riskScore += 45; riskReasons.push("🚨 Test/Fake keywords");
+        }
+        if (!isOverseas && cf && cf.country && cf.country !== "PK") {
+          riskScore += 20; riskReasons.push("Foreign IP: " + cf.country);
+        }
+
+        const prevBad = (orders || []).filter(o => !o.deleted && __normPhone(o.customer?.phone) === phoneNorm && /cancel|return/i.test(String(o.status || "")));
+        if (prevBad.length > 0) { riskScore += 40; riskReasons.push("Prev Cancel/Return (" + prevBad.length + ")"); }
+
+        const prev24h = (orders || []).filter(o => !o.deleted && __normPhone(o.customer?.phone) === phoneNorm && (Date.now() - (o.createdAt || o.at || 0)) < 86400000);
+        if (prev24h.length >= 2) { riskScore += 15; riskReasons.push("Multiple orders in 24h"); }
+
+        // Duplicate TID Check
+        const tidClean = paymentTid.trim();
+        if (!isOverseas && tidClean.length >= 6 && tidClean !== "SHIPPING_TBD") {
+          const dup = (orders || []).find(o => !o.deleted && String(o.paymentTid || "").trim() === tidClean);
+          if (dup) { riskScore += 60; riskReasons.push("🚨 Duplicate TID (already in #" + dup.id + ")"); }
+        }
+
+        // Llama Vision Receipt Check
+        if (!isOverseas && paymentMode !== "cod_only") {
+          if (slipAi && slipAi.checked) {
+            if (slipAi.verdict === "FAKE_OR_UNRELATED") {
+              riskScore += 65;
+              riskReasons.push("🚨 AI FAKE SLIP (" + slipAi.imageType + "): " + slipAi.summary);
+            } else if (slipAi.isReceipt) {
+              riskReasons.push("✓ AI Real Slip (" + (slipAi.bankOrApp || "Bank") + (slipAi.amountPkr ? " · Rs." + slipAi.amountPkr : "") + ")");
+              const expectedAmt = paymentMode === "full_online" ? total : advanceDue;
+              if (slipAi.amountPkr > 0 && expectedAmt > 0 && slipAi.amountPkr < expectedAmt * 0.85) {
+                riskScore += 25;
+                riskReasons.push("⚠ Slip Rs." + slipAi.amountPkr + " < Order Rs." + expectedAmt);
+              }
+              if (slipAi.senderName && order.customer.name) {
+                const cWords = order.customer.name.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+                const sLower = slipAi.senderName.toLowerCase();
+                if (cWords.length && !cWords.some(w => sLower.includes(w))) {
+                  riskReasons.push("ℹ Slip sender: " + slipAi.senderName);
+                }
+              }
+            } else {
+              riskScore += 15;
+              riskReasons.push("⚠ AI Slip unclear — manual check needed");
+            }
+          } else if (!paymentSlip && tidClean.length < 5) {
+            riskScore += 25;
+            riskReasons.push("⚠ No receipt or TID");
+          }
+        } else if (!isOverseas && paymentMode === "cod_only") {
+          riskScore += 10;
+          riskReasons.push("COD (verify balance/call before dispatch)");
+        }
+
+        riskScore = Math.min(100, riskScore);
+        const riskLevel = riskScore >= 50 ? "RED" : (riskScore >= 25 ? "YELLOW" : "GREEN");
+        const riskLabel = riskLevel === "RED" ? "🔴 High Risk" : (riskLevel === "YELLOW" ? "🟡 Medium" : "🟢 Safe");
+        order.risk = { score: riskScore, level: riskLevel, label: riskLabel, reasons: riskReasons };
+      } catch (e) {
+        order.risk = { score: 20, level: "YELLOW", label: "🟡 Manual Check", reasons: [] };
+      }
+
       orders.unshift(order);
       await __kvPut(env, "store_orders", orders);
 
       const portalUrl = `${ROYAL_STORE_BASE}/order/${orderId}?token=${token}`;
-const slipLine = order.paymentSlip ? `\nReceipt: ${order.paymentSlip}` : "";
-const waText = encodeURIComponent(
-  `Assalam o Alaikum, I placed an order ${orderId}:\n` +
-  `Product: ${prod.name} (${chosenVariant.label}) x${qty}\n` +
-  `Total: PKR ${total}\n` +
-  `Name: ${order.customer.name}\n` +
-  `Address: ${order.customer.address}\n` +
-  `Confirm Portal: ${portalUrl}` + slipLine
+      const slipLine = order.paymentSlip ? `\nReceipt: ${order.paymentSlip}` : "";
+      const tidLine = (paymentTid && paymentTid !== "SHIPPING_TBD") ? `\nTID: ${paymentTid}` : "";
+      const waText = encodeURIComponent(
+        isOverseas
+          ? `Assalam o Alaikum! 🌍 OVERSEAS ORDER QUOTE REQUEST (#${orderId})\nProduct: ${prod.name} (${chosenVariant.label}) x${qty}\nProduct Value: PKR ${total} (Shipping TBD)\nName: ${order.customer.name}\nCity/Country: ${order.customer.city}\nAddress: ${order.customer.address}\nPlease confirm shipping charges & arrival time first.\nOrder Status Link: ${portalUrl}`
+          : `Assalam o Alaikum, Order Request #${orderId} (Verification Pending):\nProduct: ${prod.name} (${chosenVariant.label}) x${qty}\nTotal: PKR ${total}\nPayment: ${order.paymentChannel || order.paymentMode}${tidLine}\nName: ${order.customer.name}\nAddress: ${order.customer.address}\nTrack Status: ${portalUrl}${slipLine}`
       );
       const waLink = `https://wa.me/${settings.whatsapp || ROYAL_WA_NUMBER}?text=${waText}`;
 
@@ -2370,119 +2631,212 @@ const waText = encodeURIComponent(
         status: order.status,
         portalUrl,
         whatsappLink: waLink,
-        message: "Order received. Please confirm on WhatsApp or via Order Portal."
+        risk: order.risk,
+        slipAi: order.slipAi,
+        message: "Order submitted for Admin verification."
       });
     } catch (e) {
       return __jsonResp({ ok: false, error: "Invalid request: " + e.message }, 400);
     }
   }
-  // 2.5) Customer My Orders Sync by Phone (Text-only, No Cloudinary waste)
-if (path === "/api/my-orders" && request.method === "GET") {
-  return __jsonResp({ ok: false, error: "Phone lookup disabled for privacy." }, 403);
-  try {
-    const rawPhone = url.searchParams.get("phone") || "";
-    const qPhone = __normPhone(rawPhone);
-    if (!qPhone || qPhone.length < 10) {
-      return __jsonResp({ ok: false, error: "Valid mobile number required (e.g. 03xxxxxxxxx)." }, 400);
+
+  // 4) Customer Safe My Orders Sync (Phone + Optional Order ID for full Portal unlock)
+  if (path === "/api/my-orders" && request.method === "GET") {
+    try {
+      const rawPhone = url.searchParams.get("phone") || "";
+      const qOrderId = String(url.searchParams.get("orderId") || "").trim().toUpperCase();
+      const qPhone = __normPhone(rawPhone);
+      if (!qPhone || qPhone.length < 10) {
+        return __jsonResp({ ok: false, error: "Valid mobile number required (e.g. 03xxxxxxxxx)." }, 400);
+      }
+
+      const allOrders = await __kvGet(env, "store_orders", []);
+      const arr = Array.isArray(allOrders) ? allOrders : [];
+      const matched = arr
+        .filter(o => !o.deleted && __normPhone(o.customer?.phoneNorm || o.customer?.phone || "") === qPhone)
+        .sort((a, b) => (b.createdAt || b.at || 0) - (a.createdAt || a.at || 0));
+
+      const myOrders = matched.slice(0, 15).map(o => {
+        const unlocked = qOrderId && (o.id.toUpperCase() === qOrderId || o.id.toUpperCase().endsWith(qOrderId));
+        return {
+          id: o.id,
+          createdAt: o.createdAt || o.at || 0,
+          status: o.status || "Pending Verification",
+          product: o.product?.name || "",
+          variant: o.variant?.label || "",
+          qty: o.qty || 1,
+          total: o.total || 0,
+          tracking: o.tracking || "",
+          portalUrl: unlocked ? `${ROYAL_STORE_BASE}/order/${o.id}?token=${o.token || ""}` : ""
+        };
+      });
+
+      return __jsonResp({
+        ok: true,
+        count: myOrders.length,
+        orders: myOrders
+      });
+    } catch (e) {
+      return __jsonResp({ ok: false, error: "My Orders error: " + e.message }, 400);
     }
-
-    const allOrders = await __kvGet(env, "store_orders", []);
-    const arr = Array.isArray(allOrders) ? allOrders : [];
-
-    const matched = arr
-      .filter(o => !o.deleted && __normPhone(o.customer?.phoneNorm || o.customer?.phone || "") === qPhone)
-      .sort((a, b) => (b.createdAt || b.at || 0) - (a.createdAt || a.at || 0));
-
-    const myOrders = matched.slice(0, 25).map(o => ({
-      id: o.id,
-      token: o.token || "",
-      createdAt: o.createdAt || o.at || 0,
-      status: o.status || "New",
-      product: o.product?.name || "",
-      variant: o.variant?.label || "",
-      qty: o.qty || 1,
-      total: o.total || 0,
-      paymentMode: o.paymentMode || "cod_advance",
-      paymentVerified: !!o.paymentVerified,
-      tracking: o.tracking || "",
-      portalUrl: `${ROYAL_STORE_BASE}/order/${o.id}?token=${o.token || ""}`
-    }));
-
-    const profileName = matched[0]?.customer?.name || "";
-
-    return __jsonResp({
-      ok: true,
-      phone: qPhone,
-      name: profileName,
-      count: myOrders.length,
-      orders: myOrders
-    });
-  } catch (e) {
-    return __jsonResp({ ok: false, error: "My Orders error: " + e.message }, 400);
   }
-}
 
-// 2.6) Admin Orders Trash / Delete / Restore / Clear (Protected)
-if (path === "/api/admin/orders-manage" && request.method === "POST") {
-  try {
-    if (!isAuthorized(request, env)) {
-      return __jsonResp({ ok: false, error: "Unauthorized" }, 401);
+  // 5) Customer Helper AI ("Royal Saver Help" — Free Llama)
+  if (path === "/api/customer-help" && request.method === "POST") {
+    try {
+      const body = await request.json();
+      const msg = String(body.message || "").trim().slice(0, 400);
+      const lang = String(body.lang || "ur");
+      if (!msg) return __jsonResp({ ok: false, error: "Message required" }, 400);
+
+      if (!env.AI) {
+        return __jsonResp({ ok: true, reply: "مدد کے لیے واٹس ایپ +92 333 6665688 پر رابطہ کریں۔" });
+      }
+      const sys = `You are Royal Saver Help for Royal Chilghoza Store (Pakistan & Worldwide). Help customers fill the checkout form (Full Name, 03XXXXXXXXX WhatsApp, Complete Address with area/landmark, selecting Pakistan Courier / By-Hand Rawalpindi / Overseas WhatsApp quote, uploading payment slip). Keep answers under 4 short lines, polite, and reply in language: ${lang}. WhatsApp: +92 333 6665688.`;
+      const models = ["@cf/meta/llama-3.1-8b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"];
+      for (const m of models) {
+        try {
+          const r = await env.AI.run(m, {
+            messages: [{ role: "system", content: sys }, { role: "user", content: msg }],
+            max_tokens: 220,
+            temperature: 0.4
+          });
+          const reply = r?.response || r?.result;
+          if (reply) return __jsonResp({ ok: true, reply });
+        } catch (e) {}
+      }
+      return __jsonResp({ ok: true, reply: "براہِ کرم مکمل نام، 03XXXXXXXXX نمبر اور قریبی مشہور جگہ سمیت پتہ لکھیں۔ مدد کے لیے واٹس ایپ: +92 333 6665688" });
+    } catch (e) {
+      return __jsonResp({ ok: false, error: e.message }, 400);
     }
-
-    const body = await request.json();
-    const action = String(body.action || "");
-    const id = String(body.id || "");
-    const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
-    const now = Date.now();
-
-    let orders = await __kvGet(env, "store_orders", []);
-    orders = Array.isArray(orders) ? orders : [];
-
-    if (action === "soft_delete") {
-      const idx = orders.findIndex(o => o.id === id);
-      if (idx === -1) return __jsonResp({ ok: false, error: "Order not found" }, 404);
-      orders[idx].deleted = true;
-      orders[idx].deletedAt = now;
-      orders[idx].history = orders[idx].history || [];
-      orders[idx].history.push({ action: "admin_trash", at: now, note: "Moved to Trash by Admin" });
-    } else if (action === "restore") {
-      const idx = orders.findIndex(o => o.id === id);
-      if (idx === -1) return __jsonResp({ ok: false, error: "Order not found" }, 404);
-      orders[idx].deleted = false;
-      delete orders[idx].deletedAt;
-      orders[idx].history = orders[idx].history || [];
-      orders[idx].history.push({ action: "admin_restore", at: now, note: "Restored from Trash by Admin" });
-    } else if (action === "hard_delete") {
-      const before = orders.length;
-      orders = orders.filter(o => o.id !== id);
-      if (orders.length === before) return __jsonResp({ ok: false, error: "Order not found" }, 404);
-    } else if (action === "hard_delete_many") {
-      if (!ids.length) return __jsonResp({ ok: false, error: "ids array required" }, 400);
-      const idSet = new Set(ids);
-      orders = orders.filter(o => !idSet.has(o.id));
-    } else if (action === "clear_deleted") {
-      orders = orders.filter(o => !o.deleted);
-    } else if (action === "empty_trash") {
-      orders = orders.filter(o => !o.deleted);
-    } else {
-      return __jsonResp({ ok: false, error: "Unknown action: " + action }, 400);
-    }
-
-    await __kvPut(env, "store_orders", orders);
-
-    return __jsonResp({
-      ok: true,
-      action,
-      total: orders.length,
-      active: orders.filter(o => !o.deleted).length,
-      trashed: orders.filter(o => o.deleted).length
-    });
-  } catch (e) {
-    return __jsonResp({ ok: false, error: "Orders manage error: " + e.message }, 400);
   }
-}
 
-  // 3) Customer Order Portal Data
+  // 6) Upgraded Admin CODSaver AI (Vision Re-Audit + Drafts + Courier Help)
+  if (path === "/api/codsaver-ai" && request.method === "POST") {
+    try {
+      const body = await request.json();
+      const task = String(body.task || "draft");
+      const lang = String(body.lang || "ur");
+      const order = body.order || {};
+      const extra = String(body.extra || "");
+
+      if (task === "audit_slip" && order.paymentSlip && env.AI) {
+        try {
+          const imgRes = await fetch(order.paymentSlip);
+          if (imgRes.ok) {
+            const buf = await imgRes.arrayBuffer();
+            const slipAi = await __analyzeSlipWithLlamaVision(env, buf);
+            return __jsonResp({ ok: true, slipAi, reply: slipAi.summary, engine: "llama-vision" });
+          }
+        } catch (e) {
+          return __jsonResp({ ok: false, error: "Could not inspect slip: " + e.message }, 500);
+        }
+      }
+
+      const safeOrder = {
+        id: order.id || "",
+        status: order.status || "",
+        product: order.product?.name || "",
+        variant: order.variant?.label || "",
+        qty: order.qty || 1,
+        total: order.total || 0,
+        delivery: order.deliveryMethod || "COD",
+        customerName: order.customer?.name || "Customer",
+        city: order.customer?.city || "",
+        address: order.customer?.address || "",
+        tracking: order.tracking || "",
+        paymentTid: order.paymentTid || "",
+        paymentVerified: !!order.paymentVerified,
+        slipAi: order.slipAi || null,
+        addressAi: order.addressAi || null,
+        riskLabel: order.risk?.label || "",
+        riskScore: order.risk?.score || 0,
+        riskReasons: Array.isArray(order.risk?.reasons) ? order.risk.reasons.join(", ") : ""
+      };
+
+      const systemPrompt = `You are Royal CODSaver AI for Royal Chilghoza Pine Nuts (Chilas, Pakistan).
+Never ask for or output card numbers/CVV/PIN/OTP.
+Be concise, practical, and write in language: ${lang}. WhatsApp: +92 333 6665688.`;
+
+      const userPrompt = `Task: ${task}\nOrder: ${JSON.stringify(safeOrder)}\nNote: ${extra}`;
+      if (env.AI) {
+        const llamaModels = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct"];
+        for (const model of llamaModels) {
+          try {
+            const res = await env.AI.run(model, {
+              messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
+              max_tokens: 450,
+              temperature: 0.4
+            });
+            const reply = res?.response || res?.result;
+            if (reply) return __jsonResp({ ok: true, reply, engine: "llama:" + model });
+          } catch (e) {}
+        }
+      }
+      return __jsonResp({ ok: false, error: "AI engine busy" }, 503);
+    } catch (e) {
+      return __jsonResp({ ok: false, error: e.message }, 500);
+    }
+  }
+
+  // 7) Admin Orders Manage (Delete, Restore, Test Flag, Clear Test Orders)
+  if (path === "/api/admin/orders-manage" && request.method === "POST") {
+    try {
+      if (!isAuthorized(request, env)) {
+        return __jsonResp({ ok: false, error: "Unauthorized" }, 401);
+      }
+      const body = await request.json();
+      const action = String(body.action || "");
+      const id = String(body.id || "");
+      const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
+      const now = Date.now();
+
+      let orders = await __kvGet(env, "store_orders", []);
+      orders = Array.isArray(orders) ? orders : [];
+
+      if (action === "soft_delete") {
+        const idx = orders.findIndex(o => o.id === id);
+        if (idx === -1) return __jsonResp({ ok: false, error: "Order not found" }, 404);
+        orders[idx].deleted = true;
+        orders[idx].deletedAt = now;
+      } else if (action === "restore") {
+        const idx = orders.findIndex(o => o.id === id);
+        if (idx === -1) return __jsonResp({ ok: false, error: "Order not found" }, 404);
+        orders[idx].deleted = false;
+        delete orders[idx].deletedAt;
+      } else if (action === "toggle_test") {
+        const idx = orders.findIndex(o => o.id === id);
+        if (idx === -1) return __jsonResp({ ok: false, error: "Order not found" }, 404);
+        orders[idx].isTest = !orders[idx].isTest;
+      } else if (action === "hard_delete") {
+        const before = orders.length;
+        orders = orders.filter(o => o.id !== id);
+        if (orders.length === before) return __jsonResp({ ok: false, error: "Order not found" }, 404);
+      } else if (action === "hard_delete_many") {
+        const idSet = new Set(ids);
+        orders = orders.filter(o => !idSet.has(o.id));
+      } else if (action === "delete_all_test") {
+        orders = orders.filter(o => !o.isTest);
+      } else if (action === "clear_deleted" || action === "empty_trash") {
+        orders = orders.filter(o => !o.deleted);
+      } else {
+        return __jsonResp({ ok: false, error: "Unknown action: " + action }, 400);
+      }
+
+      await __kvPut(env, "store_orders", orders);
+      return __jsonResp({
+        ok: true,
+        action,
+        total: orders.length,
+        active: orders.filter(o => !o.deleted).length,
+        trashed: orders.filter(o => o.deleted).length
+      });
+    } catch (e) {
+      return __jsonResp({ ok: false, error: "Orders manage error: " + e.message }, 400);
+    }
+  }
+
+  // 8) Customer Order Portal API
   if (path.startsWith("/api/order/portal/") && request.method === "GET") {
     const id = decodeURIComponent(path.split("/").pop() || "");
     const token = url.searchParams.get("token") || "";
@@ -2492,7 +2846,7 @@ if (path === "/api/admin/orders-manage" && request.method === "POST") {
     return __jsonResp({ ok: true, order });
   }
 
-  // 4) Customer Action (Confirm / Cancel / Change Request)
+  // 9) Customer Portal Actions (Cancel / Address Update ONLY — Confirmation is Admin-Only!)
   if (path === "/api/order/action" && request.method === "POST") {
     try {
       const body = await request.json();
@@ -2504,24 +2858,20 @@ if (path === "/api/admin/orders-manage" && request.method === "POST") {
       const action = String(body.action || "");
       const now = Date.now();
       const stCur = String(order.status || "").toLowerCase();
-if (
-  stCur.includes("deliver") ||
-  stCur.includes("cancel") ||
-  stCur.includes("return") ||
-  stCur.includes("dispatch") ||
-  stCur.includes("confirm") ||
-  stCur.includes("verif")
-) {
-  return __jsonResp({ ok: false, error: "This order is locked and cannot be changed." }, 400);
-}
 
       if (action === "confirm") {
-        order.status = "WhatsApp Confirmed";
-        order.history = order.history || [];
-        order.history.push({ action: "customer_confirm", at: now, note: "Confirmed via Order Portal" });
-        orders[idx] = order;
-        await __kvPut(env, "store_orders", orders);
-        return __jsonResp({ ok: true, status: order.status, message: "Order confirmed. Thank you!" });
+        return __jsonResp({ ok: false, error: "Only Admin confirms orders after verifying payment & balance." }, 403);
+      }
+
+      if (
+        stCur.includes("deliver") ||
+        stCur.includes("cancel") ||
+        stCur.includes("return") ||
+        stCur.includes("dispatch") ||
+        stCur.includes("confirm") ||
+        stCur.includes("verif")
+      ) {
+        return __jsonResp({ ok: false, error: "This order is already verified/locked. Contact us on WhatsApp." }, 400);
       }
 
       if (action === "cancel") {
@@ -2535,14 +2885,14 @@ if (
 
       if (action === "change") {
         const noteParts = [];
-        if (body.address) { order.customer.address = String(body.address).trim(); noteParts.push("Address changed"); }
-        if (body.qty) { order.qty = Math.max(1, parseInt(body.qty, 10) || order.qty); noteParts.push("Qty -> " + order.qty); }
+        if (body.address) { order.customer.address = String(body.address).trim(); noteParts.push("Address updated"); }
+        if (body.qty) { order.qty = Math.max(0.5, parseFloat(body.qty) || order.qty); noteParts.push("Qty -> " + order.qty); }
         order.status = "Change Requested";
         order.history = order.history || [];
         order.history.push({ action: "customer_change", at: now, note: noteParts.join("; ") || "Change requested" });
         orders[idx] = order;
         await __kvPut(env, "store_orders", orders);
-        return __jsonResp({ ok: true, status: order.status, message: "Change request submitted. We will update you." });
+        return __jsonResp({ ok: true, status: order.status, message: "Details updated! Pending Admin verification." });
       }
 
       return __jsonResp({ ok: false, error: "Unknown action." }, 400);
@@ -2551,7 +2901,7 @@ if (
     }
   }
 
-  // 5) Public Review Submit (Always goes Hidden / Pending)
+  // 10) Public Review Submit (Pending Admin Approval)
   if (path === "/api/store/review" && request.method === "POST") {
     try {
       const body = await request.json();
@@ -2565,20 +2915,31 @@ if (
       arr.unshift({
         name,
         country: String(body.country || "").trim(),
-        role: "Verified / Store Visitor",
+        role: body.orderId ? "Verified Buyer" : "Store Visitor",
+        orderId: String(body.orderId || ""),
         rating,
         text,
-        published: false, // Admin approval required
+        published: false,
         createdAt: Date.now()
       });
       await __kvPut(env, "reviews_data", arr);
+
+      if (body.orderId && body.token) {
+        const orders = await __kvGet(env, "store_orders", []);
+        const oIdx = Array.isArray(orders) ? orders.findIndex(o => o.id === body.orderId && o.token === body.token) : -1;
+        if (oIdx !== -1) {
+          orders[oIdx].reviewSubmitted = true;
+          await __kvPut(env, "store_orders", orders);
+        }
+      }
+
       return __jsonResp({ ok: true, message: "Thank you! Your review is submitted for moderation." });
     } catch (e) {
       return __jsonResp({ ok: false, error: e.message }, 400);
     }
   }
 
-  // 6) Order Portal HTML Page (/order/:id?token=...)
+  // 11) Order Portal HTML Page (/order/:id?token=...)
   if (path.startsWith("/order/") && request.method === "GET") {
     const id = decodeURIComponent(path.split("/")[2] || "");
     const token = url.searchParams.get("token") || "";
@@ -2586,7 +2947,7 @@ if (
     const order = orders.find(o => o.id === id && (!o.token || o.token === token));
     const data = await __getStoreData(env);
     if (!order) {
-      return new Response("<h2 style='font-family:sans-serif;padding:20px;'>Order not found or invalid link.</h2>", {
+      return new Response("<h2 style='font-family:sans-serif;padding:20px;background:#03140A;color:#D4AF37;'>Order not found or invalid link.</h2>", {
         status: 404,
         headers: { "Content-Type": "text/html; charset=utf-8" }
       });
@@ -2597,7 +2958,7 @@ if (
     });
   }
 
-  // 7) Sitemap for Store Sections
+  // 12) Sitemap for Store Sections
   if (path === "/sitemap-store.xml" && request.method === "GET") {
     const data = await __getStoreData(env);
     const secs = data.sections.filter(s => s.visible !== false);
@@ -2608,49 +2969,8 @@ if (
     const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
     return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
   }
-   // 8.4) Public slip upload (customer receipt, compressed)
-if (path === "/api/store/slip-upload" && request.method === "POST") {
-  try {
-    const fd = await request.formData();
-    const file = fd.get("file");
-    if (!file || typeof file === "string") return __jsonResp({ ok: false, error: "No file" }, 400);
-    const ct = String(file.type || "");
-    if (!ct.startsWith("image/")) return __jsonResp({ ok: false, error: "Only images allowed" }, 400);
-    if (file.size > 6 * 1024 * 1024) return __jsonResp({ ok: false, error: "Image too large (max 6 MB)" }, 400);
 
-    const cloudName = env.CLOUDINARY_CLOUD_NAME || env.CLOUDINARY_CLOUD || "agnhxdu4";
-    const apiKey = env.CLOUDINARY_API_KEY || env.CLOUDINARY_KEY || env.CLOUDINARY_KEY_ID;
-    const apiSecret = env.CLOUDINARY_API_SECRET || env.CLOUDINARY_SECRET;
-    if (!apiKey || !apiSecret) return __jsonResp({ ok: false, error: "Cloudinary credentials missing in Worker Secrets" }, 500);
-
-    const timestamp = Math.floor(Date.now() / 1000);
-    const folder = "store_slips";
-    const transformation = "w_420,c_limit,q_22,f_auto,e_sharpen:60";
-    const toSign = `folder=${folder}&timestamp=${timestamp}&transformation=${transformation}`;
-    const enc = new TextEncoder();
-    const hashBuf = await crypto.subtle.digest("SHA-1", enc.encode(toSign + apiSecret));
-    const signature = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
-
-    const cf = new FormData();
-    cf.append("file", file);
-    cf.append("api_key", apiKey);
-    cf.append("timestamp", String(timestamp));
-    cf.append("folder", folder);
-    cf.append("transformation", transformation);
-    cf.append("signature", signature);
-
-    const upRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: "POST", body: cf });
-    const upData = await upRes.json();
-    if (!upData || !upData.secure_url) {
-      return __jsonResp({ ok: false, error: (upData && upData.error && upData.error.message) || "Cloudinary upload failed" }, 500);
-    }
-    return __jsonResp({ ok: true, url: upData.secure_url });
-  } catch (e) {
-    return __jsonResp({ ok: false, error: e.message }, 400);
-  }
-}
-
-  // 8) Auto SSR for /store and /store/:slug
+  // 13) Auto SSR for /store and /store/:slug
   if ((path === "/store" || path === "/store/" || path.startsWith("/store/")) && request.method === "GET") {
     const slug = path.startsWith("/store/") ? decodeURIComponent(path.split("/")[2] || "") : "";
     const data = await __getStoreData(env);
