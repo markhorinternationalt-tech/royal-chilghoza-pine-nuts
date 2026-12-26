@@ -4689,6 +4689,7 @@ function handleRoute() {
         account: "98480105697692",
         iban: String(pay.bankIban || "PK84MEZN0098480105697692").trim(),
         branch: "Chilas Branch",
+        logo: "",
         qr: "",
         visible: true
       },
@@ -4700,6 +4701,7 @@ function handleRoute() {
         account: String(pay.easypaisa || "03336665688").trim(),
         iban: "PK11TMFB0000000031479937",
         branch: "",
+        logo: "",
         qr: String(pay.raastQrUrl || "").trim(),
         visible: true
       }
@@ -4713,6 +4715,7 @@ function handleRoute() {
         account: String(pay.jazzcash).trim(),
         iban: "",
         branch: "",
+        logo: "",
         qr: "",
         visible: true
       });
@@ -4726,6 +4729,7 @@ function handleRoute() {
         account: String(pay.sadapay).trim(),
         iban: "",
         branch: "",
+        logo: "",
         qr: "",
         visible: true
       });
@@ -4753,23 +4757,34 @@ function handleRoute() {
 
     const channels = getActivePaymentChannels(s).filter(c => c && c.visible !== false);
 
-    const tabsHtml = channels.map((c, idx) => `
+    const tabsHtml = channels.map((c, idx) => {
+      const ico = c.logo
+        ? `<img src="${esc(c.logo)}" alt="" style="width:18px;height:18px;border-radius:4px;object-fit:contain;background:#fff;vertical-align:middle;" onerror="this.style.display='none'">`
+        : (/bank|meezan|alfalah|hbl|ubl|mcb|allied|raast/i.test(c.name) ? "🏦" : "📱");
+      return `
       <button type="button" class="rc-ch-tab ${idx === 0 ? "active" : ""}" data-rc-ch="${esc(c.id)}">
-        ${/bank|meezan|hbl|ubl|mcb|alfalah|allied|raast/i.test(c.name) ? "🏦" : "📱"} ${esc(c.name)}
-      </button>
-    `).join("");
+        ${ico} <span>${esc(c.name)}</span>
+      </button>`;
+    }).join("");
 
     const panelsHtml = channels.length ? channels.map((c, idx) => {
       const qrData = String(c.iban || c.account || c.name || "").trim();
       const autoQr = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" + encodeURIComponent(qrData);
       const qrSrc = String(c.qr || "").trim() || autoQr;
+      const logoHtml = c.logo
+        ? `<img src="${esc(c.logo)}" alt="${esc(c.name)}" style="width:44px;height:44px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid #d4af37;padding:2px;flex-shrink:0;" onerror="this.style.display='none'">`
+        : `<div style="width:42px;height:42px;border-radius:10px;background:#062113;color:#d4af37;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">${/bank|meezan|alfalah|hbl|ubl|mcb|allied/i.test(c.name) ? "🏦" : "📱"}</div>`;
+
       return `
       <div class="rc-ch-panel" data-rc-ch-panel="${esc(c.id)}" style="display:${idx === 0 ? "block" : "none"};">
         <div class="rc-acc-card">
-          <div>
-            ${c.badge ? `<span class="rc-acc-badge">${esc(c.badge)}</span>` : ""}
-            <div class="rc-acc-name">${esc(c.name)}</div>
-            <div class="rc-acc-title">${esc(c.title || "")}${c.branch ? ` · ${esc(c.branch)}` : ""}</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+            ${logoHtml}
+            <div style="min-width:0;">
+              ${c.badge ? `<span class="rc-acc-badge">${esc(c.badge)}</span>` : ""}
+              <div class="rc-acc-name">${esc(c.name)}</div>
+              <div class="rc-acc-title" style="margin-bottom:0;">${esc(c.title || "")}${c.branch ? ` · ${esc(c.branch)}` : ""}</div>
+            </div>
           </div>
 
           ${c.account ? `
@@ -4816,20 +4831,29 @@ function handleRoute() {
           box-shadow:0 24px 60px rgba(0,0,0,0.85), 0 0 30px rgba(212,175,55,0.12);
           font-family:${baseFont};
         }
-        .rc-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid rgba(212,175,55,0.22); }
+        .rc-top { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid rgba(212,175,55,0.22); }
         .rc-brand-mini { font-size:.66rem; letter-spacing:2px; color:#d4af37; text-transform:uppercase; font-weight:700; }
-        .rc-title { margin:2px 0 0; font-size:1.18rem; color:#f4f1e9; font-weight:800; font-family:var(--heading-font,'Playfair Display',serif); }
+        .rc-title { margin:2px 0 0; font-size:1.15rem; color:#f4f1e9; font-weight:800; font-family:var(--heading-font,'Playfair Display',serif); }
+        .rc-help-pill { border:1px solid rgba(212,175,55,0.55); background:rgba(212,175,55,0.12); color:#f5df86; border-radius:99px; padding:5px 10px; font-size:.72rem; font-weight:800; cursor:pointer; }
         .rc-close { width:34px; height:34px; border-radius:50%; border:1px solid rgba(212,175,55,0.45); background:rgba(212,175,55,0.1); color:#d4af37; font-size:1rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-        .rc-prod-bar { display:flex; gap:12px; align-items:center; background:rgba(255,255,255,0.04); border:1px solid rgba(212,175,55,0.3); border-radius:14px; padding:10px; margin-bottom:14px; }
+        .rc-help-box { display:none; margin-bottom:12px; padding:10px; border-radius:12px; background:rgba(2,14,8,0.9); border:1px solid rgba(212,175,55,0.45); }
+        .rc-help-chips { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
+        .rc-help-chip { border:1px solid rgba(212,175,55,0.4); background:rgba(212,175,55,0.1); color:#f5df86; border-radius:99px; padding:4px 9px; font-size:.7rem; cursor:pointer; font-weight:700; }
+        .rc-prod-bar { display:flex; gap:12px; align-items:center; background:rgba(255,255,255,0.04); border:1px solid rgba(212,175,55,0.3); border-radius:14px; padding:10px; margin-bottom:12px; }
         .rc-prod-thumb { width:56px; height:56px; border-radius:10px; border:1px solid rgba(212,175,55,0.4); background:rgba(212,175,55,0.08); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; font-size:1.5rem; }
         .rc-prod-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
-        .rc-lbl { display:block; font-size:.76rem; font-weight:700; color:#d4af37; margin:10px 0 5px; letter-spacing:.3px; }
+        .rc-lbl-row { display:flex; justify-content:space-between; align-items:center; margin:10px 0 5px; gap:6px; }
+        .rc-lbl { font-size:.76rem; font-weight:700; color:#d4af37; letter-spacing:.3px; }
+        .rc-chk { font-size:.7rem; font-weight:800; color:#9ca3af; }
+        .rc-chk.ok { color:#4ade80; }
+        .rc-chk.warn { color:#fbbf24; }
         .rc-inp {
           width:100%; padding:10px 12px; border-radius:10px;
           border:1px solid rgba(212,175,55,0.32); background:rgba(2,14,8,0.85);
           color:#fff; font-size:.9rem; outline:none; transition:border-color .2s;
         }
         .rc-inp:focus { border-color:#d4af37; box-shadow:0 0 0 2px rgba(212,175,55,0.18); }
+        .rc-inp.valid { border-color:#22c55e; }
         .rc-inp::placeholder { color:rgba(244,241,233,0.4); }
         .rc-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
         @media(max-width:420px){ .rc-grid-2 { grid-template-columns:1fr; } }
@@ -4871,13 +4895,13 @@ function handleRoute() {
 
         .rc-pay-box { margin-top:10px; padding:12px; border-radius:14px; background:rgba(2,14,8,0.75); border:1px dashed rgba(212,175,55,0.55); }
         .rc-amt-banner { background:rgba(212,175,55,0.12); border:1px solid rgba(212,175,55,0.35); border-radius:10px; padding:9px 12px; text-align:center; font-size:.9rem; font-weight:800; color:#f5df86; margin-bottom:10px; }
-        .rc-ch-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
-        .rc-ch-tab { flex:1; min-width:110px; padding:8px 10px; border-radius:9px; border:1px solid rgba(212,175,55,0.35); background:rgba(255,255,255,0.04); color:#d4af37; font-size:.8rem; font-weight:800; cursor:pointer; }
+        .rc-ch-tabs { display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:7px; margin-bottom:10px; }
+        .rc-ch-tab { display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 8px; border-radius:9px; border:1px solid rgba(212,175,55,0.35); background:rgba(255,255,255,0.04); color:#d4af37; font-size:.78rem; font-weight:800; cursor:pointer; }
         .rc-ch-tab.active { background:#d4af37; color:#03120a; border-color:#f5df86; }
         .rc-acc-card { background:#f8f5ec; color:#0a1c11; border-radius:12px; padding:12px; border:1.5px solid #d4af37; }
-        .rc-acc-badge { display:inline-block; background:#062113; color:#d4af37; font-size:.64rem; font-weight:800; padding:2px 8px; border-radius:99px; text-transform:uppercase; }
-        .rc-acc-name { font-size:1rem; font-weight:900; color:#062113; margin-top:4px; }
-        .rc-acc-title { font-size:.78rem; font-weight:700; color:#3a5243; margin-bottom:8px; }
+        .rc-acc-badge { display:inline-block; background:#062113; color:#d4af37; font-size:.62rem; font-weight:800; padding:2px 8px; border-radius:99px; text-transform:uppercase; }
+        .rc-acc-name { font-size:1rem; font-weight:900; color:#062113; margin-top:3px; }
+        .rc-acc-title { font-size:.76rem; font-weight:700; color:#3a5243; }
         .rc-copy-row { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; border:1px solid #dfd7c2; border-radius:8px; padding:7px 10px; margin-bottom:6px; }
         .rc-copy-lbl { display:block; font-size:.66rem; color:#666; font-weight:700; }
         .rc-copy-val { font-size:.86rem; color:#062113; word-break:break-all; }
@@ -4917,7 +4941,24 @@ function handleRoute() {
             <div class="rc-brand-mini">Royal Chilghoza · Checkout</div>
             <h3 class="rc-title">${tt("Complete Your Order", "اپنا آرڈر مکمل کریں", "完成您的订单")}</h3>
           </div>
-          <button type="button" id="rcCloseBtn" class="rc-close" aria-label="Close">✕</button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="rcHelpBtn" class="rc-help-pill">🤖 ${tt("Help", "مدد", "帮助")}</button>
+            <button type="button" id="rcCloseBtn" class="rc-close" aria-label="Close">✕</button>
+          </div>
+        </div>
+
+        <div id="rcHelpDrawer" class="rc-help-box">
+          <div style="font-size:.75rem;color:#f5df86;font-weight:800;margin-bottom:6px;">🤖 ${tt("Royal Saver Help — Ask anything about ordering:", "رائل سیور ہیلپ — آرڈر کے حوالے سے پوچھیں:", "下单助手：")}</div>
+          <div class="rc-help-chips">
+            <button type="button" class="rc-help-chip" data-rc-q="${tt("How do I upload payment slip?", "پیمنٹ رسید کیسے لگائیں؟", "如何上传付款截图？")}">${tt("Payment Slip?", "پیمنٹ رسید؟", "付款截图？")}</button>
+            <button type="button" class="rc-help-chip" data-rc-q="${tt("How does Overseas delivery work?", "اوورسیز ڈلیوری کیسے ہوتی ہے؟", "国际快递怎么发货？")}">${tt("Overseas Shipping?", "اوورسیز؟", "国际物流？")}</button>
+            <button type="button" class="rc-help-chip" data-rc-q="${tt("When will my order be confirmed?", "آرڈر کنفرم کب ہوگا؟", "订单何时确认？")}">${tt("Confirmation?", "کنفرمیشن؟", "订单确认？")}</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input id="rcHelpInput" class="rc-inp" style="padding:7px 10px;font-size:.8rem;" placeholder="${tt("Type your question...", "اپنا سوال لکھیں...", "输入问题...")}">
+            <button type="button" id="rcHelpSend" style="border:none;background:#d4af37;color:#03120a;border-radius:9px;padding:0 12px;font-weight:800;font-size:.78rem;cursor:pointer;">${tt("Ask", "پوچھیں", "提问")}</button>
+          </div>
+          <div id="rcHelpAns" style="margin-top:7px;font-size:.78rem;color:#bbf7d0;line-height:1.45;"></div>
         </div>
 
         <div class="rc-prod-bar">
@@ -4936,16 +4977,22 @@ function handleRoute() {
 
         <div class="rc-grid-2">
           <div>
-            <label class="rc-lbl">${tt("Full Name *", "مکمل نام *", "姓名 *")}</label>
+            <div class="rc-lbl-row">
+              <label class="rc-lbl">${tt("Full Name *", "مکمل نام *", "姓名 *")}</label>
+              <span class="rc-chk" id="chkName"></span>
+            </div>
             <input id="rcName" class="rc-inp" type="text" placeholder="${tt("Your full name", "آپ کا نام", "您的姓名")}">
           </div>
           <div>
-            <label class="rc-lbl">${tt("WhatsApp / Mobile *", "واٹس ایپ / موبائل *", "WhatsApp / 手机号 *")}</label>
+            <div class="rc-lbl-row">
+              <label class="rc-lbl">${tt("WhatsApp / Mobile *", "واٹس ایپ / موبائل *", "WhatsApp / 手机号 *")}</label>
+              <span class="rc-chk" id="chkPhone"></span>
+            </div>
             <input id="rcPhone" class="rc-inp" type="tel" dir="ltr" placeholder="03XXXXXXXXX" style="text-align:left;">
           </div>
         </div>
 
-        <label class="rc-lbl">${tt("Delivery Method", "ڈیلیوری کا طریقہ منتخب کریں", "选择配送方式")}</label>
+        <div class="rc-lbl-row"><label class="rc-lbl">${tt("Delivery Method", "ڈیلیوری کا طریقہ منتخب کریں", "选择配送方式")}</label></div>
         <input type="hidden" id="rcDelivery" value="COD All Pakistan">
         <div class="rc-del-grid" id="rcDeliveryCards">
           <button type="button" class="rc-del-card active" data-del-val="COD All Pakistan">
@@ -4984,11 +5031,16 @@ function handleRoute() {
 
         <div class="rc-grid-2">
           <div>
-            <label class="rc-lbl" id="rcCityLabel">${tt("City / District", "شہر / ضلع", "城市 / 地区")}</label>
+            <div class="rc-lbl-row">
+              <label class="rc-lbl" id="rcCityLabel">${tt("City / District", "شہر / ضلع", "城市 / 地区")}</label>
+              <span class="rc-chk" id="chkCity"></span>
+            </div>
             <input id="rcCity" class="rc-inp" type="text" placeholder="${tt("e.g. Islamabad, Lahore", "مثلاً اسلام آباد، لاہور", "例如：北京 / 迪拜")}">
           </div>
           <div>
-            <label class="rc-lbl">${tt("Quantity (Kg / Packs)", "مقدار (کلو / پیک)", "数量 (公斤/包)")}</label>
+            <div class="rc-lbl-row">
+              <label class="rc-lbl">${tt("Quantity (Kg / Packs)", "مقدار (کلو / پیک)", "数量 (公斤/包)")}</label>
+            </div>
             <div class="rc-qty-row">
               <button type="button" class="rc-qty-btn" id="rcQtyMinus">−</button>
               <input id="rcQty" class="rc-inp" type="number" min="0.5" step="0.5" value="1" style="text-align:center;font-weight:800;">
@@ -4997,22 +5049,25 @@ function handleRoute() {
           </div>
         </div>
 
-        <label class="rc-lbl">${tt("Complete Address *", "مکمل پتہ *", "详细收货地址 *")}</label>
-        <textarea id="rcAddress" class="rc-inp" rows="2" placeholder="${tt("House, street, area, landmark...", "مکان نمبر، گلی، علاقہ، قریبی مشہور جگہ...", "门牌号、街道、区域...")}"></textarea>
+        <div class="rc-lbl-row">
+          <label class="rc-lbl">${tt("Complete Address *", "مکمل پتہ *", "详细收货地址 *")}</label>
+          <span class="rc-chk" id="chkAddress"></span>
+        </div>
+        <textarea id="rcAddress" class="rc-inp" rows="2" placeholder="${tt("House, street, area, famous landmark...", "مکان نمبر، گلی، علاقہ، قریبی مشہور جگہ...", "门牌号、街道、区域...")}"></textarea>
 
         <div id="rcOverseasNotice" class="rc-overseas-box">
           <div class="rc-overseas-title">⚠️ ${tt("Overseas Confirmation Required Before Payment", "اوورسیز آرڈر: پیمنٹ سے پہلے واٹس ایپ کنفرمیشن لازمی ہے", "海外订单：付款前需通过 WhatsApp 确认")}</div>
           <p class="rc-overseas-text">
             ${tt(
-              "Please do NOT pay yet. International shipping charges and estimated arrival time depend on your country and parcel weight. First confirm your order on WhatsApp — once our team fixes the shipping charges and arrival time with you, you will pay the final total (Product + Delivery Charges).",
-              "براہِ کرم ابھی کوئی ادائیگی نہ کریں! انٹرنیشنل ڈیلیوری چارجز اور پارسل پہنچنے کا وقت (Arrival Time) آپ کے ملک اور وزن کے مطابق طے ہوتا ہے۔ پہلے واٹس ایپ پر رابطہ کریں؛ ڈیلیوری چارجز اور وقت فکس ہونے کے بعد آپ پروڈکٹ اور ڈیلیوری چارجز سمیت مکمل رقم ادا کریں گے۔",
-              "请暂时不要付款！国际运费和预计到达时间取决于您的国家和重量。请先通过 WhatsApp 确认运费和到达时间，确认后再支付产品及运费总额。"
+              "Please do NOT pay yet. International shipping charges and estimated arrival time depend on your country and parcel weight. First send your request on WhatsApp — once our team fixes shipping charges & arrival time with you, you will pay the final total.",
+              "براہِ کرم ابھی کوئی ادائیگی نہ کریں! انٹرنیشنل ڈیلیوری چارجز اور پہنچنے کا وقت آپ کے ملک اور وزن کے مطابق طے ہوتا ہے۔ پہلے واٹس ایپ پر درخواست بھیجیں؛ چارجز اور وقت طے ہونے کے بعد مکمل ادائیگی کریں۔",
+              "请暂时不要付款！国际运费和预计到达时间取决于您的国家和重量。请先通过 WhatsApp 确认运费和到达时间后再付款。"
             )}
           </p>
         </div>
 
         <div id="rcPaymentSection">
-          <label class="rc-lbl">${tt("Payment Option", "پیمنٹ کا طریقہ منتخب کریں", "选择付款方式")}</label>
+          <div class="rc-lbl-row"><label class="rc-lbl">${tt("Payment Option", "پیمنٹ کا طریقہ منتخب کریں", "选择付款方式")}</label></div>
           <input type="hidden" id="rcPayment" value="${channels.length ? "full_online" : "cod_only"}">
           <div class="rc-pay-cards">
             <button type="button" class="rc-pay-card ${channels.length ? "active" : ""}" data-rc-pay="full_online">
@@ -5032,19 +5087,25 @@ function handleRoute() {
             <div id="rcChPanels">${panelsHtml}</div>
 
             ${channels.length ? `
-            <label class="rc-lbl" style="margin-top:10px;">1. ${tt("Payment Slip / Screenshot", "1. ادائیگی کی سلپ / اسکرین شاٹ", "1. 付款截图")}</label>
+            <div class="rc-lbl-row" style="margin-top:10px;">
+              <label class="rc-lbl">1. ${tt("Payment Slip / Screenshot", "1. ادائیگی کی سلپ / اسکرین شاٹ", "1. 付款截图")}</label>
+              <span class="rc-chk" id="chkSlip"></span>
+            </div>
             <input id="rcSlip" class="rc-inp" type="file" accept="image/*" style="padding:8px;">
-            <div id="rcOcrStatus" style="font-size:.73rem;color:#c8c2b2;margin:5px 0;">${tt("Attach payment screenshot — TID will be detected automatically.", "رسید منتخب کریں، TID خودکار پڑھ لیا جائے گا۔", "选择截图后自动读取交易号。")}</div>
+            <div id="rcOcrStatus" style="font-size:.73rem;color:#c8c2b2;margin:5px 0;">${tt("Attach payment screenshot — AI will verify receipt & detect TID.", "رسید منتخب کریں — AI خودکار تصدیق اور TID ریڈ کرے گا۔", "选择截图后 AI 将自动识别验证。")}</div>
             <img id="rcSlipPreview" style="display:none;width:100%;max-height:170px;object-fit:contain;border:1px solid rgba(212,175,55,0.4);border-radius:10px;margin-bottom:8px;background:#020d07;" alt="receipt preview">
 
-            <label class="rc-lbl">2. ${tt("Transaction ID / TID", "2. ٹرانزیکشن آئی ڈی (TID)", "2. 交易号 (TID)")}</label>
+            <div class="rc-lbl-row">
+              <label class="rc-lbl">2. ${tt("Transaction ID / TID", "2. ٹرانزیکشن آئی ڈی (TID)", "2. 交易号 (TID)")}</label>
+              <span class="rc-chk" id="chkTid"></span>
+            </div>
             <input id="rcTid" class="rc-inp" type="text" dir="ltr" placeholder="TID / Ref No" style="text-align:left;">
             ` : ""}
           </div>
         </div>
 
         <button type="button" id="rcSubmitBtn" class="rc-submit">
-          ${tt("Place Order (Confirm via WhatsApp / Portal)", "آرڈر مکمل کریں (واٹس ایپ / پورٹل)", "提交订单 (WhatsApp / 门户确认)")}
+          ${tt("Submit Order Request", "آرڈر کی درخواست بھیجیں", "提交订单申请")}
         </button>
         <div id="rcMsg" style="margin-top:10px;font-size:.82rem;font-weight:700;text-align:center;"></div>
       </div>
@@ -5058,11 +5119,46 @@ function handleRoute() {
     }
     modal.querySelector("#rcCloseBtn").onclick = closeCheckout;
 
+    // Customer Helper AI Drawer
+    const helpBtn = modal.querySelector("#rcHelpBtn");
+    const helpDrawer = modal.querySelector("#rcHelpDrawer");
+    const helpInput = modal.querySelector("#rcHelpInput");
+    const helpSend = modal.querySelector("#rcHelpSend");
+    const helpAns = modal.querySelector("#rcHelpAns");
+
+    async function askCustomerHelper(q) {
+      if (!q) return;
+      helpAns.style.color = "#f5df86";
+      helpAns.textContent = "⏳ " + tt("Royal Saver Help is checking...", "مدد لوڈ ہو رہی ہے...", "正在查询...");
+      try {
+        const r = await fetch("/api/customer-help", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: q, lang })
+        });
+        const d = await r.json();
+        helpAns.style.color = "#bbf7d0";
+        helpAns.textContent = "🤖 " + (d.reply || "WhatsApp: +92 333 6665688");
+      } catch (e) {
+        helpAns.textContent = "WhatsApp: +92 333 6665688";
+      }
+    }
+    helpBtn.onclick = () => {
+      helpDrawer.style.display = helpDrawer.style.display === "block" ? "none" : "block";
+    };
+    helpSend.onclick = () => askCustomerHelper(helpInput.value.trim());
+    modal.querySelectorAll("[data-rc-q]").forEach(b => {
+      b.onclick = () => askCustomerHelper(b.dataset.rcQ);
+    });
+
     const delInput = modal.querySelector("#rcDelivery");
     const paySection = modal.querySelector("#rcPaymentSection");
     const overseasBox = modal.querySelector("#rcOverseasNotice");
     const cityLabel = modal.querySelector("#rcCityLabel");
     const cityInput = modal.querySelector("#rcCity");
+    const nameInput = modal.querySelector("#rcName");
+    const phoneInput = modal.querySelector("#rcPhone");
+    const addrInput = modal.querySelector("#rcAddress");
     const submitBtn = modal.querySelector("#rcSubmitBtn");
     const payInput = modal.querySelector("#rcPayment");
     const payBox = modal.querySelector("#rcPayBox");
@@ -5076,10 +5172,67 @@ function handleRoute() {
 
     let slipFile = null;
     let slipUrl = "";
+    let lastSlipAi = null;
 
     function isOverseasSelected() {
       return delInput.value === "Overseas Pakistan Post";
     }
+
+    // Live Green Checkmarks Validation
+    function validateFields() {
+      const nVal = nameInput.value.trim();
+      const chkName = modal.querySelector("#chkName");
+      if (nVal.length >= 3) {
+        chkName.className = "rc-chk ok"; chkName.textContent = "✓ OK"; nameInput.classList.add("valid");
+      } else {
+        chkName.className = "rc-chk"; chkName.textContent = nVal ? tt("Full name", "پورا نام لکھیں", "全名") : ""; nameInput.classList.remove("valid");
+      }
+
+      const pDigits = phoneInput.value.replace(/\D/g, "");
+      const chkPhone = modal.querySelector("#chkPhone");
+      const minLen = isOverseasSelected() ? 7 : 10;
+      if (pDigits.length >= minLen) {
+        chkPhone.className = "rc-chk ok"; chkPhone.textContent = "✓ Valid"; phoneInput.classList.add("valid");
+      } else {
+        chkPhone.className = pDigits.length > 0 ? "rc-chk warn" : "rc-chk";
+        chkPhone.textContent = pDigits.length > 0 ? tt("Enter valid number", "درست نمبر لکھیں", "格式有误") : "";
+        phoneInput.classList.remove("valid");
+      }
+
+      const cVal = cityInput.value.trim();
+      const chkCity = modal.querySelector("#chkCity");
+      if (cVal.length >= 2) {
+        chkCity.className = "rc-chk ok"; chkCity.textContent = "✓"; cityInput.classList.add("valid");
+      } else {
+        chkCity.className = "rc-chk"; chkCity.textContent = ""; cityInput.classList.remove("valid");
+      }
+
+      const aVal = addrInput.value.trim();
+      const chkAddr = modal.querySelector("#chkAddress");
+      if (aVal.length >= 15) {
+        chkAddr.className = "rc-chk ok"; chkAddr.textContent = "✓ " + tt("Clear Address", "بہترین پتہ", "地址清晰"); addrInput.classList.add("valid");
+      } else if (aVal.length > 0) {
+        chkAddr.className = "rc-chk warn"; chkAddr.textContent = tt("Add area & landmark", "علاقہ اور مشہور جگہ لکھیں", "请补充地标"); addrInput.classList.remove("valid");
+      } else {
+        chkAddr.className = "rc-chk"; chkAddr.textContent = ""; addrInput.classList.remove("valid");
+      }
+
+      if (tidInput) {
+        const tVal = tidInput.value.trim();
+        const chkTid = modal.querySelector("#chkTid");
+        if (tVal.length >= 6) {
+          chkTid.className = "rc-chk ok"; chkTid.textContent = "✓"; tidInput.classList.add("valid");
+        } else {
+          chkTid.className = "rc-chk"; chkTid.textContent = ""; tidInput.classList.remove("valid");
+        }
+      }
+    }
+
+    nameInput.addEventListener("input", validateFields);
+    phoneInput.addEventListener("input", validateFields);
+    cityInput.addEventListener("input", validateFields);
+    addrInput.addEventListener("input", validateFields);
+    if (tidInput) tidInput.addEventListener("input", validateFields);
 
     function refreshUI() {
       const qty = Math.max(0.5, parseFloat(qtyInput.value || 1) || 1);
@@ -5109,14 +5262,14 @@ function handleRoute() {
         cityLabel.textContent = tt("Country & City *", "ملک اور شہر *", "国家与城市 *");
         cityInput.placeholder = tt("e.g. UAE - Dubai / UK - London", "مثلاً دبئی، لندن، امریکہ", "例如：阿联酋迪拜 / 美国");
         submitBtn.classList.add("overseas");
-        submitBtn.textContent = "💬 " + tt("Confirm Shipping & Arrival Time on WhatsApp", "واٹس ایپ پر ڈیلیوری چارجز اور وقت کنفرم کریں", "在 WhatsApp 确认国际运费与到达时间");
+        submitBtn.textContent = "💬 " + tt("Request Shipping & Time on WhatsApp", "واٹس ایپ پر ڈیلیوری چارجز اور وقت معلوم کریں", "在 WhatsApp 咨询运费与时间");
       } else {
         paySection.style.display = "block";
         overseasBox.style.display = "none";
         cityLabel.textContent = tt("City / District", "شہر / ضلع", "城市 / 地区");
         cityInput.placeholder = tt("e.g. Islamabad, Lahore", "مثلاً اسلام آباد، لاہور", "城市 / 地区");
         submitBtn.classList.remove("overseas");
-        submitBtn.textContent = tt("Place Order (Confirm via WhatsApp / Portal)", "آرڈر مکمل کریں (واٹس ایپ / پورٹل)", "提交订单 (WhatsApp / 门户确认)");
+        submitBtn.textContent = tt("Submit Order Request", "آرڈر کی درخواست بھیجیں", "提交订单申请");
 
         if (payInput.value === "cod_only") {
           payBox.style.display = "none";
@@ -5125,6 +5278,7 @@ function handleRoute() {
           payAmountLine.textContent = tt("Advance / Online Amount to Pay: ", "ایڈوانس / آن لائن رقم: ", "需支付预付款金额: ") + money(onlineTotal);
         }
       }
+      validateFields();
     }
 
     modal.querySelectorAll(".rc-del-card").forEach(card => {
@@ -5205,7 +5359,7 @@ function handleRoute() {
           const reader = new FileReader();
           reader.onload = (e) => {
             img.onload = () => {
-              const maxW = 700;
+              const maxW = 800;
               const scale = Math.min(1, maxW / img.width);
               const w = Math.round(img.width * scale);
               const h = Math.round(img.height * scale);
@@ -5216,7 +5370,7 @@ function handleRoute() {
               canvas.toBlob((blob) => {
                 if (!blob) { resolve(file); return; }
                 resolve(new File([blob], "slip.jpg", { type: "image/jpeg" }));
-              }, "image/jpeg", 0.42);
+              }, "image/jpeg", 0.55);
             };
             img.onerror = () => resolve(file);
             img.src = e.target.result;
@@ -5230,50 +5384,91 @@ function handleRoute() {
     if (slipInput) {
       slipInput.onchange = async () => {
         const f = slipInput.files && slipInput.files[0];
-        if (!f) { slipFile = null; slipUrl = ""; slipPreview.style.display = "none"; return; }
+        const chkSlip = modal.querySelector("#chkSlip");
+        if (!f) {
+          slipFile = null; slipUrl = ""; lastSlipAi = null;
+          slipPreview.style.display = "none";
+          if (chkSlip) { chkSlip.className = "rc-chk"; chkSlip.textContent = ""; }
+          return;
+        }
         slipFile = f;
         slipPreview.src = URL.createObjectURL(f);
         slipPreview.style.display = "block";
         slipUrl = "";
-        ocrStatus.textContent = tt("Uploading receipt...", "رسید اپ لوڈ ہو رہی ہے...", "正在上传截图...");
+        lastSlipAi = null;
+        ocrStatus.style.color = "#f5df86";
+        ocrStatus.textContent = "⏳ " + tt("Uploading & checking receipt with AI...", "رسید اپ لوڈ اور AI سے چیک ہو رہی ہے...", "正在上传并使用 AI 验证截图...");
+
         try {
           const compFile = await compressSlipForUpload(f);
           const fdx = new FormData();
           fdx.append("file", compFile);
           const upR = await fetch("/api/store/slip-upload", { method: "POST", body: fdx });
           const upD = await upR.json();
-          if (upD && upD.ok && upD.url) slipUrl = upD.url;
+          if (upD && upD.ok && upD.url) {
+            slipUrl = upD.url;
+            lastSlipAi = upD.slipAi || null;
+          }
         } catch (upErr) { console.error("slip upload:", upErr); }
 
-        ocrStatus.textContent = tt("Reading TID...", "TID پڑھی جا رہی ہے...", "正在读取交易号...");
-        try {
-          await loadTesseract();
-          const res = await window.Tesseract.recognize(f, "eng");
-          const text = (res && res.data && res.data.text) || "";
-          const nums = text.match(/\b\d{8,15}\b/g) || [];
-          if (nums.length) {
-            tidInput.value = nums[0];
-            ocrStatus.textContent = "✅ " + tt("TID detected: ", "TID مل گئی: ", "已识别交易号: ") + nums[0];
-          } else {
-            ocrStatus.textContent = tt("Could not read TID, please type manually.", "TID نہیں پڑھی جا سکی، براہ کرم خود لکھیں۔", "无法读取交易号，请手动输入。");
+        if (lastSlipAi && lastSlipAi.checked) {
+          if (lastSlipAi.verdict === "FAKE_OR_UNRELATED") {
+            ocrStatus.style.color = "#fca5a5";
+            ocrStatus.textContent = "⚠️ " + tt("This does not look like a bank/wallet receipt. Please attach a genuine payment screenshot.", "یہ بینک یا ایزی پیسہ کی اصل رسید نہیں لگ رہی! براہ کرم اصلی رسید لگائیں۔", "这看起来不是有效的付款截图，请上传真实的银行/钱包转账截图。");
+            if (chkSlip) { chkSlip.className = "rc-chk warn"; chkSlip.textContent = "⚠ Invalid Slip"; }
+            return;
           }
-        } catch (e) {
-          ocrStatus.textContent = tt("Please type TID manually.", "براہ کرم TID خود لکھیں۔", "请手动输入交易号。");
+          if (lastSlipAi.isReceipt) {
+            if (lastSlipAi.tid && !tidInput.value.trim()) {
+              tidInput.value = lastSlipAi.tid;
+              validateFields();
+            }
+            ocrStatus.style.color = "#86efac";
+            ocrStatus.textContent = "✅ " + tt("AI Receipt Detected: ", "رسید کی شناخت ہو گئی: ", "AI 已识别截图: ") +
+              (lastSlipAi.bankOrApp || "Bank") +
+              (lastSlipAi.amountPkr ? " · Rs." + lastSlipAi.amountPkr : "") +
+              (lastSlipAi.tid ? " · TID: " + lastSlipAi.tid : "");
+            if (chkSlip) { chkSlip.className = "rc-chk ok"; chkSlip.textContent = "✓ Receipt OK"; }
+            if (tidInput.value.trim()) return;
+          }
+        }
+
+        // Fallback OCR if TID still empty
+        if (!tidInput.value.trim()) {
+          ocrStatus.style.color = "#c8c2b2";
+          ocrStatus.textContent = tt("Reading TID...", "TID پڑھی جا رہی ہے...", "正在读取交易号...");
+          try {
+            await loadTesseract();
+            const res = await window.Tesseract.recognize(f, "eng");
+            const text = (res && res.data && res.data.text) || "";
+            const nums = text.match(/\b\d{8,15}\b/g) || [];
+            if (nums.length) {
+              tidInput.value = nums[0];
+              validateFields();
+              ocrStatus.style.color = "#86efac";
+              ocrStatus.textContent = "✅ " + tt("TID detected: ", "TID مل گئی: ", "已识别交易号: ") + nums[0];
+              if (chkSlip) { chkSlip.className = "rc-chk ok"; chkSlip.textContent = "✓ Attached"; }
+            } else {
+              ocrStatus.textContent = tt("Could not auto-read TID, please type manually.", "TID خود نہیں پڑھی جا سکی، براہ کرم خود لکھیں۔", "无法自动读取交易号，请手动输入。");
+            }
+          } catch (e) {
+            ocrStatus.textContent = tt("Please type TID manually.", "براہ کرم TID خود لکھیں۔", "请手动输入交易号。");
+          }
         }
       };
     }
 
     submitBtn.onclick = async () => {
       const msg = modal.querySelector("#rcMsg");
-      const name = modal.querySelector("#rcName").value.trim();
-      const phone = modal.querySelector("#rcPhone").value.trim();
+      const name = nameInput.value.trim();
+      const phone = phoneInput.value.trim();
       const city = cityInput.value.trim();
-      const address = modal.querySelector("#rcAddress").value.trim();
+      const address = addrInput.value.trim();
       const deliveryMethod = delInput.value;
       const overseas = isOverseasSelected();
       const qty = Math.max(0.5, parseFloat(qtyInput.value || 1) || 1);
-      const paymentMode = overseas ? "cod_only" : payInput.value;
-      const paymentChannel = overseas ? "Overseas WhatsApp Confirmation" : (payChannelInput ? payChannelInput.value : "");
+      const paymentMode = overseas ? "overseas_quote" : payInput.value;
+      const paymentChannel = overseas ? "Overseas WhatsApp Quote" : (payChannelInput ? payChannelInput.value : "");
       const paymentTid = overseas ? "SHIPPING_TBD" : (tidInput ? tidInput.value.trim() : "");
 
       if (!name || !phone || !address || (overseas && !city)) {
@@ -5290,16 +5485,15 @@ function handleRoute() {
           msg.textContent = tt("❌ Please attach payment slip or enter TID.", "❌ براہ کرم پیمنٹ کی سلپ لگائیں یا TID لکھیں۔", "❌ 请上传付款截图或填写交易号。");
           return;
         }
-        const confirmText = tt(
-          "Please confirm:\nName: " + name + "\nChannel: " + paymentChannel + "\nTID: " + (paymentTid || "(Receipt attached)") + "\n\nAre details correct?",
-          "تصدیق کریں:\nنام: " + name + "\nاکاؤنٹ: " + paymentChannel + "\nTID: " + (paymentTid || "(رسید منسلک)") + "\n\nکیا تفصیلات درست ہیں؟",
-          "请确认:\n姓名: " + name + "\n渠道: " + paymentChannel + "\n交易号: " + (paymentTid || "(已附截图)") + "\n\n信息是否正确？"
-        );
-        if (!confirm(confirmText)) return;
+        if (lastSlipAi && lastSlipAi.verdict === "FAKE_OR_UNRELATED") {
+          msg.style.color = "#f87171";
+          msg.textContent = tt("❌ Attached image is not a valid payment receipt. Please upload your bank/wallet screenshot.", "❌ منسلک تصویر بینک کی رسید نہیں ہے۔ براہ کرم اصلی پیمنٹ سلپ لگائیں۔", "❌ 附件不是有效的付款截图。");
+          return;
+        }
       }
 
       msg.style.color = "#d4af37";
-      msg.textContent = tt("Processing order...", "آرڈر محفوظ کیا جا رہا ہے...", "正在提交订单...");
+      msg.textContent = tt("Submitting order for verification...", "آرڈر تصدیق کے لیے بھیجا جا رہا ہے...", "正在提交订单...");
       submitBtn.disabled = true;
 
       try {
@@ -5315,7 +5509,8 @@ function handleRoute() {
             paymentMode,
             paymentChannel,
             paymentTid,
-            paymentSlip: overseas ? "" : (slipUrl || "")
+            paymentSlip: overseas ? "" : (slipUrl || ""),
+            slipAi: overseas ? null : lastSlipAi
           })
         });
         const d = await r.json();
@@ -5332,9 +5527,10 @@ function handleRoute() {
           filtered.unshift({
             id: d.orderId, token: d.token || "", total: d.total,
             portalUrl: d.portalUrl, product: product.name,
-            variant: product.variantLabel, qty: qty, at: Date.now()
+            variant: product.variantLabel, qty: qty, status: d.status, at: Date.now()
           });
           localStorage.setItem("royalMyOrders", JSON.stringify(filtered.slice(0, 30)));
+          localStorage.setItem("royalCustomerPhone", phone);
         } catch (e) {}
 
         const overseasWaText = encodeURIComponent(
@@ -5344,34 +5540,35 @@ function handleRoute() {
           `Name: ${name}\n` +
           `Country/City: ${city}\n` +
           `Address: ${address}\n\n` +
-          `⚠️ Please confirm International Shipping Charges & Estimated Arrival Time first so I can pay the complete total including delivery.`
+          `Please share International Shipping Charges & Estimated Arrival Time before payment.\n` +
+          `Order Status Link: ${d.portalUrl}`
         );
         const finalWaLink = overseas ? `https://wa.me/${waNumber}?text=${overseasWaText}` : d.whatsappLink;
 
         modal.querySelector(".rc-shell").innerHTML = `
           <div style="text-align:center;padding:8px 4px;">
-            <div style="font-size:2.4rem;margin-bottom:6px;">${overseas ? "✈️" : "✅"}</div>
-            <h3 style="margin:0 0 6px;color:#4ade80;">
+            <div style="font-size:2.4rem;margin-bottom:6px;">${overseas ? "✈️" : "⏳"}</div>
+            <h3 style="margin:0 0 6px;color:#f5df86;">
               ${overseas
                 ? tt("Overseas Request Registered:", "اوورسیز درخواست درج ہو گئی:", "海外订单咨询已登记:")
-                : tt("Order Placed Successfully:", "آرڈر کامیابی سے ہو گیا:", "下单成功:")} #${esc(d.orderId)}
+                : tt("Order Received (Verification Pending):", "آرڈر موصول (ایڈمن تصدیق باقی):", "订单已提交 (等待管理员审核):")} #${esc(d.orderId)}
             </h3>
-            <p style="font-size:.9rem;margin:6px 0;color:#f5df86;">
+            <p style="font-size:.9rem;margin:6px 0;color:#4ade80;">
               ${overseas
                 ? tt("Product Price:", "پروڈکٹ قیمت:", "产品价格:") + ` <b>${money(d.total)}</b> + ` + tt("Shipping (To be confirmed)", "ڈیلیوری چارجز (واٹس ایپ پر طے ہوں گے)", "运费待确认")
-                : tt("Total:", "کل رقم:", "总计:") + ` <b>${money(d.total)}</b>`}
+                : tt("Amount:", "کل رقم:", "总计:") + ` <b>${money(d.total)}</b>`}
             </p>
             <p style="font-size:.82rem;color:#d6d0c0;line-height:1.5;margin:8px 0 14px;">
               ${overseas
-                ? tt("Click below to send your details on WhatsApp. Do not pay until we confirm your shipping rate & arrival time.", "اب نیچے واٹس ایپ بٹن دبائیں۔ جب تک ہم ڈیلیوری چارجز اور پہنچنے کا وقت کنفرم نہ کریں، پیمنٹ نہ کریں۔", "请点击下方按钮在 WhatsApp 确认运费与到达时间后再付款。")
-                : tt("Please send your order on WhatsApp or open the Order Portal below to track your parcel.", "اب نیچے واٹس ایپ پر تصدیق بھیجیں یا آرڈر پورٹل میں اپنا پارسل ٹریک کریں۔", "请在 WhatsApp 发送订单，或打开订单门户追踪包裹。")}
+                ? tt("Send your request on WhatsApp below. Do NOT pay until we confirm shipping charges & arrival time.", "نیچے واٹس ایپ پر درخواست بھیجیں۔ جب تک ہم ڈیلیوری چارجز اور پہنچنے کا وقت فکس نہ کریں، پیمنٹ نہ کریں۔", "请在下方 WhatsApp 联系确认运费和到达时间后再付款。")
+                : tt("Our team will verify your payment / details and confirm your order shortly. You can send your details on WhatsApp or track live status below.", "ہماری ٹیم آپ کا بیلنس/TID اور تفصیلات چیک کر کے جلد آرڈر کنفرم کرے گی۔ آپ نیچے واٹس ایپ پر میسج بھیج سکتے ہیں یا اسٹیٹس دیکھ سکتے ہیں۔", "我们将在核对付款和信息后确认您的订单。您可在下方追踪状态或联系 WhatsApp。")}
             </p>
             <div style="display:flex;flex-direction:column;gap:9px;">
               <a href="${esc(finalWaLink)}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;text-align:center;padding:12px;border-radius:11px;font-weight:900;text-decoration:none;">
-                💬 ${overseas ? tt("Confirm Shipping & Time on WhatsApp", "واٹس ایپ پر ڈیلیوری چارجز کنفرم کریں", "在 WhatsApp 确认运费") : tt("Send Receipt / Confirm on WhatsApp", "واٹس ایپ پر بھیجیں", "在 WhatsApp 发送")}
+                💬 ${overseas ? tt("Request Shipping & Time on WhatsApp", "واٹس ایپ پر ڈیلیوری چارجز پوچھیں", "在 WhatsApp 咨询运费") : tt("Send Order / Slip on WhatsApp", "واٹس ایپ پر آرڈر / سلپ بھیجیں", "在 WhatsApp 发送")}
               </a>
               <a href="${esc(d.portalUrl)}" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;text-align:center;padding:12px;border-radius:11px;font-weight:900;text-decoration:none;">
-                📦 ${tt("Open Order Portal", "آرڈر پورٹل کھولیں", "打开订单门户")}
+                📦 ${tt("Track Order Status", "آرڈر کا اسٹیٹس دیکھیں", "追踪订单状态")}
               </a>
               <button type="button" id="rcDoneClose" style="background:rgba(255,255,255,0.08);color:#f4f1e9;border:1px solid rgba(212,175,55,0.35);padding:10px;border-radius:11px;font-weight:700;cursor:pointer;">
                 ${tt("Close", "بند کریں", "关闭")}
