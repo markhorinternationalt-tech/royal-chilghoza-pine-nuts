@@ -5011,7 +5011,7 @@ try {
     const city = modal.querySelector("#rcCity").value.trim();
     const address = modal.querySelector("#rcAddress").value.trim();
     const deliveryMethod = modal.querySelector("#rcDelivery").value;
-    const qty = Math.max(1, parseInt(modal.querySelector("#rcQty").value || 1, 10));
+    const qty = Math.max(0.5, parseFloat(modal.querySelector("#rcQty").value || 1) || 1);
     const paymentMode = modal.querySelector("#rcPayment").value;
     const payChannelEl = modal.querySelector("#rcPayChannel");
     const paymentChannel = payChannelEl ? payChannelEl.value : "";
