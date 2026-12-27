@@ -6833,6 +6833,28 @@ if (myOrdBtn) myOrdBtn.onclick = (e) => { e.preventDefault(); if (typeof window.
       <label>WhatsApp Number</label><input id="rmsSetWa" value="${esc(s.whatsapp || "923336665688")}">
       <label>Gold Color</label><input type="color" id="rmsSetGold" value="${esc(th.gold || "#d4af37")}">
       <label>Sale Badge Color</label><input type="color" id="rmsSetSale" value="${esc(th.sale || "#9b1b30")}">
+      <label>Store Background</label><input type="color" id="rmsSetBg" value="${esc(th.bg || "#07140c")}">
+<label>Card Background</label><input type="color" id="rmsSetCard" value="${esc(th.card || "#f7f3ea")}">
+<label>Card Text Color</label><input type="color" id="rmsSetTextDark" value="${esc(th.textDark || "#1a1a1a")}">
+<label>Caption Background (dim)</label><input type="color" id="rmsSetCapBg" value="${esc(th.capBg || "#0b1410")}">
+<label>Font Family</label>
+<select id="rmsSetFont" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+  <option value="'Inter',Arial,sans-serif" ${(th.fontBody||"").includes("Inter")?"selected":""}>Inter (Modern)</option>
+  <option value="'Playfair Display',serif" ${(th.fontBody||"").includes("Playfair")?"selected":""}>Playfair Display (Classic)</option>
+  <option value="'Noto Nastaliq Urdu',serif" ${(th.fontBody||"").includes("Nastaliq")?"selected":""}>Noto Nastaliq Urdu (اردو)</option>
+  <option value="'Noto Sans SC',sans-serif" ${(th.fontBody||"").includes("Noto Sans SC")?"selected":""}>Noto Sans SC (中文)</option>
+</select>
+<label>Font Size Scale</label>
+<select id="rmsSetFontSize" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+  <option value="0.9" ${th.fontScale=="0.9"?"selected":""}>Small</option>
+  <option value="1" ${(!th.fontScale||th.fontScale=="1")?"selected":""}>Normal</option>
+  <option value="1.15" ${th.fontScale=="1.15"?"selected":""}>Large</option>
+</select>
+<label>Theme Mode</label>
+<select id="rmsSetMode" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
+  <option value="dark" ${(th.mode||"dark")==="dark"?"selected":""}>Royal Dark</option>
+  <option value="light" ${th.mode==="light"?"selected":""}>Light (Comfortable)</option>
+</select>
       <label>COD Advance (PKR)</label><input type="number" id="rmsSetAdv" value="${Number(s.advanceAmount !== undefined ? s.advanceAmount : 500)}">
       <label>Online / Advance Payment Discount (PKR)</label><input type="number" id="rmsSetDisc" value="${Number(s.onlineDiscount !== undefined ? s.onlineDiscount : 200)}">
       <div class="rms-modal-actions">
