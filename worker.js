@@ -2966,36 +2966,63 @@ Be concise, practical, and write in language: ${lang}. WhatsApp: +92 333 6665688
   }
 
   // 10) Public Review Submit (Pending Admin Approval)
-  if (path === "/api/store/review" && request.method === "POST") {
-    try {
-      const body = await request.json();
-      const name = String(body.name || "").trim();
-      const text = String(body.text || "").trim();
-      const rating = Math.min(5, Math.max(1, parseInt(body.rating || 5, 10) || 5));
-      if (!name || !text) return __jsonResp({ ok: false, error: "Name and review text required." }, 400);
+  // 10) Public Review Submit (Delivered Orders Only + Pending Admin Approval)
+if (path === "/api/store/review" && request.method === "POST") {
+  try {
+    const body = await request.json();
+    const orderId = String(body.orderId || "").trim();
+    const token = String(body.token || "").trim();
+    const text = String(body.text || "").trim();
+    const rating = Math.min(5, Math.max(1, parseInt(body.rating || 5, 10) || 5));
 
-      const reviews = await __kvGet(env, "store_reviews", []);
-      const arr = Array.isArray(reviews) ? reviews : [];
-      arr.unshift({
-        name,
-        country: String(body.country || "").trim(),
-        role: body.orderId ? "Verified Buyer" : "Store Visitor",
-        orderId: String(body.orderId || ""),
-        rating,
-        text,
-        published: false,
-        createdAt: Date.now()
-      });
-      await __kvPut(env, "store_reviews", arr);
+    if (!orderId || !token) {
+      return __jsonResp({ ok: false, error: "Only delivered customers can review. Open your Order Portal link." }, 403);
+    }
 
-      if (body.orderId && body.token) {
-        const orders = await __kvGet(env, "store_orders", []);
-        const oIdx = Array.isArray(orders) ? orders.findIndex(o => o.id === body.orderId && o.token === body.token) : -1;
-        if (oIdx !== -1) {
-          orders[oIdx].reviewSubmitted = true;
-          await __kvPut(env, "store_orders", orders);
-        }
-      }
+    // Max 9 words check
+    const words = text.split(/\s+/).filter(Boolean);
+    if (words.length > 9) {
+      return __jsonResp({ ok: false, error: "Review must be 9 words or less." }, 400);
+    }
+
+    const orders = await __kvGet(env, "store_orders", []);
+    const oIdx = Array.isArray(orders) ? orders.findIndex(o => o.id === orderId && o.token === token) : -1;
+    if (oIdx === -1) {
+      return __jsonResp({ ok: false, error: "Order not found or invalid token." }, 404);
+    }
+
+    const ord = orders[oIdx];
+    const st = String(ord.status || "").toLowerCase();
+    if (!st.includes("deliver")) {
+      return __jsonResp({ ok: false, error: "Review allowed only after delivery." }, 400);
+    }
+    if (ord.reviewSubmitted) {
+      return __jsonResp({ ok: false, error: "Review already submitted for this order." }, 400);
+    }
+
+    const reviews = await __kvGet(env, "store_reviews", []);
+    const arr = Array.isArray(reviews) ? reviews : [];
+
+    arr.unshift({
+      name: String(ord.customer?.name || body.name || "Customer").trim(),
+      country: String(body.country || ord.meta?.country || "PK").trim(),
+      role: "Verified Buyer",
+      orderId,
+      rating,
+      text,
+      published: false,
+      createdAt: Date.now()
+    });
+    await __kvPut(env, "store_reviews", arr);
+
+    orders[oIdx].reviewSubmitted = true;
+    await __kvPut(env, "store_orders", orders);
+
+    return __jsonResp({ ok: true, message: "Thank you! Your review is submitted for moderation." });
+  } catch (e) {
+    return __jsonResp({ ok: false, error: e.message }, 400);
+  }
+}
 
       return __jsonResp({ ok: true, message: "Thank you! Your review is submitted for moderation." });
     } catch (e) {
