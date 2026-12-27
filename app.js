@@ -8055,16 +8055,8 @@ window.refreshRoyalMainStore = async function() {
   }
 
   function ensureOrdersFab() {
-    injectOrdersStyle();
-    if (!isAdminNow()) return;
-    if (document.getElementById("royalOrdersFab")) return;
-    const btn = document.createElement("button");
-    btn.id = "royalOrdersFab";
-    btn.type = "button";
-    btn.textContent = "📦 Orders / CODSaver";
-    btn.onclick = openOrdersPanel;
-    document.body.appendChild(btn);
-  }
+  // Floating button disabled - Orders panel now accessible via quickbar
+}
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", ensureOrdersFab);
