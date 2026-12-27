@@ -6242,7 +6242,7 @@ const uiT = (en, ur, zh) => langCode === "ur" ? ur : (langCode === "zh" ? zh : e
 <a class="rms-pill-btn" href="javascript:void(0)" id="rmsMyOrdersBtn">📋 ${uiT("My Orders", "میرے آرڈرز", "我的订单")}</a>
     ${admin ? `
           <button type="button" class="rms-pill-btn" id="rmsEditSettingsBtn">⚙ ${uiT("Store Theme / Settings", "اسٹور تھیم / سیٹنگز", "商店主题设置")}</button>
-          <button type="button" class="rms-pill-btn" id="rmsAdminPanelBtn2">🛠 ${uiT("Store Admin", "اسٹور ایڈمن", "商店管理")}</button>
+          <button type="button" class="rms-pill-btn" id="rmsAdminPanelBtn2" onclick="if(typeof openAdminPanel==='function') openAdminPanel();">🛠 ${uiT("Store Admin", "اسٹور ایڈمن", "商店管理")}</button>
           <button type="button" class="rms-pill-btn" id="rmsOrdersPanelBtn2">📦 ${uiT("Orders / CODSaver", "آرڈرز / CODSaver", "订单 / CODSaver")}</button>
         ` : ""}
   </div>
