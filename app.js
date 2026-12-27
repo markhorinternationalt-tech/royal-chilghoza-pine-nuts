@@ -5178,41 +5178,81 @@ function handleRoute() {
       return delInput.value === "Overseas Pakistan Post";
     }
 
-    // Live Green Checkmarks Validation
+    // Real Smart Validation (No fake checkmarks)
+    const chkAddrWrap = document.createElement("div");
+    chkAddrWrap.id = "rcAddrChecklist";
+    chkAddrWrap.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:.68rem;font-weight:700;";
+    addrInput.insertAdjacentElement("afterend", chkAddrWrap);
+
+    function hasFakeWords(str) {
+      return /\b(xyz|abc|abcd|test|fake|dummy|asdf|qwerty|andromeda|maras|mars|sky and star|none|null|demo)\b/i.test(str);
+    }
+
     function validateFields() {
       const nVal = nameInput.value.trim();
       const chkName = modal.querySelector("#chkName");
-      if (nVal.length >= 3) {
+      const nameClean = nVal.replace(/[^a-zA-Z\u0600-\u06FF\u4e00-\u9fff\s]/g, "").trim();
+      const nameOk = nameClean.length >= 3 && !hasFakeWords(nVal) && !/^(.)\1+$/.test(nameClean);
+      if (nameOk) {
         chkName.className = "rc-chk ok"; chkName.textContent = "✓ OK"; nameInput.classList.add("valid");
       } else {
-        chkName.className = "rc-chk"; chkName.textContent = nVal ? tt("Full name", "پورا نام لکھیں", "全名") : ""; nameInput.classList.remove("valid");
+        chkName.className = nVal ? "rc-chk warn" : "rc-chk";
+        chkName.textContent = nVal ? tt("Enter real name", "اصلی نام لکھیں", "请输入真实姓名") : "";
+        nameInput.classList.remove("valid");
       }
 
-      const pDigits = phoneInput.value.replace(/\D/g, "");
+      let pRaw = phoneInput.value.trim().replace(/[\s\-()]/g, "");
+      let pDigits = pRaw.replace(/\D/g, "");
       const chkPhone = modal.querySelector("#chkPhone");
-      const minLen = isOverseasSelected() ? 7 : 10;
-      if (pDigits.length >= minLen) {
+      let phoneOk = false;
+      if (isOverseasSelected()) {
+        phoneOk = pDigits.length >= 8 && pDigits.length <= 15 && !/^(\d)\1+$/.test(pDigits) && (pRaw.startsWith("+") || pRaw.startsWith("00") || pDigits.length <= 13);
+      } else {
+        let pk = pDigits;
+        if (pk.startsWith("0092")) pk = "0" + pk.slice(4);
+        else if (pk.startsWith("92")) pk = "0" + pk.slice(2);
+        phoneOk = /^03[0-9]{9}$/.test(pk);
+      }
+      if (phoneOk) {
         chkPhone.className = "rc-chk ok"; chkPhone.textContent = "✓ Valid"; phoneInput.classList.add("valid");
       } else {
         chkPhone.className = pDigits.length > 0 ? "rc-chk warn" : "rc-chk";
-        chkPhone.textContent = pDigits.length > 0 ? tt("Enter valid number", "درست نمبر لکھیں", "格式有误") : "";
+        chkPhone.textContent = pDigits.length > 0
+          ? (isOverseasSelected() ? tt("Use +CountryCode", "+ملک کوڈ لکھیں", "请加国际区号") : tt("Use 03XXXXXXXXX", "03XXXXXXXXX لکھیں", "请用03XXXXXXXXX"))
+          : "";
         phoneInput.classList.remove("valid");
       }
 
       const cVal = cityInput.value.trim();
       const chkCity = modal.querySelector("#chkCity");
-      if (cVal.length >= 2) {
+      const cityOk = cVal.length >= 3 && !/\d/.test(cVal) && !hasFakeWords(cVal) && !/^(sea|na|city)$/i.test(cVal);
+      if (cityOk) {
         chkCity.className = "rc-chk ok"; chkCity.textContent = "✓"; cityInput.classList.add("valid");
       } else {
-        chkCity.className = "rc-chk"; chkCity.textContent = ""; cityInput.classList.remove("valid");
+        chkCity.className = cVal ? "rc-chk warn" : "rc-chk";
+        chkCity.textContent = cVal ? tt("Valid city?", "درست شہر؟", "城市？") : "";
+        cityInput.classList.remove("valid");
       }
 
       const aVal = addrInput.value.trim();
       const chkAddr = modal.querySelector("#chkAddress");
-      if (aVal.length >= 15) {
+      const isFakeA = hasFakeWords(aVal);
+      const hasHouse = /(house|flat|shop|office|hotel|plot|room|floor|h\.?\s*no|#|\b\d{1,5}\b)/i.test(aVal);
+      const hasStreet = /(street|st\.?|gali|road|rd\.?|lane|sector|block|phase|chowk|main)/i.test(aVal);
+      const hasArea = /(colony|town|mohalla|abad|nagar|pur|garden|bahria|dha|gulberg|model|johar|clifton|saddar|near|masjid|school|bazar|market|stop|village|city|tehsil|dist)/i.test(aVal);
+      const partsCount = (hasHouse ? 1 : 0) + (hasStreet ? 1 : 0) + (hasArea ? 1 : 0);
+
+      const chip = (ok, lbl) => `<span style="padding:2px 7px;border-radius:99px;border:1px solid ${ok ? '#22c55e' : 'rgba(212,175,55,0.3)'};color:${ok ? '#4ade80' : '#9ca3af'};background:${ok ? 'rgba(34,197,94,0.12)' : 'transparent'};">${ok ? '✓' : '○'} ${lbl}</span>`;
+      chkAddrWrap.innerHTML = chip(hasHouse, tt("House/No", "مکان/دکان", "门牌")) + chip(hasStreet, tt("Street/Road", "گلی/روڈ", "街道")) + chip(hasArea, tt("Area/Landmark", "علاقہ/نشان", "区域"));
+
+      if (aVal.length >= 15 && !isFakeA && partsCount >= 2) {
         chkAddr.className = "rc-chk ok"; chkAddr.textContent = "✓ " + tt("Clear Address", "بہترین پتہ", "地址清晰"); addrInput.classList.add("valid");
       } else if (aVal.length > 0) {
-        chkAddr.className = "rc-chk warn"; chkAddr.textContent = tt("Add area & landmark", "علاقہ اور مشہور جگہ لکھیں", "请补充地标"); addrInput.classList.remove("valid");
+        chkAddr.className = "rc-chk warn";
+        chkAddr.textContent = isFakeA
+          ? tt("❌ Invalid address", "❌ غلط پتہ", "❌ 无效地址")
+          : tt("Add House, Street & Area", "مکان، گلی اور علاقہ لکھیں", "请填门牌街道区域");
+        addrInput.classList.remove("valid");
       } else {
         chkAddr.className = "rc-chk"; chkAddr.textContent = ""; addrInput.classList.remove("valid");
       }
@@ -5220,10 +5260,10 @@ function handleRoute() {
       if (tidInput) {
         const tVal = tidInput.value.trim();
         const chkTid = modal.querySelector("#chkTid");
-        if (tVal.length >= 6) {
+        if (/^[a-zA-Z0-9\-]{6,25}$/.test(tVal)) {
           chkTid.className = "rc-chk ok"; chkTid.textContent = "✓"; tidInput.classList.add("valid");
         } else {
-          chkTid.className = "rc-chk"; chkTid.textContent = ""; tidInput.classList.remove("valid");
+          chkTid.className = tVal ? "rc-chk warn" : "rc-chk"; chkTid.textContent = ""; tidInput.classList.remove("valid");
         }
       }
     }
@@ -5234,6 +5274,36 @@ function handleRoute() {
     addrInput.addEventListener("input", validateFields);
     if (tidInput) tidInput.addEventListener("input", validateFields);
 
+    let abandonedSent = false;
+    function saveAbandonedLeadIfReady() {
+      if (abandonedSent) return;
+      const n = nameInput.value.trim();
+      const pDigits = phoneInput.value.replace(/\D/g, "");
+      if (n.length >= 3 && pDigits.length >= 10 && !hasFakeWords(n)) {
+        abandonedSent = true;
+        try {
+          fetch("/api/store/abandoned", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: n,
+              phone: phoneInput.value.trim(),
+              city: cityInput.value.trim(),
+              address: addrInput.value.trim(),
+              product: product.name,
+              variant: product.variantLabel,
+              qty: qtyInput.value || 1,
+              total: Number(product.price || 0) * (parseFloat(qtyInput.value || 1) || 1)
+            })
+          }).catch(() => {});
+        } catch (e) {}
+      }
+    }
+    modal.querySelector("#rcCloseBtn").onclick = () => {
+      saveAbandonedLeadIfReady();
+      closeCheckout();
+    };
+      
     function refreshUI() {
       const qty = Math.max(0.5, parseFloat(qtyInput.value || 1) || 1);
       const basePrice = Number(product.price || 0);
