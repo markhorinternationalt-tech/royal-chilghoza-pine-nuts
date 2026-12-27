@@ -7088,42 +7088,37 @@ const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
     bootMainStore();
   }
 })();
+
 /* =========================================================
-   ROYAL CODSaver: ADMIN ORDERS + BLACKLIST + REVIEWS (STEP 3)
-   ⚠️ Existing code untouched
+   ROYAL CODSaver v3: EMERALD & GOLD + AI + LEOPARDS + ACCOUNTANT
 ========================================================= */
 (function initRoyalAdminOrdersAndReviews() {
   if (window.__royalOrdersModuleLoaded) return;
   window.__royalOrdersModuleLoaded = true;
 
-  function isAdminNow() {
-    return (typeof state !== "undefined" && state && state.admin) || sessionStorage.getItem("royalAdmin") === "1";
-  }
-  function esc(s) {
-    if (typeof escapeHtml === "function") return escapeHtml(s);
-    return String(s || "").replace(/[&<>'"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[c]));
-  }
-  function money(n) {
-    return "Rs. " + Number(n || 0).toLocaleString("en-PK");
-  }
+  const isAdminNow = () => (typeof state !== "undefined" && state && state.admin) || sessionStorage.getItem("royalAdmin") === "1";
+  const getToken = () => (typeof state !== "undefined" && state && state.token) || sessionStorage.getItem("royalAdminToken") || "";
+  const esc = (s) => (typeof escapeHtml === "function") ? escapeHtml(s) : String(s || "").replace(/[&<>'"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[c]));
+  const money = (n) => "Rs. " + Math.round(Number(n || 0)).toLocaleString("en-PK");
+
   async function kvGetSafe(key, fallback) {
     try {
       if (typeof getFromKV === "function") {
         const v = await getFromKV(key);
-        return v === null || v === undefined ? fallback : v;
+        return (v === null || v === undefined) ? fallback : v;
       }
       const r = await fetch("/api/kv/get/" + encodeURIComponent(key));
       const d = await r.json();
-      return d.ok && d.value !== null ? d.value : fallback;
+      return (d.ok && d.value !== null) ? d.value : fallback;
     } catch (e) { return fallback; }
   }
+
   async function kvSetSafe(key, value) {
     try {
       if (typeof saveToKV === "function") return await saveToKV(key, value);
-      const token = (typeof state !== "undefined" && state && state.token) || sessionStorage.getItem("royalAdminToken") || "";
       const r = await fetch("/api/kv/set", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + getToken() },
         body: JSON.stringify({ key, value })
       });
       const d = await r.json();
@@ -7136,43 +7131,66 @@ const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
     const st = document.createElement("style");
     st.id = "royalOrdersStyle";
     st.textContent = `
-      #royalOrdersFab { position:fixed; right:14px; bottom:76px; z-index:9998; background:#0B0C10; color:#D4AF37; border:2px solid #D4AF37; padding:10px 14px; border-radius:999px; font-weight:900; font-size:.82rem; box-shadow:0 4px 16px rgba(0,0,0,.55); cursor:pointer; }
-      .ro-modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:10060; display:flex; align-items:center; justify-content:center; padding:10px; }
-      .ro-modal { background:#111317; color:#e8e4d9; width:100%; max-width:620px; max-height:94vh; overflow:auto; border-radius:16px; border:2px solid #d4af37; padding:16px; font-family:Arial,sans-serif; }
-      .ro-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
-      .ro-tab { border:none; padding:7px 11px; border-radius:8px; font-weight:800; cursor:pointer; background:#2a2d34; color:#d4af37; }
-      .ro-tab.active { background:#d4af37; color:#111; }
-      .ro-card { background:#1b1e24; border:1px solid #333; border-radius:12px; padding:12px; margin-bottom:10px; }
-      .ro-row { display:flex; justify-content:space-between; gap:8px; font-size:.82rem; padding:3px 0; border-bottom:1px dashed #2f333b; }
-      .ro-badge { display:inline-block; padding:2px 8px; border-radius:6px; font-size:.7rem; font-weight:800; }
-      .ro-st-new { background:#3b82f6; color:#fff; }
-      .ro-st-conf { background:#1e7d3a; color:#fff; }
-      .ro-st-pay { background:#0d9488; color:#fff; }
-      .ro-st-disp { background:#d97706; color:#fff; }
-      .ro-st-del { background:#16a34a; color:#fff; }
-      .ro-st-can { background:#9b1b30; color:#fff; }
-      .ro-btn { border:none; padding:6px 10px; border-radius:7px; font-weight:700; font-size:.76rem; cursor:pointer; margin:3px 3px 0 0; }
-      .ro-btn-wa { background:#25D366; color:#fff; }
-      .ro-btn-gold { background:#d4af37; color:#111; }
-      .ro-btn-dark { background:#333; color:#fff; }
-      .ro-btn-danger { background:#9b1b30; color:#fff; }
-      .ro-input { width:100%; padding:7px; border-radius:6px; border:1px solid #444; background:#0b0c10; color:#fff; font-size:.82rem; margin-top:4px; }
-      .ro-summary { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
-      .ro-sum-box { background:#1b1e24; border:1px solid #333; border-radius:10px; padding:8px; text-align:center; }
-      .ro-sum-box b { display:block; font-size:1.05rem; color:#d4af37; }
-      .ro-sum-box span { font-size:.7rem; color:#aaa; }
+      #royalOrdersFab{position:fixed;right:14px;bottom:76px;z-index:9998;background:linear-gradient(135deg,#072817,#03140a);color:#d4af37;border:2px solid #d4af37;padding:10px 14px;border-radius:999px;font-weight:900;font-size:.8rem;box-shadow:0 6px 20px rgba(0,0,0,.6);cursor:pointer;}
+      .ro-bg{position:fixed;inset:0;background:rgba(1,10,5,.9);backdrop-filter:blur(6px);z-index:1000001;display:flex;align-items:center;justify-content:center;padding:10px;}
+      .ro-box{background:linear-gradient(165deg,#062113,#03120a);color:#f4f1e9;width:100%;max-width:670px;max-height:94vh;overflow-y:auto;border-radius:20px;border:1.5px solid rgba(212,175,55,.65);padding:16px;font-family:'Inter',Arial,sans-serif;box-shadow:0 24px 60px rgba(0,0,0,.85);}
+      .ro-box *{box-sizing:border-box;}
+      .ro-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+      .ro-tab{border:1px solid rgba(212,175,55,.38);padding:7px 10px;border-radius:9px;font-weight:800;font-size:.75rem;cursor:pointer;background:rgba(255,255,255,.04);color:#d4af37;}
+      .ro-tab.active{background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;border-color:#f5df86;}
+      .ro-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+      .ro-stat{background:rgba(255,255,255,.04);border:1px solid rgba(212,175,55,.28);border-radius:11px;padding:9px 8px;text-align:center;color:#f4f1e9;cursor:pointer;}
+      .ro-stat.active{border:2px solid #d4af37;background:rgba(212,175,55,.14);}
+      .ro-stat b{display:block;font-size:1rem;color:#f5df86;}
+      .ro-stat span{display:block;font-size:.69rem;color:#c8c2b2;margin-top:2px;}
+      .ro-card{background:rgba(2,14,8,.84);border:1px solid rgba(212,175,55,.38);border-radius:15px;padding:13px;margin-bottom:12px;}
+      .ro-row{display:flex;justify-content:space-between;gap:10px;font-size:.8rem;padding:5px 0;border-bottom:1px dashed rgba(212,175,55,.18);}
+      .ro-row span{color:#b8b2a2;flex-shrink:0;}
+      .ro-row b{color:#fff;text-align:right;word-break:break-word;}
+      .ro-badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:.67rem;font-weight:800;}
+      .st-pend{background:rgba(245,158,11,.2);color:#fde68a;border:1px solid #f59e0b;}
+      .st-conf{background:rgba(22,163,74,.25);color:#86efac;border:1px solid #22c55e;}
+      .st-disp{background:rgba(59,130,246,.22);color:#93c5fd;border:1px solid #3b82f6;}
+      .st-del{background:#166534;color:#fff;border:1px solid #4ade80;}
+      .st-bad{background:rgba(220,38,38,.25);color:#fca5a5;border:1px solid #ef4444;}
+      .ro-btn{border:1px solid rgba(212,175,55,.35);padding:7px 10px;border-radius:9px;font-weight:800;font-size:.74rem;cursor:pointer;margin:4px 4px 0 0;display:inline-block;text-decoration:none;background:rgba(255,255,255,.06);color:#f4f1e9;}
+      .ro-btn-gold{background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;border-color:#f5df86;}
+      .ro-btn-green{background:#166534;color:#fff;border-color:#4ade80;}
+      .ro-btn-wa{background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;border-color:#86efac;}
+      .ro-btn-red{background:#7f1d1d;color:#fecaca;border-color:#ef4444;}
+      .ro-inp{width:100%;padding:8px 10px;border-radius:9px;border:1px solid rgba(212,175,55,.35);background:rgba(2,14,8,.9);color:#fff;font-size:.82rem;margin-top:4px;}
+      .ro-steps{display:flex;justify-content:space-between;gap:3px;padding:7px 4px;margin:8px 0;background:rgba(255,255,255,.03);border:1px solid rgba(212,175,55,.2);border-radius:10px;}
+      .ro-alert{padding:8px 10px;border-radius:10px;font-size:.75rem;margin-top:8px;line-height:1.45;}
+      .al-ok{background:rgba(22,163,74,.16);border:1px solid #22c55e;color:#bbf7d0;}
+      .al-warn{background:rgba(245,158,11,.16);border:1px solid #f59e0b;color:#fde68a;}
+      .al-red{background:rgba(220,38,38,.2);border:1px solid #ef4444;color:#fecaca;}
     `;
     document.head.appendChild(st);
   }
 
-  function statusClass(st) {
+  function badgeClass(st) {
     const s = String(st || "").toLowerCase();
-    if (s.includes("confirm")) return "ro-st-conf";
-    if (s.includes("pay")) return "ro-st-pay";
-    if (s.includes("dispatch")) return "ro-st-disp";
-    if (s.includes("deliver")) return "ro-st-del";
-    if (s.includes("cancel") || s.includes("return") || s.includes("block")) return "ro-st-can";
-    return "ro-st-new";
+    if (s.includes("deliver")) return "st-del";
+    if (s.includes("confirm") || s.includes("verif")) return "st-conf";
+    if (s.includes("dispatch")) return "st-disp";
+    if (s.includes("cancel") || s.includes("return") || s.includes("issue") || s.includes("hold")) return "st-bad";
+    return "st-pend";
+  }
+
+  function waPhone(p) {
+    const d = String(p || "").replace(/\D/g, "");
+    return d.startsWith("92") ? d : (d.startsWith("0") ? "92" + d.slice(1) : d);
+  }
+
+  function addrPartsCheck(o) {
+    const a = String(o.customer?.address || "");
+    const c = String(o.customer?.city || "");
+    return {
+      city: c.trim().length >= 3,
+      house: /(house|flat|shop|office|hotel|plot|room|floor|h\.?\s*no|#|\b\d{1,5}\b)/i.test(a),
+      street: /(street|st\.?|gali|road|rd\.?|lane|sector|block|phase|chowk|main)/i.test(a),
+      area: /(colony|town|mohalla|abad|nagar|pur|garden|bahria|dha|gulberg|model|johar|clifton|saddar|near|masjid|school|bazar|market|stop|village|city)/i.test(a)
+    };
   }
 
   async function openOrdersPanel() {
@@ -7182,666 +7200,746 @@ const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
 
     const bg = document.createElement("div");
     bg.id = "roModalBg";
-    bg.className = "ro-modal-bg";
-    bg.innerHTML = `<div class="ro-modal" id="roModalInner">Loading...</div>`;
+    bg.className = "ro-bg";
+    bg.innerHTML = `<div class="ro-box" id="roInner"><p style="text-align:center;color:#d4af37;">⏳ Loading Royal CODSaver...</p></div>`;
     document.body.appendChild(bg);
     bg.addEventListener("click", e => { if (e.target === bg) bg.remove(); });
 
     let activeTab = "orders";
     let orders = await kvGetSafe("store_orders", []);
     let blocked = await kvGetSafe("blocked_numbers", []);
-    let reviews = await kvGetSafe("reviews_data", []);
+    let storeReviews = await kvGetSafe("store_reviews", []);
+    let mainReviews = await kvGetSafe("reviews_data", []);
+    let abandoned = await kvGetSafe("store_abandoned", []);
+    let settings = await kvGetSafe("store_settings", {});
+
     if (!Array.isArray(orders)) orders = [];
     if (!Array.isArray(blocked)) blocked = [];
-    if (!Array.isArray(reviews)) reviews = [];
+    if (!Array.isArray(storeReviews)) storeReviews = [];
+    if (!Array.isArray(mainReviews)) mainReviews = [];
+    if (!Array.isArray(abandoned)) abandoned = [];
+    if (!settings || typeof settings !== "object") settings = {};
+
+    async function saveOrders(arr) {
+      orders = arr;
+      return await kvSetSafe("store_orders", orders);
+    }
+
+    function exportCSV(listToExport) {
+      const cols = ["OrderID", "Date", "Status", "IsTest", "Customer", "Phone", "City", "Address", "Product", "Variant", "Qty", "TotalPKR", "PaymentChannel", "TID", "Verified", "Courier", "Tracking", "CourierCharges", "RiskScore"];
+      const rows = [cols.join(",")];
+      listToExport.forEach(o => {
+        const dt = o.createdAt ? new Date(o.createdAt).toISOString().slice(0, 10) : "";
+        const vals = [
+          o.id, dt, o.status || "Pending", o.isTest ? "TEST" : "REAL",
+          o.customer?.name || "", o.customer?.phone || "", o.customer?.city || "", o.customer?.address || "",
+          o.product?.name || "", o.variant?.label || "", o.qty || 1, o.total || 0,
+          o.paymentChannel || o.paymentMode || "", o.paymentTid || "", o.paymentVerified ? "YES" : "NO",
+          o.courierName || o.deliveryMethod || "", o.tracking || "", o.courierCharge || 0, o.risk?.score || 0
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+        rows.push(vals.join(","));
+      });
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "royal-chilghoza-orders-" + new Date().toISOString().slice(0, 10) + ".csv";
+      a.click();
+    }
+
+    async function syncGoogleSheet(order) {
+      const url = String(settings.googleSheetWebhook || "").trim();
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId: order.id,
+            date: new Date(order.createdAt || Date.now()).toISOString(),
+            status: order.status,
+            name: order.customer?.name || "",
+            phone: order.customer?.phone || "",
+            city: order.customer?.city || "",
+            address: order.customer?.address || "",
+            product: order.product?.name || "",
+            variant: order.variant?.label || "",
+            qty: order.qty || 1,
+            total: order.total || 0,
+            tid: order.paymentTid || "",
+            courier: order.courierName || order.deliveryMethod || "",
+            tracking: order.tracking || "",
+            courierCharge: order.courierCharge || 0
+          })
+        });
+      } catch (e) {}
+    }
 
     function renderPanel() {
-      const inner = bg.querySelector("#roModalInner");
+      const inner = bg.querySelector("#roInner");
       if (!inner) return;
 
-      const totalRev = orders.filter(o => o.status === "Delivered").reduce((a, b) => a + Number(b.total || 0), 0);
-      const newCnt = orders.filter(o => !o.status || o.status === "New").length;
-      const confCnt = orders.filter(o => String(o.status || "").includes("Confirm")).length;
-      const dispCnt = orders.filter(o => String(o.status || "").includes("Dispatch")).length;
-      const delCnt = orders.filter(o => String(o.status || "").includes("Deliver")).length;
-      const retCnt = orders.filter(o => String(o.status || "").toLowerCase().includes("cancel") || String(o.status || "").toLowerCase().includes("return")).length;
+      const activeOrdersAll = orders.filter(o => !o.deleted);
+      const realOrders = activeOrdersAll.filter(o => !o.isTest);
+      const trashCount = orders.filter(o => o.deleted).length;
+      const pendCnt = realOrders.filter(o => { const s = String(o.status || "new").toLowerCase(); return s.includes("new") || s.includes("pending") || s.includes("quote") || s.includes("change"); }).length;
 
       inner.innerHTML = `
-      <style id="roFbrTheme">
-  /* === FBR OCEAN BLUE THEME + 3D PREMIUM BUTTONS === */
-  #roModalInner, .ro-modal-inner {
-    background: linear-gradient(180deg, #063B5C 0%, #04293F 100%) !important;
-    color: #F0F9FF !important;
-    border: 2px solid #38BDF8 !important;
-    border-radius: 16px !important;
-  }
-  .ro-tabs {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 10px !important;
-    margin-bottom: 12px !important;
-  }
-  .ro-tab {
-    margin: 0 !important;
-    padding: 10px 14px !important;
-    border-radius: 10px !important;
-    font-weight: 800 !important;
-    font-size: .82rem !important;
-    background: linear-gradient(180deg, #0A5C8A 0%, #063B5C 100%) !important;
-    color: #E0F2FE !important;
-    border: 1px solid #38BDF8 !important;
-    box-shadow: 0 4px 0 #032134, 0 6px 10px rgba(0,0,0,.4) !important;
-    transition: all .12s ease !important;
-  }
-  .ro-tab.active {
-    background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%) !important;
-    color: #032134 !important;
-    border-color: #BAE6FD !important;
-    box-shadow: 0 3px 0 #075985 !important;
-  }
-  .ro-tab:active {
-    transform: translateY(3px) !important;
-    box-shadow: 0 1px 0 #032134 !important;
-  }
-  .ro-btn, .ro-card button, .ro-card a.ro-btn {
-    margin: 6px 5px 6px 0 !important;
-    padding: 11px 16px !important;
-    border-radius: 10px !important;
-    font-weight: 800 !important;
-    font-size: .84rem !important;
-    border: 1px solid rgba(255,255,255,.28) !important;
-    box-shadow: 0 4px 0 #032134, 0 6px 12px rgba(0,0,0,.35) !important;
-    transition: all .12s ease !important;
-    display: inline-block !important;
-    text-decoration: none !important;
-  }
-  .ro-btn-gold {
-    background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%) !important;
-    color: #032134 !important;
-  }
-  .ro-btn-dark {
-    background: linear-gradient(180deg, #0E5A8A 0%, #063B5C 100%) !important;
-    color: #F0F9FF !important;
-  }
-  .ro-btn:active, .ro-card button:active, .ro-card a.ro-btn:active {
-    transform: translateY(3px) !important;
-    box-shadow: 0 1px 0 #032134 !important;
-  }
-  .ro-card {
-    background: linear-gradient(180deg, #07466B 0%, #052F49 100%) !important;
-    border: 1.5px solid #38BDF8 !important;
-    border-radius: 14px !important;
-    padding: 14px !important;
-    margin-bottom: 14px !important;
-    color: #F0F9FF !important;
-    box-shadow: 0 6px 16px rgba(0,0,0,.35) !important;
-  }
-  .ro-sum-box {
-    background: linear-gradient(180deg, #0A5C8A 0%, #063B5C 100%) !important;
-    border: 1px solid #38BDF8 !important;
-    border-radius: 12px !important;
-    color: #F0F9FF !important;
-    box-shadow: 0 3px 0 #032134 !important;
-  }
-  .ro-sum-box b { color: #38BDF8 !important; }
-  .ro-badge { border: 1px solid rgba(255,255,255,.3) !important; }
-  /* Green FBR checkmark accents */
-  .b-confirm, .ro-badge.confirmed { background: #15803D !important; color: #fff !important; }
-  body > div[id*="roModal"] {
-  padding-top: 95px !important;
-  box-sizing: border-box !important;
-  align-items: flex-start !important;
-}
-#roModalInner {
-  max-height: calc(100vh - 115px) !important;
-  overflow-y: auto !important;
-}
-</style>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h3 style="margin:0;color:#d4af37;">📦 Royal CODSaver — Orders &amp; Reviews</h3>
-          <button type="button" id="roClose" style="background:#333;color:#fff;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;">✕</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <div>
+            <div style="font-size:.64rem;letter-spacing:2px;color:#d4af37;font-weight:800;">ROYAL CHILGHOZA · AI CODSAVER</div>
+            <h3 style="margin:2px 0 0;color:#f5df86;font-size:1.1rem;">📦 Orders, Couriers &amp; Accountant</h3>
+          </div>
+          <button type="button" id="roCloseBtn" style="width:34px;height:34px;border-radius:50%;border:1px solid #d4af37;background:rgba(212,175,55,.12);color:#d4af37;font-weight:900;cursor:pointer;">✕</button>
         </div>
 
         <div class="ro-tabs">
-          <button type="button" class="ro-tab ${activeTab === "orders" ? "active" : ""}" data-ro-tab="orders">📦 Orders (${orders.length})</button>
-          <button type="button" class="ro-tab ${activeTab === "reviews" ? "active" : ""}" data-ro-tab="reviews">⭐ Reviews (${reviews.length})</button>
-          <button type="button" class="ro-tab ${activeTab === "blocked" ? "active" : ""}" data-ro-tab="blocked">🚫 Blacklist (${blocked.length})</button>
-          <button type="button" class="ro-tab ${activeTab === 'trash' ? 'active' : ''}" data-ro-tab="trash">🗑 Trash (${orders.filter(o => o.deleted).length})</button>
-          <button type="button" class="ro-tab ${activeTab === 'accountant' ? 'active' : ''}" data-ro-tab="accountant">📊 Accountant</button>
+          <button type="button" class="ro-tab ${activeTab === "orders" ? "active" : ""}" data-ro-tab="orders">📦 Orders (${activeOrdersAll.length})${pendCnt ? ` · 🔔${pendCnt}` : ""}</button>
+          <button type="button" class="ro-tab ${activeTab === "abandoned" ? "active" : ""}" data-ro-tab="abandoned">🛒 Incomplete (${abandoned.length})</button>
+          <button type="button" class="ro-tab ${activeTab === "accountant" ? "active" : ""}" data-ro-tab="accountant">📊 Accountant</button>
+          <button type="button" class="ro-tab ${activeTab === "reviews" ? "active" : ""}" data-ro-tab="reviews">⭐ Reviews (${storeReviews.length})</button>
+          <button type="button" class="ro-tab ${activeTab === "tools" ? "active" : ""}" data-ro-tab="tools">⚙ Leopards / Sheets</button>
+          <button type="button" class="ro-tab ${activeTab === "blocked" ? "active" : ""}" data-ro-tab="blocked">🚫 (${blocked.length})</button>
+          <button type="button" class="ro-tab ${activeTab === "trash" ? "active" : ""}" data-ro-tab="trash">🗑 (${trashCount})</button>
         </div>
 
-        ${activeTab === "orders" ? `
-          ${(() => {
-  const act = orders.filter(o => !o.deleted);
-  const curF = localStorage.getItem("roOrderFilter") || "all";
-  const fNew = o => { const s=String(o.status||"new").toLowerCase(); return s.includes("new") && !s.includes("confirm"); };
-  const fConf = o => { const s=String(o.status||"").toLowerCase(); return (s.includes("confirm")||s.includes("verif")||s.includes("change")) && !s.includes("dispatch") && !s.includes("deliver"); };
-  const fDisp = o => String(o.status||"").toLowerCase().includes("dispatch");
-  const fDel = o => String(o.status||"").toLowerCase().includes("deliver");
-  const fRet = o => { const s=String(o.status||"").toLowerCase(); return s.includes("cancel")||s.includes("return"); };
-  const filters = [
-    ["all", "Total Orders", act.length, money(act.reduce((a,b)=>a+Number(b.total||0),0))],
-    ["new", "New", act.filter(fNew).length, ""],
-    ["confirmed", "Confirmed", act.filter(fConf).length, ""],
-    ["dispatched", "Dispatched", act.filter(fDisp).length, ""],
-    ["delivered", "Delivered", act.filter(fDel).length, money(act.filter(fDel).reduce((a,b)=>a+Number(b.total||0),0))],
-    ["returned", "Returned/Cancel", act.filter(fRet).length, ""]
-  ];
-  return `
-    <div class="ro-summary" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-      ${filters.map(([k, lbl, n, sub]) => `
-        <button type="button" class="ro-sum-box" data-ro-filter="${k}" style="cursor:pointer;text-align:center;padding:10px;border:${curF===k ? '2px solid #38BDF8' : '1px solid #38BDF8'};box-shadow:${curF===k ? '0 0 12px #38BDF8' : '0 3px 0 #032134'};">
-          <b style="display:block;font-size:1.1rem;">${(k==='delivered'||k==='all')&&sub ? sub : n}</b>
-          <span style="font-size:.72rem;">${lbl}</span>
-        </button>
-      `).join("")}
-    </div>
-    <div style="display:flex;gap:6px;margin-bottom:10px;">
-      <input id="roSearchInput" type="text" placeholder="🔍 Search Order ID / Phone..." value="${esc(localStorage.getItem("roOrderSearch") || "")}" style="flex:1;padding:8px;border-radius:8px;border:1px solid #38BDF8;background:#052F49;color:#fff;font-size:.82rem;">
-      <button type="button" id="roSearchBtn" class="ro-btn ro-btn-gold" style="margin:0;padding:8px 12px;">🔍</button>
-    </div>
-    <div id="roOrdersList"></div>
-  `;
-})()}
-        ` : ""}
-        ${activeTab === "trash" ? `
-  <div class="ro-summary">
-    <div class="ro-sum-box"><b>${orders.filter(o => o.deleted).length}</b><span>Trash Orders</span></div>
-    <div class="ro-sum-box"><b>${orders.filter(o => !o.deleted).length}</b><span>Active Orders</span></div>
-  </div>
-  <div style="margin:10px 0;">
-    <button type="button" id="roClearTrashBtn" class="ro-btn ro-btn-dark" style="background:#7f1d1d;color:#fff;">🧹 Empty Trash (Delete Forever)</button>
-  </div>
-  <div id="roTrashList"></div>
-` : ""}
-        ${activeTab === "reviews" ? `<div id="roReviewsList"></div>` : ""}
-        ${activeTab === "blocked" ? `<div id="roBlockedList"></div>` : ""}
-        ${activeTab === "accountant" ? `<div id="roAccountantBox"></div>` : ""}
+        <div id="roTabBody"></div>
       `;
 
-      inner.querySelector("#roClose").onclick = () => bg.remove();
+      inner.querySelector("#roCloseBtn").onclick = () => bg.remove();
       inner.querySelectorAll("[data-ro-tab]").forEach(b => {
         b.onclick = () => { activeTab = b.dataset.roTab; renderPanel(); };
       });
 
-         if (activeTab === "orders") {
-  const listEl = inner.querySelector("#roOrdersList");
-  const curFilter = localStorage.getItem("roOrderFilter") || "all";
-const qStr = (localStorage.getItem("roOrderSearch") || "").trim().toLowerCase();
-const activeOrders = orders.filter(o => {
-  if (o.deleted) return false;
-  const s = String(o.status || "new").toLowerCase();
-  if (curFilter === "new" && !(s.includes("new") && !s.includes("confirm"))) return false;
-  if (curFilter === "confirmed" && !((s.includes("confirm") || s.includes("verif") || s.includes("change")) && !s.includes("dispatch") && !s.includes("deliver"))) return false;
-  if (curFilter === "dispatched" && !s.includes("dispatch")) return false;
-  if (curFilter === "delivered" && !s.includes("deliver")) return false;
-  if (curFilter === "returned" && !(s.includes("cancel") || s.includes("return"))) return false;
-  if (qStr) {
-    const hay = (String(o.id || "") + " " + String(o.customer?.name || "") + " " + String(o.customer?.phone || "")).toLowerCase();
-    if (!hay.includes(qStr)) return false;
-  }
-  return true;
-});
+      const body = inner.querySelector("#roTabBody");
 
-inner.querySelectorAll("[data-ro-filter]").forEach(b => {
-  b.onclick = () => {
-    localStorage.setItem("roOrderFilter", b.dataset.roFilter);
-    renderPanel();
-  };
-});
+      /* ========== TAB 1: ORDERS ========== */
+      if (activeTab === "orders") {
+        const curF = localStorage.getItem("roOrderFilter") || "all";
+        const qStr = (localStorage.getItem("roOrderSearch") || "").trim().toLowerCase();
 
-const roSearchBtn = inner.querySelector("#roSearchBtn");
-if (roSearchBtn) {
-  roSearchBtn.onclick = () => {
-    localStorage.setItem("roOrderSearch", (inner.querySelector("#roSearchInput")?.value || "").trim());
-    renderPanel();
-  };
-}
-  if (!activeOrders.length) {
-    listEl.innerHTML = `<p style="color:#aaa;font-size:.85rem;">Abhi koi order nahi aaya.</p>`;
-  } else {
-    listEl.innerHTML = activeOrders.map((o) => {
-      const idx = orders.indexOf(o);
-            const st = o.status || "New";
-            const phone = o.customer?.phone || "";
-            const waNum = phone.replace(/\D/g, "");
-            const waText = encodeURIComponent(
-              `Assalam o Alaikum ${o.customer?.name || ""}, aap ka Royal Chilgoza order #${o.id} (${o.product?.name || ""} - ${o.variant?.label || ""}) ka total ${o.total} PKR hai. Meharbani farma kar order confirm karein.`
-            );
-            const portalLink = `${window.location.origin}/order/${encodeURIComponent(o.id)}?token=${encodeURIComponent(o.token || "")}`;
-            const metaStr = [o.meta?.country, o.meta?.city, o.meta?.region, o.meta?.ip].filter(Boolean).join(" · ");
+        const isPend = o => { const s = String(o.status || "new").toLowerCase(); return s.includes("new") || s.includes("pending") || s.includes("quote") || s.includes("change"); };
+        const isConf = o => { const s = String(o.status || "").toLowerCase(); return (s.includes("confirm") || s.includes("verif")) && !s.includes("dispatch") && !s.includes("deliver"); };
+        const isDisp = o => String(o.status || "").toLowerCase().includes("dispatch");
+        const isDel = o => String(o.status || "").toLowerCase().includes("deliver");
+        const isProb = o => { const s = String(o.status || "").toLowerCase(); return s.includes("issue") || s.includes("return") || s.includes("cancel") || s.includes("hold"); };
 
+        const filterCards = [
+          ["all", "All Active Orders", activeOrdersAll.length, `${realOrders.filter(o => !isProb(o)).length} Real`],
+          ["pending", "⏳ Pending Verify", realOrders.filter(isPend).length, "Check Bank/TID"],
+          ["confirmed", "✅ Confirmed", realOrders.filter(isConf).length, "Ready to Pack"],
+          ["dispatched", "🚚 In Transit", realOrders.filter(isDisp).length, "On the way"],
+          ["delivered", "📦 Delivered", realOrders.filter(isDel).length, money(realOrders.filter(isDel).reduce((a, b) => a + Number(b.total || 0), 0))],
+          ["problem", "⚠️ Issue / Returned", realOrders.filter(isProb).length, "Courier/Cancel"]
+        ];
+
+        const filtered = activeOrdersAll.filter(o => {
+          if (curF === "pending" && !isPend(o)) return false;
+          if (curF === "confirmed" && !isConf(o)) return false;
+          if (curF === "dispatched" && !isDisp(o)) return false;
+          if (curF === "delivered" && !isDel(o)) return false;
+          if (curF === "problem" && !isProb(o)) return false;
+          if (qStr) {
+            const hay = `${o.id} ${o.customer?.name || ""} ${o.customer?.phone || ""} ${o.tracking || ""}`.toLowerCase();
+            if (!hay.includes(qStr)) return false;
+          }
+          return true;
+        });
+
+        body.innerHTML = `
+          <div class="ro-grid2">
+            ${filterCards.map(([k, lbl, n, sub]) => `
+              <div class="ro-stat ${curF === k ? "active" : ""}" data-ro-f="${k}">
+                <b>${k === "delivered" ? sub : n}</b>
+                <span>${lbl}${k === "delivered" ? ` (${n})` : (sub ? ` · ${sub}` : "")}</span>
+              </div>
+            `).join("")}
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+            <input id="roQ" class="ro-inp" style="flex:1;margin:0;min-width:160px;" placeholder="🔍 Order ID, Phone, Name, Tracking..." value="${esc(localStorage.getItem("roOrderSearch") || "")}">
+            <button type="button" id="roQBtn" class="ro-btn ro-btn-gold" style="margin:0;">Search</button>
+            <button type="button" id="roClearTestsBtn" class="ro-btn ro-btn-red" style="margin:0;">🧪 Delete All Test</button>
+          </div>
+          <div id="roList"></div>
+        `;
+
+        body.querySelectorAll("[data-ro-f]").forEach(c => {
+          c.onclick = () => { localStorage.setItem("roOrderFilter", c.dataset.roF); renderPanel(); };
+        });
+        body.querySelector("#roQBtn").onclick = () => {
+          localStorage.setItem("roOrderSearch", body.querySelector("#roQ").value.trim());
+          renderPanel();
+        };
+        body.querySelector("#roClearTestsBtn").onclick = async () => {
+          const testCnt = orders.filter(o => o.isTest).length;
+          if (!testCnt) return alert("No orders marked as 🧪 Test yet. Tap 🧪 Test on any test order first.");
+          if (!confirm(`Permanently delete ${testCnt} Test orders?`)) return;
+          await fetch("/api/admin/orders-manage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + getToken() },
+            body: JSON.stringify({ action: "delete_all_test" })
+          });
+          orders = orders.filter(o => !o.isTest);
+          renderPanel();
+        };
+
+        const listEl = body.querySelector("#roList");
+        if (!filtered.length) {
+          listEl.innerHTML = `<p style="text-align:center;color:#9ca3af;padding:18px;">No orders in this filter.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(o => {
+          const idx = orders.indexOf(o);
+          const st = o.status || "Pending Verification";
+          const ph = o.customer?.phone || "";
+          const wa = waPhone(ph);
+          const ap = addrPartsCheck(o);
+          const stL = st.toLowerCase();
+          const cOk = ap.house && ap.area;
+          const isConfSt = stL.includes("confirm") || stL.includes("verif") || stL.includes("dispatch") || stL.includes("deliver");
+          const isDispSt = stL.includes("dispatch") || stL.includes("deliver");
+          const isDelSt = stL.includes("deliver");
+
+          const steps = [
+            ["ORDER", true],
+            ["ADDR", cOk],
+            ["VERIFY", isConfSt],
+            ["DISP", isDispSt],
+            ["TRACK", isDispSt && !!o.tracking],
+            ["DELIV", isDelSt]
+          ];
+
+          const missingList = [!ap.house ? "House/Shop No" : "", !ap.street ? "Street/Road" : "", !ap.area ? "Area/Landmark" : ""].filter(Boolean);
+          const askAddrWa = encodeURIComponent(
+            `Assalam o Alaikum ${o.customer?.name || ""}, aap ke Royal Chilghoza Order #${o.id} ke liye mukammal address (${missingList.join(", ") || "nearest landmark"}) darkar hai taa-ke parcel sahih pahanch sake. Shukriya!`
+          );
+          const portalUrl = `${window.location.origin}/order/${encodeURIComponent(o.id)}?token=${encodeURIComponent(o.token || "")}`;
+          const waConfirmMsg = encodeURIComponent(`Assalam o Alaikum ${o.customer?.name || ""}, aap ka Order #${o.id} (${o.product?.name || ""} x${o.qty || 1}) verify aur confirm ho gaya hai! Track link: ${portalUrl}`);
+          const waDispMsg = encodeURIComponent(`Assalam o Alaikum ${o.customer?.name || ""}, aap ka Order #${o.id} (${o.courierName || "Courier"}) par dispatch ho gaya hai.${o.tracking ? " Tracking: " + o.tracking : ""}\nLive Status: ${portalUrl}`);
+          const waDelMsg = encodeURIComponent(`Assalam o Alaikum ${o.customer?.name || ""}, aap ka Order #${o.id} deliver ho gaya hai! Royal Chilghoza ka shukriya. Apna 5-Star review zaroor dein:\n${portalUrl}`);
+
+          let slipAiHtml = "";
+          if (o.paymentSlip || (o.slipAi && o.slipAi.checked)) {
+            const sa = o.slipAi || {};
+            if (sa.verdict === "FAKE_OR_UNRELATED") {
+              slipAiHtml = `<div class="ro-alert al-red">🚨 <b>AI FAKE/INVALID SLIP (${esc(sa.imageType)}):</b> ${esc(sa.summary)}</div>`;
+            } else if (sa.isReceipt) {
+              slipAiHtml = `<div class="ro-alert al-ok">🤖 <b>AI Slip OK:</b> ${esc(sa.bankOrApp || "Bank")} · Rs.${esc(sa.amountPkr || "?")} · TID: ${esc(sa.tid || o.paymentTid || "-")}${sa.dateTime ? " · 🕒 " + esc(sa.dateTime) : ""}${sa.senderName ? " · From: " + esc(sa.senderName) : ""}</div>`;
+            } else if (o.paymentSlip) {
+              slipAiHtml = `<div class="ro-alert al-warn">⚠ Slip attached (click 🤖 Re-Audit Slip to inspect with AI)</div>`;
+            }
+          }
+
+          const rk = o.risk || { score: 0, level: "GREEN", label: "🟢 Safe", reasons: [] };
+          const rkCls = rk.level === "RED" ? "al-red" : (rk.level === "YELLOW" ? "al-warn" : "al-ok");
+
+          return `
+            <div class="ro-card" style="${o.isTest ? "border-color:#a855f7;opacity:.88;" : ""}">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                <div>
+                  <b style="color:#f5df86;font-size:.95rem;">#${esc(o.id)}</b>
+                  ${o.isTest ? `<span class="ro-badge" style="background:#581c87;color:#e9d5ff;margin-left:4px;">🧪 TEST</span>` : ""}
+                  ${o.isOverseas ? `<span class="ro-badge st-pend" style="margin-left:4px;">✈️ OVERSEAS</span>` : ""}
+                </div>
+                <span class="ro-badge ${badgeClass(st)}">${esc(st)}</span>
+              </div>
+
+              <div class="ro-steps">
+                ${steps.map(([k, ok]) => `<div style="flex:1;text-align:center;font-size:.62rem;font-weight:800;color:${ok ? "#4ade80" : "#6b7280"};">${ok ? "✓" : "○"} ${k}</div>`).join("")}
+              </div>
+
+              <div class="ro-row"><span>Product</span><b>${esc(o.product?.name || "")} (${esc(o.variant?.label || "")}) × ${esc(o.qty || 1)}</b></div>
+              <div class="ro-row"><span>Amount</span><b>${money(o.total)}${o.paymentVerified ? " ✅ PAID" : ""} (${esc(o.paymentChannel || o.paymentMode || "")})</b></div>
+              <div class="ro-row"><span>Customer</span><b>${esc(o.customer?.name || "")} · <span dir="ltr">${esc(ph)}</span></b></div>
+              <div class="ro-row"><span>City &amp; Address</span><b>${esc(o.customer?.city ? o.customer.city + " — " : "")}${esc(o.customer?.address || "")}</b></div>
+              <div class="ro-row"><span>Delivery / Courier</span><b>${esc(o.courierName || o.deliveryMethod || "COD")}${o.courierCharge ? ` (Fee: ${money(o.courierCharge)})` : ""}</b></div>
+              ${(o.paymentTid && o.paymentTid !== "SHIPPING_TBD") ? `<div class="ro-row"><span>TID</span><b dir="ltr">${esc(o.paymentTid)}</b></div>` : ""}
+              ${o.paymentSlip ? `<div class="ro-row"><span>Slip</span><span><a href="${esc(o.paymentSlip)}" target="_blank" style="color:#d4af37;text-decoration:underline;font-weight:800;">View Receipt</a> · <button type="button" data-ro-delslip="${idx}" style="background:#7f1d1d;color:#fff;border:none;border-radius:6px;padding:2px 7px;font-size:.7rem;cursor:pointer;">🧹 Delete Slip</button></span></div>` : (o.slipDeleted ? `<div class="ro-row"><span>Slip</span><b style="color:#9ca3af;">Cleaned from Cloudinary ✓</b></div>` : "")}
+              ${o.tracking ? `<div class="ro-row"><span>Tracking</span><b dir="ltr" style="color:#4ade80;">${esc(o.tracking)}</b></div>` : ""}
+              ${o.courierNote ? `<div class="ro-row"><span>Courier Issue</span><b style="color:#fca5a5;">${esc(o.courierNote)}</b></div>` : ""}
+
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;font-size:.68rem;font-weight:700;">
+                <span style="padding:2px 7px;border-radius:99px;background:${ap.city ? "rgba(22,163,74,.2)" : "rgba(220,38,38,.2)"};color:${ap.city ? "#86efac" : "#fca5a5"};">${ap.city ? "✓" : "❌"} City</span>
+                <span style="padding:2px 7px;border-radius:99px;background:${ap.house ? "rgba(22,163,74,.2)" : "rgba(245,158,11,.2)"};color:${ap.house ? "#86efac" : "#fde68a"};">${ap.house ? "✓" : "⚠"} House/No</span>
+                <span style="padding:2px 7px;border-radius:99px;background:${ap.street ? "rgba(22,163,74,.2)" : "rgba(245,158,11,.2)"};color:${ap.street ? "#86efac" : "#fde68a"};">${ap.street ? "✓" : "⚠"} Street</span>
+                <span style="padding:2px 7px;border-radius:99px;background:${ap.area ? "rgba(22,163,74,.2)" : "rgba(245,158,11,.2)"};color:${ap.area ? "#86efac" : "#fde68a"};">${ap.area ? "✓" : "⚠"} Area</span>
+              </div>
+
+              ${slipAiHtml}
+              <div class="ro-alert ${rkCls}"><b>${esc(rk.label)} (${rk.score || 0}/100):</b> ${esc((rk.reasons || []).join(" · ") || "No flags")}</div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px;">
+                <select class="ro-inp" data-ro-courier="${idx}" style="margin:0;">
+                  ${["Leopards", "Pakistan Post", "TCS", "By-Hand", "Overseas"].map(c => `<option value="${c}" ${(o.courierName || "").includes(c) ? "selected" : ""}>${c}</option>`).join("")}
+                </select>
+                <input class="ro-inp" data-ro-track="${idx}" style="margin:0;" placeholder="Tracking #" value="${esc(o.tracking || "")}">
+                <input class="ro-inp" data-ro-cfee="${idx}" type="number" style="margin:0;" placeholder="Courier Rs." value="${o.courierCharge || ""}">
+              </div>
+
+              <div style="margin-top:6px;">
+                <button type="button" class="ro-btn ro-btn-gold" data-ro-save-trk="${idx}">💾 Save Courier/Fee</button>
+                <button type="button" class="ro-btn" data-ro-leo-book="${idx}">🐆 Leopards Book</button>
+                <button type="button" class="ro-btn" data-ro-leo-trk="${idx}">🐆 Leopards Track</button>
+              </div>
+
+              <div style="margin-top:4px;">
+                <button type="button" class="ro-btn ro-btn-green" data-ro-verify="${idx}">${o.paymentVerified ? "✅ Payment Verified" : "💰 Verify Balance"}</button>
+                <button type="button" class="ro-btn ro-btn-gold" data-ro-st="WhatsApp Confirmed" data-idx="${idx}">✅ Admin Confirm</button>
+                <button type="button" class="ro-btn" data-ro-st="Dispatched" data-idx="${idx}">🚚 Dispatched</button>
+                <button type="button" class="ro-btn ro-btn-green" data-ro-st="Delivered" data-idx="${idx}">📦 Delivered</button>
+                <button type="button" class="ro-btn ro-btn-red" data-ro-issue="${idx}">⚠️ Courier Issue</button>
+                <button type="button" class="ro-btn ro-btn-red" data-ro-st="Returned" data-idx="${idx}">↩ Returned</button>
+              </div>
+
+              <div style="margin-top:4px;">
+                ${missingList.length ? `<a class="ro-btn ro-btn-wa" href="https://wa.me/${esc(wa)}?text=${askAddrWa}" target="_blank">📲 Ask Address</a>` : ""}
+                <a class="ro-btn ro-btn-wa" href="https://wa.me/${esc(wa)}?text=${isDelSt ? waDelMsg : (isDispSt ? waDispMsg : waConfirmMsg)}" target="_blank">${isDelSt ? "⭐ WA Delivered+Review" : (isDispSt ? "🚚 WA Dispatch" : "📲 WA Confirm")}</a>
+                ${o.paymentSlip ? `<button type="button" class="ro-btn" data-ro-audit="${idx}">🤖 Re-Audit Slip</button>` : ""}
+                <button type="button" class="ro-btn" data-ro-test="${idx}">${o.isTest ? "✓ Real Order" : "🧪 Mark Test"}</button>
+                <button type="button" class="ro-btn" data-ro-copy="${esc(portalUrl)}">🔗 Portal</button>
+                <button type="button" class="ro-btn ro-btn-red" data-ro-blk="${esc(wa)}">🚫 Block</button>
+                <button type="button" class="ro-btn ro-btn-red" data-ro-del="${idx}">🗑 Trash</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        // Bind order actions
+        listEl.querySelectorAll("[data-ro-save-trk]").forEach(b => {
+          b.onclick = async () => {
+            const i = +b.dataset.roSaveTrk;
+            orders[i].courierName = listEl.querySelector(`[data-ro-courier="${i}"]`).value;
+            orders[i].tracking = listEl.querySelector(`[data-ro-track="${i}"]`).value.trim();
+            orders[i].courierCharge = Number(listEl.querySelector(`[data-ro-cfee="${i}"]`).value || 0);
+            await saveOrders(orders);
+            renderPanel();
+          };
+        });
+        listEl.querySelectorAll("[data-ro-verify]").forEach(b => {
+          b.onclick = async () => {
+            const i = +b.dataset.roVerify;
+            orders[i].paymentVerified = !orders[i].paymentVerified;
+            if (orders[i].paymentVerified && /new|pending/i.test(orders[i].status || "")) orders[i].status = "WhatsApp Confirmed";
+            await saveOrders(orders);
+            syncGoogleSheet(orders[i]);
+            renderPanel();
+          };
+        });
+        listEl.querySelectorAll("[data-ro-st]").forEach(b => {
+          b.onclick = async () => {
+            const i = +b.dataset.idx;
+            orders[i].status = b.dataset.roSt;
+            await saveOrders(orders);
+            syncGoogleSheet(orders[i]);
+            renderPanel();
+          };
+        });
+        listEl.querySelectorAll("[data-ro-issue]").forEach(b => {
+          b.onclick = async () => {
+            const i = +b.dataset.roIssue;
+            const note = prompt("Courier Issue / Delay reason (e.g. Consignee not answering, Post Office hold):", orders[i].courierNote || "");
+            if (note === null) return;
+            orders[i].status = "Courier Issue";
+            orders[i].courierNote = note.trim();
+            await saveOrders(orders);
+            renderPanel();
+          };
+        });
+        listEl.querySelectorAll("[data-ro-test]").forEach(b => {
+          b.onclick = async () => {
+            const i = +b.dataset.roTest;
+            orders[i].isTest = !orders[i].isTest;
+            await saveOrders(orders);
+            renderPanel();
+          };
+        });
+        listEl.querySelectorAll("[data-ro-delslip]").forEach(b => {
+          b.onclick = async () => {
+            const i = +b.dataset.roDelslip;
+            if (!confirm("Delete this receipt image from Cloudinary (25GB storage)? Order & Accountant data stays safe.")) return;
+            b.textContent = "⏳...";
+            const r = await fetch("/api/admin/delete-slip", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": "Bearer " + getToken() },
+              body: JSON.stringify({ orderId: orders[i].id })
+            });
+            const d = await r.json();
+            if (d.ok) { orders[i].paymentSlip = ""; orders[i].slipDeleted = true; renderPanel(); }
+            else alert("❌ " + (d.error || "Worker update needed for delete-slip"));
+          };
+        });
+        listEl.querySelectorAll("[data-ro-audit]").forEach(b => {
+          b.onclick = async () => {
+            const i = +b.dataset.roAudit;
+            b.textContent = "⏳ AI...";
+            const r = await fetch("/api/codsaver-ai", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ task: "audit_slip", order: orders[i] })
+            });
+            const d = await r.json();
+            if (d.ok && d.slipAi) {
+              orders[i].slipAi = d.slipAi;
+              await saveOrders(orders);
+              renderPanel();
+            } else alert("❌ " + (d.error || "AI busy"));
+          };
+        });
+        listEl.querySelectorAll("[data-ro-leo-book], [data-ro-leo-trk]").forEach(b => {
+          b.onclick = async () => {
+            const isBook = b.hasAttribute("data-ro-leo-book");
+            const i = +(isBook ? b.dataset.roLeoBook : b.dataset.roLeoTrk);
+            b.textContent = "⏳...";
+            try {
+              const r = await fetch("/api/courier/leopards", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Authorization": "Bearer " + getToken() },
+                body: JSON.stringify({ action: isBook ? "book" : "track", orderId: orders[i].id, tracking: orders[i].tracking || "" })
+              });
+              const d = await r.json();
+              if (d.ok) {
+                if (d.tracking) orders[i].tracking = d.tracking;
+                if (d.status) orders[i].status = d.status;
+                orders[i].courierName = "Leopards";
+                await saveOrders(orders);
+                alert("✅ Leopards: " + (d.message || d.status || "Synced!"));
+                renderPanel();
+              } else alert("⚠️ " + (d.error || "Add Leopards API keys in Tools tab & update worker.js"));
+            } catch (e) { alert("❌ Network error"); }
+            b.textContent = isBook ? "🐆 Leopards Book" : "🐆 Leopards Track";
+          };
+        });
+        listEl.querySelectorAll("[data-ro-copy]").forEach(b => {
+          b.onclick = () => { navigator.clipboard?.writeText(b.dataset.roCopy); alert("Portal link copied!"); };
+        });
+        listEl.querySelectorAll("[data-ro-blk]").forEach(b => {
+          b.onclick = async () => {
+            const ph = b.dataset.roBlk;
+            if (!ph || !confirm("Block " + ph + "?")) return;
+            if (!blocked.some(x => (x.phone || x) === ph)) {
+              blocked.push({ phone: ph, at: Date.now() });
+              await kvSetSafe("blocked_numbers", blocked);
+            }
+            renderPanel();
+          };
+        });
+        listEl.querySelectorAll("[data-ro-del]").forEach(b => {
+          b.onclick = async () => {
+            const i = +b.dataset.roDel;
+            if (!confirm("Move #" + orders[i].id + " to Trash?")) return;
+            orders[i].deleted = true;
+            orders[i].deletedAt = Date.now();
+            await saveOrders(orders);
+            renderPanel();
+          };
+        });
+      }
+
+      /* ========== TAB 2: ABANDONED CHECKOUTS ========== */
+      if (activeTab === "abandoned") {
+        body.innerHTML = `
+          <div class="ro-alert al-warn" style="margin-top:0;margin-bottom:10px;">
+            🛒 Customers who entered Name &amp; Phone in Checkout but closed without placing the order. Tap WhatsApp to recover the sale!
+          </div>
+          ${abandoned.length ? abandoned.map((a, i) => {
+            const waMsg = encodeURIComponent(`Assalam o Alaikum ${a.name || ""}! Aap ne Royal Chilghoza par ${a.product || "Chilgoza"} (${a.variant || ""}) ka order shuru kiya tha. Kya hum aap ki koi madad kar sakte hain?`);
             return `
-              <div class="ro-card" data-order-idx="${idx}">
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-                  <b style="color:#d4af37;">#${esc(o.id)}</b>
-                  <span class="ro-badge ${statusClass(st)}">${esc(st)}</span>
-                </div>
-                <div class="ro-row"><span>Product</span><b>${esc(o.product?.name || "")} (${esc(o.variant?.label || "")}) x${esc(o.qty || 1)}</b></div>
-                <div class="ro-row"><span>Total / Advance</span><b>${money(o.total)} ${o.advanceDue ? `/ Adv: ${money(o.advanceDue)}` : ""} (${esc(o.paymentMode || "")})</b></div>
-                <div class="ro-row"><span>Customer</span><b>${esc(o.customer?.name || "")} · ${esc(phone)}</b></div>
-                <div class="ro-row"><span>Address</span><b>${esc(o.customer?.address || "")}, ${esc(o.customer?.city || "")}</b></div>
-                <div class="ro-row"><span>Delivery</span><b>${esc(o.deliveryMethod || "COD")}</b></div>
-                ${metaStr ? `<div class="ro-row"><span>Location/IP</span><span>${esc(metaStr)}</span></div>` : ""}
-                ${(o.paymentChannel || o.paymentTid) ? `<div class="ro-row"><span>Payment</span><b>${esc(o.paymentChannel || "-")} · TID: ${esc(o.paymentTid || "-")}</b></div>` : ""}
-${o.paymentVerified ? `<div class="ro-row"><span>Verification</span><b style="color:#1E7D3A;">✅ Payment Verified</b></div>` : ""}
-${o.paymentSlip ? `<div class="ro-row"><span>Slip</span><a href="${esc(o.paymentSlip)}" target="_blank" rel="noopener" style="color:#d4af37;text-decoration:underline;">View Slip</a></div>` : ""}
-                ${o.tracking ? `<div class="ro-row"><span>Tracking</span><b>${esc(o.tracking)}</b></div>` : ""}
-
-                <div style="margin-top:8px;">
-                  <a class="ro-btn ro-btn-wa" href="https://wa.me/${esc(waNum)}?text=${waText}" target="_blank" rel="noopener">📲 WhatsApp Confirm</a>
-                  <button type="button" class="ro-btn ro-btn-gold" data-ro-set-status="WhatsApp Confirmed" data-idx="${idx}">✅ Confirmed</button>
-                  <button type="button" class="ro-btn ro-btn-gold" data-ro-verify="${idx}">${o.paymentVerified ? "✅ Verified" : "💰 Verify Payment"}</button>
-                  <button type="button" class="ro-btn ro-btn-dark" data-ro-set-status="Dispatched" data-idx="${idx}">🚚 Dispatched</button>
-                  <button type="button" class="ro-btn ro-btn-dark" data-ro-set-status="Delivered" data-idx="${idx}">📦 Delivered</button>
-                  <button type="button" class="ro-btn ro-btn-danger" data-ro-set-status="Returned" data-idx="${idx}">↩ Returned</button>
-                  <button type="button" class="ro-btn ro-btn-danger" data-ro-block-phone="${esc(waNum)}" data-idx="${idx}">🚫 Block Number</button>
-                </div>
-
-${(() => {
-  const rk = o.risk || { score: 0, level: "GREEN", label: "🟢 Safe", reasons: [] };
-  const bg = rk.level === "RED" ? "#fee2e2" : rk.level === "YELLOW" ? "#fef3c7" : "#dcfce7";
-  const col = rk.level === "RED" ? "#991b1b" : rk.level === "YELLOW" ? "#92400e" : "#166534";
-  const reasons = Array.isArray(rk.reasons) && rk.reasons.length ? rk.reasons.join(" • ") : "No risk flags";
-  return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:${bg};color:${col};font-size:12px;font-weight:700;border:1px solid ${col}40;">
-    <div>Risk: ${rk.label || "🟢 Safe"} (Score: ${rk.score || 0}/100)</div>
-    <div style="font-weight:500;font-size:11px;margin-top:2px;opacity:.9;">${esc(reasons)}</div>
-  </div>`;
-})()}
-
-                <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
-                  <input class="ro-input" style="flex:1;min-width:140px;" placeholder="Tracking Number (TCS / Leopards / PakPost)" value="${esc(o.tracking || "")}" data-ro-track-input="${idx}">
-                  <button type="button" class="ro-btn ro-btn-gold" data-ro-save-track="${idx}">Save Track</button>
-                  <button type="button" class="ro-btn ro-btn-dark" data-ro-copy-portal="${esc(portalLink)}">Copy Portal Link</button>
-                </div>
+              <div class="ro-card">
+                <div style="display:flex;justify-content:space-between;"><b style="color:#f5df86;">${esc(a.name || "Visitor")}</b><span style="font-size:.72rem;color:#9ca3af;">${a.at ? new Date(a.at).toLocaleString() : ""}</span></div>
+                <div class="ro-row"><span>Phone</span><b dir="ltr">${esc(a.phone || "")}</b></div>
+                <div class="ro-row"><span>Product</span><b>${esc(a.product || "")} (${esc(a.variant || "")}) × ${esc(a.qty || 1)} · ${money(a.total || 0)}</b></div>
+                ${a.address ? `<div class="ro-row"><span>Address</span><b>${esc(a.city || "")} ${esc(a.address || "")}</b></div>` : ""}
                 <div style="margin-top:6px;">
-  <button type="button" class="ro-btn ro-btn-dark" style="background:#7f1d1d;color:#fff;" data-ro-delete="${idx}">🗑 Delete Order</button>
-</div>
-<div style="margin-top:6px;">
-  <button type="button" class="ro-btn ro-btn-gold" data-ro-ai="${idx}">🤖 AI Draft / Help</button>
-</div>
-                ${(() => {
-  const stW = String(o.status || "").toLowerCase();
-  const isDelW = stW.includes("deliver");
-  const isDispW = stW.includes("dispatch") || !!o.tracking;
-  const rawPh = String(o.customer?.phoneNorm || o.customer?.phone || "").replace(/\D/g, "");
-  const waCust = rawPh.startsWith("92") ? rawPh : "92" + rawPh.replace(/^0/, "");
-  const cNameW = o.customer?.name || "Customer";
-  const trkW = o.tracking ? ` | Tracking: ${o.tracking}` : "";
-  let msgW = "";
-  let btnLabel = "📲 WhatsApp Update";
-  let btnBg = "#1E7D3A";
-  if (isDelW) {
-    btnLabel = "⭐ WhatsApp Delivered + Review";
-    btnBg = "#166534";
-    msgW = `Assalam o Alaikum ${cNameW}, aap ka Order #${o.id} deliver ho gaya hai. Royal Chilgoza ka shukriya! Apna tajurba review karein ya order track karein:\n${portalLink}`;
-  } else if (isDispW) {
-    btnLabel = "🚚 WhatsApp Dispatch + Tracking";
-    btnBg = "#1d4ed8";
-    msgW = `Assalam o Alaikum ${cNameW}, aap ka Order #${o.id} dispatch ho gaya hai.${trkW}\nLive Track / Portal:\n${portalLink}`;
-  } else {
-    msgW = `Assalam o Alaikum ${cNameW}, aap ka Order #${o.id} ki update: Status = ${o.status || "New"}.\nOrder Portal:\n${portalLink}`;
-  }
-  const waHref = `https://wa.me/${waCust}?text=${encodeURIComponent(msgW)}`;
-  return `<div style="margin-top:6px;">
-    <a class="ro-btn" style="background:${btnBg};color:#fff;text-decoration:none;display:inline-block;" href="${waHref}" target="_blank" rel="noopener">${btnLabel}</a>
-  </div>`;
-})()}
+                  <a class="ro-btn ro-btn-wa" href="https://wa.me/${esc(waPhone(a.phone))}?text=${waMsg}" target="_blank">💬 Recover on WhatsApp</a>
+                  <button type="button" class="ro-btn ro-btn-red" data-ab-del="${i}">🗑 Remove</button>
+                </div>
               </div>
             `;
-          }).join("");
+          }).join("") : `<p style="text-align:center;color:#9ca3af;padding:20px;">No incomplete checkouts yet.</p>`}
+        `;
+        body.querySelectorAll("[data-ab-del]").forEach(b => {
+          b.onclick = async () => {
+            abandoned.splice(+b.dataset.abDel, 1);
+            await kvSetSafe("store_abandoned", abandoned);
+            renderPanel();
+          };
+        });
+      }
 
-          listEl.querySelectorAll("[data-ro-set-status]").forEach(b => {
-            b.onclick = async () => {
-              const idx = +b.dataset.idx;
-              orders[idx].status = b.dataset.roSetStatus;
-              orders[idx].history = orders[idx].history || [];
-              orders[idx].history.push({ action: "admin_status", status: b.dataset.roSetStatus, at: Date.now() });
-              await kvSetSafe("store_orders", orders);
-              renderPanel();
-            };
-          });
-          listEl.querySelectorAll("[data-ro-verify]").forEach(b => {
-  b.onclick = async () => {
-    const idx = +b.dataset.roVerify;
-    orders[idx].paymentVerified = !orders[idx].paymentVerified;
-    if (orders[idx].paymentVerified && orders[idx].status === "New") orders[idx].status = "Payment Verified";
-    orders[idx].history = orders[idx].history || [];
-    orders[idx].history.push({ action: "payment_verify", verified: orders[idx].paymentVerified, at: Date.now() });
-    await kvSetSafe("store_orders", orders);
-    renderPanel();
-  };
-});
-          listEl.querySelectorAll("[data-ro-save-track]").forEach(b => {
-            b.onclick = async () => {
-              const idx = +b.dataset.roSaveTrack;
-              const inp = listEl.querySelector(`[data-ro-track-input="${idx}"]`);
-              orders[idx].tracking = inp ? inp.value.trim() : "";
-              await kvSetSafe("store_orders", orders);
-              renderPanel();
-            };
-          });
+      /* ========== TAB 3: TRUE ACCOUNTANT ========== */
+      if (activeTab === "accountant") {
+        const curF = localStorage.getItem("roAccFilter") || "all";
+        const now = new Date();
+        const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const startWeek = startToday - (now.getDay() * 86400000);
+        const startMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
 
-          listEl.querySelectorAll("[data-ro-copy-portal]").forEach(b => {
-            b.onclick = () => {
-              navigator.clipboard?.writeText(b.dataset.roCopyPortal);
-              alert("Portal link copied!");
-            };
-          });
-         listEl.querySelectorAll("[data-ro-delete]").forEach(b => {
-  b.onclick = async () => {
-    const idx = +b.dataset.roDelete;
-    const ord = orders[idx];
-    if (!ord) return;
-    if (!confirm(`🗑 Move Order #${ord.id} to Trash?\n\nYou can restore it later from Trash.`)) return;
-    try {
-      const r = await fetch("/api/admin/orders-manage", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + state.token
-        },
-        body: JSON.stringify({ action: "soft_delete", id: ord.id })
-      });
-      const d = await r.json();
-      if (d.ok) {
-        orders[idx].deleted = true;
-        orders[idx].deletedAt = Date.now();
-        renderPanel();
-      } else {
-        alert("❌ " + (d.error || "Delete failed"));
-      }
-    } catch (e) {
-      alert("❌ Network error: " + e.message);
-    }
-  };
-});
-      listEl.querySelectorAll("[data-ro-ai]").forEach(b => {
-  b.onclick = async () => {
-    const idx = +b.dataset.roAi;
-    const ord = orders[idx];
-    if (!ord) return;
-    const choice = prompt("Choose AI Task:\n1 = WhatsApp Draft\n2 = Risk Explain\n3 = Address Help\n\nEnter 1, 2 or 3:", "1");
-    if (!choice) return;
-    const task = choice.trim() === "2" ? "risk" : choice.trim() === "3" ? "address_help" : "draft";
-    b.disabled = true;
-    const oldTxt = b.textContent;
-    b.textContent = "⏳ AI...";
-    try {
-      const r = await fetch("/api/codsaver-ai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task, lang: "ur", order: ord })
-      });
-      const d = await r.json();
-      if (d.ok && d.reply) {
-        alert("🤖 Royal AI (" + (d.engine || "AI") + "):\n\n" + d.reply);
-        navigator.clipboard?.writeText(d.reply);
-      } else {
-        alert("❌ " + (d.error || "AI failed"));
-      }
-    } catch (e) {
-      alert("❌ Network error: " + e.message);
-    } finally {
-      b.disabled = false;
-      b.textContent = oldTxt;
-    }
-  };
-});
-          listEl.querySelectorAll("[data-ro-block-phone]").forEach(b => {
-            b.onclick = async () => {
-              const ph = b.dataset.roBlockPhone;
-              if (!ph) return;
-              if (!confirm(`Block number ${ph}?`)) return;
-              if (!blocked.some(x => (x.phone || x) === ph)) {
-                blocked.push({ phone: ph, at: Date.now() });
-                await kvSetSafe("blocked_numbers", blocked);
-              }
-              renderPanel();
-            };
-          });
-        }
-      }
-      if (activeTab === "trash") {
-  const trashEl = inner.querySelector("#roTrashList");
-  const trashOrders = orders.filter(o => o.deleted);
-  if (trashEl) {
-    if (!trashOrders.length) {
-      trashEl.innerHTML = `<p style="color:#9ca3af;text-align:center;padding:16px;">🗑 Trash is empty.</p>`;
-    } else {
-      trashEl.innerHTML = trashOrders.map((o) => {
-        const idx = orders.indexOf(o);
-        const when = o.deletedAt ? new Date(o.deletedAt).toLocaleString() : "";
-        return `
-          <div class="ro-card" style="border:1px solid #7f1d1d;opacity:.95;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <b style="color:#fca5a5;">#${esc(o.id)}</b>
-              <span style="font-size:11px;color:#9ca3af;">Deleted: ${esc(when)}</span>
+        const list = realOrders.filter(o => {
+          if (curF === "all") return true;
+          const ts = o.createdAt || o.at || 0;
+          if (curF === "today") return ts >= startToday;
+          if (curF === "week") return ts >= startWeek;
+          return ts >= startMonth;
+        });
+
+        let delCnt = 0, delAmt = 0, transitCnt = 0, transitAmt = 0, pendCntA = 0, pendAmt = 0, retCnt = 0, retAmt = 0;
+        let verifiedCash = 0, soldKg = 0, courierFees = 0;
+
+        list.forEach(o => {
+          const amt = Number(o.total || 0);
+          const st = String(o.status || "new").toLowerCase();
+          const kgM = String(o.variant?.label || "").match(/(\d+(?:\.\d+)?)\s*(kg|g)/i);
+          let unitKg = 1;
+          if (kgM) unitKg = kgM[2].toLowerCase() === "g" ? parseFloat(kgM[1]) / 1000 : parseFloat(kgM[1]);
+          const orderKg = unitKg * Number(o.qty || 1);
+
+          if (st.includes("deliver")) {
+            delCnt++; delAmt += amt;
+            soldKg += orderKg;
+            courierFees += Number(o.courierCharge || 0);
+            verifiedCash += amt;
+          } else if (st.includes("return") || st.includes("cancel")) {
+            retCnt++; retAmt += amt;
+            courierFees += Number(o.courierCharge || 0);
+          } else if (st.includes("dispatch") || st.includes("confirm")) {
+            transitCnt++; transitAmt += amt;
+            soldKg += orderKg;
+            courierFees += Number(o.courierCharge || 0);
+            if (o.paymentVerified) verifiedCash += (Number(o.advanceDue || 0) || amt);
+          } else {
+            pendCntA++; pendAmt += amt;
+          }
+        });
+
+        const stockInKg = Number(localStorage.getItem("roAccStockIn") || 0);
+        const costPerKg = Number(localStorage.getItem("roAccCost") || 0);
+        const otherExp = Number(localStorage.getItem("roAccExp") || 0);
+        const closingKg = stockInKg - soldKg;
+        const delKg = list.filter(o => String(o.status || "").toLowerCase().includes("deliver")).reduce((sum, o) => {
+          const m = String(o.variant?.label || "").match(/(\d+(?:\.\d+)?)\s*(kg|g)/i);
+          const u = m ? (m[2].toLowerCase() === "g" ? parseFloat(m[1]) / 1000 : parseFloat(m[1])) : 1;
+          return sum + u * Number(o.qty || 1);
+        }, 0);
+        const realizedCost = delKg * costPerKg;
+        const realizedProfit = delAmt - realizedCost - courierFees - otherExp;
+
+        body.innerHTML = `
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+            ${[["today","Today"], ["week","This Week"], ["month","This Month"], ["all","All Real"]].map(([k, l]) =>
+              `<button type="button" class="ro-btn ${curF === k ? "ro-btn-gold" : ""}" data-acc-f="${k}">${l}</button>`
+            ).join("")}
+          </div>
+
+          <div class="ro-alert al-ok" style="margin-bottom:10px;">
+            ✅ <b>True Accounting Rule:</b> Pending &amp; Unverified slips NEVER add fake profit. Real Net Profit counts ONLY <b>Delivered</b> orders (excluding 🧪 Test orders).
+          </div>
+
+          <div class="ro-grid2">
+            <div class="ro-stat"><b>${money(delAmt)}</b><span>📦 Delivered Revenue (${delCnt})</span></div>
+            <div class="ro-stat"><b>${money(verifiedCash)}</b><span>💰 Verified Cash Received</span></div>
+            <div class="ro-stat"><b>${money(transitAmt)}</b><span>🚚 In Transit / Conf (${transitCnt})</span></div>
+            <div class="ro-stat"><b>${money(pendAmt)}</b><span>⏳ Pending Verify (${pendCntA})</span></div>
+            <div class="ro-stat"><b>${money(retAmt)}</b><span>↩ Returned / Cancel (${retCnt})</span></div>
+            <div class="ro-stat"><b dir="ltr">${soldKg.toFixed(2)} KG</b><span>📤 Stock Out (Conf+Del)</span></div>
+          </div>
+
+          <div class="ro-card">
+            <div style="font-size:.84rem;font-weight:800;color:#f5df86;margin-bottom:6px;">📦 1-Ton Stock, Cost, Courier &amp; Expenses Ledger</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+              <div><label style="font-size:.68rem;color:#c8c2b2;">Stock In (KG)</label><input id="accIn" type="number" class="ro-inp" value="${stockInKg || ""}" placeholder="1000"></div>
+              <div><label style="font-size:.68rem;color:#c8c2b2;">Cost / KG (Rs.)</label><input id="accCost" type="number" class="ro-inp" value="${costPerKg || ""}" placeholder="5000"></div>
+              <div><label style="font-size:.68rem;color:#c8c2b2;">Other Exp (Rs.)</label><input id="accExp" type="number" class="ro-inp" value="${otherExp || ""}" placeholder="0"></div>
             </div>
-            <div class="ro-row"><span>Customer</span><b>${esc(o.customer?.name || "")} · ${esc(o.customer?.phone || "")}</b></div>
-            <div class="ro-row"><span>Total</span><b>Rs. ${Number(o.total || 0).toLocaleString()}</b></div>
-            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-              <button type="button" class="ro-btn ro-btn-gold" data-ro-restore="${idx}">♻️ Restore</button>
-              <button type="button" class="ro-btn ro-btn-dark" style="background:#7f1d1d;color:#fff;" data-ro-hard-delete="${idx}">❌ Delete Forever</button>
+            <div style="margin-top:8px;">
+              <button type="button" id="accSave" class="ro-btn ro-btn-gold">💾 Save Ledger</button>
+              <button type="button" id="accReset" class="ro-btn ro-btn-red">↺ Reset Inputs</button>
+            </div>
+            <div style="margin-top:10px;font-size:.82rem;line-height:1.7;">
+              <div class="ro-row"><span>Stock In / Out / Closing</span><b dir="ltr">${stockInKg.toFixed(1)} - ${soldKg.toFixed(1)} = <span style="color:${closingKg >= 0 ? "#4ade80" : "#f87171"};">${closingKg.toFixed(1)} KG</span></b></div>
+              <div class="ro-row"><span>Delivered Goods Cost (${delKg.toFixed(1)} KG)</span><b>${money(realizedCost)}</b></div>
+              <div class="ro-row"><span>Courier Charges Total</span><b>${money(courierFees)}</b></div>
+              <div class="ro-row"><span>Other Expenses</span><b>${money(otherExp)}</b></div>
+              <div class="ro-row" style="border:none;font-size:.95rem;"><span><b>Realized Net Profit</b></span><b style="color:${realizedProfit >= 0 ? "#4ade80" : "#f87171"};">${money(realizedProfit)}</b></div>
             </div>
           </div>
+
+          <div>
+            <button type="button" id="accCsv" class="ro-btn ro-btn-green">📥 Export Google Sheets / Excel (.csv)</button>
+            <button type="button" id="accCopy" class="ro-btn">📋 Copy Summary</button>
+          </div>
         `;
-      }).join("");
-    }
 
-    trashEl.querySelectorAll("[data-ro-restore]").forEach(b => {
-      b.onclick = async () => {
-        const idx = +b.dataset.roRestore;
-        const ord = orders[idx];
-        if (!ord) return;
-        try {
-          const r = await fetch("/api/admin/orders-manage", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.token },
-            body: JSON.stringify({ action: "restore", id: ord.id })
-          });
-          const d = await r.json();
-          if (d.ok) {
-            delete orders[idx].deleted;
-            delete orders[idx].deletedAt;
-            renderPanel();
-          } else alert("❌ " + (d.error || "Restore failed"));
-        } catch (e) { alert("❌ " + e.message); }
-      };
-    });
-
-    trashEl.querySelectorAll("[data-ro-hard-delete]").forEach(b => {
-      b.onclick = async () => {
-        const idx = +b.dataset.roHardDelete;
-        const ord = orders[idx];
-        if (!ord) return;
-        if (!confirm(`❌ Permanently delete Order #${ord.id}?\n\nThis cannot be undone!`)) return;
-        try {
-          const r = await fetch("/api/admin/orders-manage", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.token },
-            body: JSON.stringify({ action: "hard_delete", id: ord.id })
-          });
-          const d = await r.json();
-          if (d.ok) {
-            orders.splice(idx, 1);
-            renderPanel();
-          } else alert("❌ " + (d.error || "Delete failed"));
-        } catch (e) { alert("❌ " + e.message); }
-      };
-    });
-  }
-
-  const clearBtn = inner.querySelector("#roClearTrashBtn");
-  if (clearBtn) {
-    clearBtn.onclick = async () => {
-      const cnt = orders.filter(o => o.deleted).length;
-      if (!cnt) return alert("Trash already empty.");
-      if (!confirm(`🧹 Permanently delete all ${cnt} trashed orders?\n\nThis cannot be undone!`)) return;
-      try {
-        const r = await fetch("/api/admin/orders-manage", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.token },
-          body: JSON.stringify({ action: "clear_deleted" })
+        body.querySelectorAll("[data-acc-f]").forEach(b => {
+          b.onclick = () => { localStorage.setItem("roAccFilter", b.dataset.accF); renderPanel(); };
         });
-        const d = await r.json();
-        if (d.ok) {
-          for (let i = orders.length - 1; i >= 0; i--) {
-            if (orders[i].deleted) orders.splice(i, 1);
-          }
+        body.querySelector("#accSave").onclick = () => {
+          localStorage.setItem("roAccStockIn", body.querySelector("#accIn").value || "0");
+          localStorage.setItem("roAccCost", body.querySelector("#accCost").value || "0");
+          localStorage.setItem("roAccExp", body.querySelector("#accExp").value || "0");
           renderPanel();
-        } else alert("❌ " + (d.error || "Empty trash failed"));
-      } catch (e) { alert("❌ " + e.message); }
-    };
-  }
-}
-     if (activeTab === "accountant") {
-  const accEl = inner.querySelector("#roAccountantBox");
-  if (accEl) {
-    const active = orders.filter(o => !o.deleted);
-    const now = new Date();
-    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const startWeek = startToday - (now.getDay() * 86400000);
-    const startMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    const curFlt = localStorage.getItem("roAccFilter") || "all";
-    const list = curFlt === "all" ? active : active.filter(o => (o.createdAt || o.at || 0) >= (curFlt === "today" ? startToday : curFlt === "week" ? startWeek : startMonth));
-
-    let bookedCnt = 0, bookedAmt = 0, transitCnt = 0, transitAmt = 0, delCnt = 0, delAmt = 0, retCnt = 0, retAmt = 0, advAmt = 0, totalKg = 0;
-    list.forEach(o => {
-      const amt = Number(o.total || 0);
-      const st = String(o.status || "new").toLowerCase();
-      const isCancel = st.includes("cancel") || st.includes("return");
-      const isDel = st.includes("deliver");
-      if (!isCancel) {
-        bookedCnt++; bookedAmt += amt;
-        const kgM = String(o.variant?.label || "").match(/(\d+(?:\.\d+)?)\s*kg/i);
-        totalKg += (kgM ? parseFloat(kgM[1]) : 1) * Number(o.qty || 1);
-        if (o.paymentVerified || o.paymentTid || o.paymentSlip) advAmt += Number(o.advanceDue || 0) || 0;
+        };
+        body.querySelector("#accReset").onclick = () => {
+          if (!confirm("Reset Stock In, Cost/KG and Other Expenses to 0?")) return;
+          localStorage.removeItem("roAccStockIn"); localStorage.removeItem("roAccCost"); localStorage.removeItem("roAccExp");
+          renderPanel();
+        };
+        body.querySelector("#accCsv").onclick = () => exportCSV(realOrders);
+        body.querySelector("#accCopy").onclick = () => {
+          navigator.clipboard?.writeText(`Royal CODSaver (${curF})\nDelivered: ${delCnt} (${money(delAmt)})\nIn Transit: ${transitCnt} (${money(transitAmt)})\nPending: ${pendCntA} (${money(pendAmt)})\nCourier Fees: ${money(courierFees)}\nStock Closing: ${closingKg.toFixed(1)} KG\nReal Net Profit: ${money(realizedProfit)}`);
+          alert("Copied!");
+        };
       }
-      if (isDel) { delCnt++; delAmt += amt; }
-      else if (isCancel) { retCnt++; retAmt += amt; }
-      else { transitCnt++; transitAmt += amt; }
-    });
 
-    const costPerKg = Number(localStorage.getItem("roAccCost") || 0);
-    const otherExp = Number(localStorage.getItem("roAccExp") || 0);
-    const stockInKg = Number(localStorage.getItem("roAccStockIn") || 0);
-    const closingKg = stockInKg - totalKg;
-    const estCost = totalKg * costPerKg;
-    const netProfit = bookedAmt - estCost - otherExp;
-
-    accEl.innerHTML = `
-  <div style="background:#052F49;border:1.5px solid #38BDF8;border-radius:12px;padding:12px;margin-top:8px;">
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-      ${["today:Today / آج", "week:Week / اس ہفتے", "month:Month / اس مہینے", "all:All / کل ریکارڈ"].map(x => {
-        const [k, lbl] = x.split(":");
-        return `<button type="button" class="ro-btn ${curFlt === k ? 'ro-btn-gold' : 'ro-btn-dark'}" data-acc-filter="${k}">${lbl}</button>`;
-      }).join("")}
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-      <button type="button" class="ro-sum-box" style="cursor:pointer;font-family:inherit;width:100%;" onclick="localStorage.setItem('roOrderFilter','all');var b=document.querySelector('[data-ro-tab=&quot;orders&quot;]');if(b)b.click();"><b>${bookedCnt}</b><span>Booked / بک ہوئے (Rs. ${bookedAmt.toLocaleString()})</span></button>
-<button type="button" class="ro-sum-box" style="cursor:pointer;font-family:inherit;width:100%;" onclick="localStorage.setItem('roOrderFilter','delivered');var b=document.querySelector('[data-ro-tab=&quot;orders&quot;]');if(b)b.click();"><b>${delCnt}</b><span>Delivered / پہنچے (Rs. ${delAmt.toLocaleString()})</span></button>
-<button type="button" class="ro-sum-box" style="cursor:pointer;font-family:inherit;width:100%;" onclick="localStorage.setItem('roOrderFilter','all');var b=document.querySelector('[data-ro-tab=&quot;orders&quot;]');if(b)b.click();"><b>${transitCnt}</b><span>In Transit / راستے میں (Rs. ${transitAmt.toLocaleString()})</span></button>
-<button type="button" class="ro-sum-box" style="cursor:pointer;font-family:inherit;width:100%;" onclick="localStorage.setItem('roOrderFilter','returned');var b=document.querySelector('[data-ro-tab=&quot;orders&quot;]');if(b)b.click();"><b>${retCnt}</b><span>Cancel/Return / واپس (Rs. ${retAmt.toLocaleString()})</span></button>
-<button type="button" class="ro-sum-box" style="cursor:pointer;font-family:inherit;width:100%;" onclick="localStorage.setItem('roOrderFilter','all');var b=document.querySelector('[data-ro-tab=&quot;orders&quot;]');if(b)b.click();"><b>Rs. ${advAmt.toLocaleString()}</b><span>Advance / ایڈوانس وصول</span></button>
-<div class="ro-sum-box"><b dir="ltr">${totalKg.toFixed(1)} KG</b><span>Stock Out / اسٹاک آؤٹ</span></div>
-    </div>
-    <div style="background:#063B5C;border:1px solid #38BDF8;border-radius:8px;padding:10px;margin-bottom:10px;">
-      <div style="font-size:12px;color:#38BDF8;font-weight:700;margin-bottom:6px;">📦 Stock, Cost & Expenses / اسٹاک، لاگت اور اخراجات</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-        <input id="roAccStockIn" type="number" value="${stockInKg || ''}" placeholder="Stock In (KG) / اسٹاک ان" style="flex:1;min-width:105px;padding:7px;border-radius:6px;border:1px solid #38BDF8;background:#04293F;color:#fff;font-size:12px;">
-        <input id="roAccCost" type="number" value="${costPerKg || ''}" placeholder="Cost/KG (Rs.) / فی کلو لاگت" style="flex:1;min-width:105px;padding:7px;border-radius:6px;border:1px solid #38BDF8;background:#04293F;color:#fff;font-size:12px;">
-        <input id="roAccExp" type="number" value="${otherExp || ''}" placeholder="Other Exp (Rs.) / دیگر اخراجات" style="flex:1;min-width:105px;padding:7px;border-radius:6px;border:1px solid #38BDF8;background:#04293F;color:#fff;font-size:12px;">
-        <button type="button" id="roAccSave" class="ro-btn ro-btn-gold">Save</button>
-      </div>
-      <div style="font-size:12px;color:#E0F2FE;line-height:1.7;">
-        <div dir="ltr" style="text-align:left;">Stock In / اسٹاک ان: <b>${stockInKg.toFixed(1)} KG</b> · Sold / فروخت: <b>${totalKg.toFixed(1)} KG</b> · Closing / بچا: <b style="color:${closingKg >= 0 ? '#4ade80' : '#f87171'}">${closingKg.toFixed(1)} KG</b></div>
-        <div dir="ltr" style="text-align:left;">Est. Cost / تخمینی لاگت: <b>Rs. ${estCost.toLocaleString()}</b> · Exp / اخراجات: <b>Rs. ${otherExp.toLocaleString()}</b></div>
-        <div dir="ltr" style="text-align:left;font-size:14px;color:${netProfit >= 0 ? '#4ade80' : '#f87171'};font-weight:800;">Net Profit / خالص منافع: Rs. ${netProfit.toLocaleString()}</div>
-      </div>
-    </div>
-    <button type="button" id="roAccCopy" class="ro-btn ro-btn-dark">📋 Copy Report</button>
-  </div>
-`;
-
-    accEl.querySelectorAll("[data-acc-filter]").forEach(b => {
-      b.onclick = () => { localStorage.setItem("roAccFilter", b.dataset.accFilter); renderPanel(); };
-    });
-    const saveAcc = accEl.querySelector("#roAccSave");
-    if (saveAcc) {
-      saveAcc.onclick = () => {
-        localStorage.setItem("roAccStockIn", accEl.querySelector("#roAccStockIn").value || "0");
-        localStorage.setItem("roAccCost", accEl.querySelector("#roAccCost").value || "0");
-        localStorage.setItem("roAccExp", accEl.querySelector("#roAccExp").value || "0");
-        renderPanel();
-      };
-    }
-    const copyAcc = accEl.querySelector("#roAccCopy");
-    if (copyAcc) {
-      copyAcc.onclick = () => {
-        const rep = `Royal CODSaver Report (${curFlt})\nBooked: ${bookedCnt} (Rs. ${bookedAmt})\nDelivered: ${delCnt} (Rs. ${delAmt})\nIn Transit: ${transitCnt} (Rs. ${transitAmt})\nCancelled/Returned: ${retCnt} (Rs. ${retAmt})\nAdvance: Rs. ${advAmt}\nStock In: ${stockInKg} KG | Sold: ${totalKg} KG | Closing: ${closingKg} KG\nEst. Cost: Rs. ${estCost} | Exp: Rs. ${otherExp}\nNet Profit: Rs. ${netProfit}`;
-        navigator.clipboard?.writeText(rep);
-        alert("Report copied!");
-      };
-    }
-  }
-}
+      /* ========== TAB 4: REVIEWS (STORE + MAIN) ========== */
       if (activeTab === "reviews") {
-        const revEl = inner.querySelector("#roReviewsList");
-        if (!reviews.length) {
-          revEl.innerHTML = `<p style="color:#aaa;font-size:.85rem;">Abhi koi review nahi hai.</p>`;
-        } else {
-          revEl.innerHTML = reviews.map((r, i) => `
+        body.innerHTML = `
+          <div class="ro-alert al-ok" style="margin-top:0;margin-bottom:10px;">⭐ Moderate Store Buyer Reviews. You can Publish to Store or also Feature on Main Website.</div>
+          ${storeReviews.length ? storeReviews.map((r, i) => `
             <div class="ro-card">
-              <div style="display:flex;justify-content:space-between;">
-                <b style="color:#d4af37;">${esc(r.name || "Guest")} (${"★".repeat(r.rating || 5)})</b>
-                <span class="ro-badge ${r.published ? "ro-st-del" : "ro-st-disp"}">${r.published ? "Published" : "Hidden"}</span>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <b style="color:#f5df86;">${esc(r.name || "Buyer")} · ${"★".repeat(r.rating || 5)}</b>
+                <span class="ro-badge ${r.published ? "st-conf" : "st-pend"}">${r.published ? "Published" : "Pending"}</span>
               </div>
-              <p style="font-size:.84rem;margin:6px 0;">${esc(r.text || "")}</p>
-              <button type="button" class="ro-btn ro-btn-gold" data-ro-rev-toggle="${i}">${r.published ? "🌫 Hide" : "👁 Show"}</button>
-              <button type="button" class="ro-btn ro-btn-danger" data-ro-rev-del="${i}">🗑 Delete</button>
+              <div style="font-size:.74rem;color:#9ca3af;margin-top:2px;">${esc(r.country || "")} ${r.orderId ? "· #" + esc(r.orderId) : ""}</div>
+              <p style="font-size:.82rem;margin:6px 0;">${esc(r.text || "")}</p>
+              <button type="button" class="ro-btn ro-btn-gold" data-sr-tog="${i}">${r.published ? "🌫 Hide" : "👁 Publish to Store"}</button>
+              <button type="button" class="ro-btn" data-sr-main="${i}">🌐 Also Feature on Main Site</button>
+              <button type="button" class="ro-btn ro-btn-red" data-sr-del="${i}">🗑 Delete</button>
             </div>
-          `).join("");
-
-          revEl.querySelectorAll("[data-ro-rev-toggle]").forEach(b => {
-            b.onclick = async () => {
-              const i = +b.dataset.roRevToggle;
-              reviews[i].published = !reviews[i].published;
-              await kvSetSafe("reviews_data", reviews);
-              renderPanel();
-            };
-          });
-          revEl.querySelectorAll("[data-ro-rev-del]").forEach(b => {
-            b.onclick = async () => {
-              const i = +b.dataset.roRevDel;
-              if (!confirm("Delete review?")) return;
-              reviews.splice(i, 1);
-              await kvSetSafe("reviews_data", reviews);
-              renderPanel();
-            };
-          });
-        }
+          `).join("") : `<p style="text-align:center;color:#9ca3af;padding:16px;">No store reviews yet. Reviews submitted after delivery appear here.</p>`}
+        `;
+        body.querySelectorAll("[data-sr-tog]").forEach(b => {
+          b.onclick = async () => {
+            const i = +b.dataset.srTog;
+            storeReviews[i].published = !storeReviews[i].published;
+            await kvSetSafe("store_reviews", storeReviews);
+            renderPanel();
+          };
+        });
+        body.querySelectorAll("[data-sr-main]").forEach(b => {
+          b.onclick = async () => {
+            const r = storeReviews[+b.dataset.srMain];
+            mainReviews.unshift({ name: r.name, country: r.country || "Pakistan", role: "Verified Buyer", rating: r.rating || 5, text: r.text, published: true });
+            await kvSetSafe("reviews_data", mainReviews);
+            alert("✅ Featured on Main Website 'What Our Clients Say'!");
+          };
+        });
+        body.querySelectorAll("[data-sr-del]").forEach(b => {
+          b.onclick = async () => {
+            if (!confirm("Delete review?")) return;
+            storeReviews.splice(+b.dataset.srDel, 1);
+            await kvSetSafe("store_reviews", storeReviews);
+            renderPanel();
+          };
+        });
       }
 
-      if (activeTab === "blocked") {
-        const blkEl = inner.querySelector("#roBlockedList");
-        if (!blocked.length) {
-          blkEl.innerHTML = `<p style="color:#aaa;font-size:.85rem;">Blacklist khali hai.</p>`;
-        } else {
-          blkEl.innerHTML = blocked.map((x, i) => `
-            <div class="ro-card" style="display:flex;justify-content:space-between;align-items:center;">
-              <b>${esc(x.phone || x)}</b>
-              <button type="button" class="ro-btn ro-btn-dark" data-ro-unblock="${i}">Remove</button>
-            </div>
-          `).join("");
-          blkEl.querySelectorAll("[data-ro-unblock]").forEach(b => {
-            b.onclick = async () => {
-              blocked.splice(+b.dataset.roUnblock, 1);
-              await kvSetSafe("blocked_numbers", blocked);
-              renderPanel();
-            };
+      /* ========== TAB 5: LEOPARDS API + GOOGLE SHEETS + CLOUDINARY CLEANUP ========== */
+      if (activeTab === "tools") {
+        body.innerHTML = `
+          <div class="ro-card">
+            <h4 style="margin:0 0 8px;color:#f5df86;">🐆 Leopards Courier COD API</h4>
+            <label style="font-size:.74rem;color:#c8c2b2;">Leopards API Key (from Merchant Portal)</label>
+            <input id="tlLeoKey" class="ro-inp" dir="ltr" value="${esc(settings.leopardsApiKey || "")}" placeholder="API Key">
+            <label style="font-size:.74rem;color:#c8c2b2;display:block;margin-top:8px;">Leopards API Password</label>
+            <input id="tlLeoPass" class="ro-inp" type="password" dir="ltr" value="${esc(settings.leopardsApiPass || "")}" placeholder="API Password">
+            <label style="font-size:.74rem;color:#c8c2b2;display:block;margin-top:8px;">📊 Google Sheets Webhook URL (Optional Free Auto-Backup)</label>
+            <input id="tlSheet" class="ro-inp" dir="ltr" value="${esc(settings.googleSheetWebhook || "")}" placeholder="https://script.google.com/macros/s/.../exec">
+            <button type="button" id="tlSave" class="ro-btn ro-btn-gold" style="margin-top:10px;">💾 Save Integrations</button>
+          </div>
+
+          <div class="ro-card">
+            <h4 style="margin:0 0 6px;color:#f5df86;">🧹 Cloudinary 25GB Free Storage Cleanup</h4>
+            <p style="font-size:.76rem;color:#c8c2b2;margin:0 0 8px;">Delete payment receipt images of Delivered orders from Cloudinary while keeping all Order &amp; Accountant records intact.</p>
+            <button type="button" id="tlClean30" class="ro-btn ro-btn-red">🧹 Delete Delivered Slips Older Than 30 Days</button>
+            <button type="button" id="tlCleanAllDel" class="ro-btn ro-btn-red">🧹 Delete ALL Delivered Slips Now</button>
+          </div>
+        `;
+        body.querySelector("#tlSave").onclick = async () => {
+          settings.leopardsApiKey = body.querySelector("#tlLeoKey").value.trim();
+          settings.leopardsApiPass = body.querySelector("#tlLeoPass").value.trim();
+          settings.googleSheetWebhook = body.querySelector("#tlSheet").value.trim();
+          await kvSetSafe("store_settings", settings);
+          alert("✅ Leopards & Google Sheets settings saved!");
+        };
+        const runBulkClean = async (days) => {
+          if (!confirm(`Delete Cloudinary slip images for Delivered orders${days ? " older than " + days + " days" : ""}?`)) return;
+          const r = await fetch("/api/admin/delete-slip", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + getToken() },
+            body: JSON.stringify({ bulkDays: days })
           });
-        }
+          const d = await r.json();
+          if (d.ok) {
+            alert(`✅ Cleaned ${d.cleaned || 0} receipt images from Cloudinary!`);
+            orders = await kvGetSafe("store_orders", []);
+            renderPanel();
+          } else alert("❌ " + (d.error || "Update worker.js first"));
+        };
+        body.querySelector("#tlClean30").onclick = () => runBulkClean(30);
+        body.querySelector("#tlCleanAllDel").onclick = () => runBulkClean(0);
+      }
+
+      /* ========== TAB 6: BLACKLIST ========== */
+      if (activeTab === "blocked") {
+        body.innerHTML = blocked.length ? blocked.map((x, i) => `
+          <div class="ro-card" style="display:flex;justify-content:space-between;align-items:center;">
+            <b dir="ltr">${esc(x.phone || x)}</b>
+            <button type="button" class="ro-btn ro-btn-gold" data-ub="${i}">Unblock</button>
+          </div>
+        `).join("") : `<p style="text-align:center;color:#9ca3af;padding:18px;">Blacklist is empty.</p>`;
+        body.querySelectorAll("[data-ub]").forEach(b => {
+          b.onclick = async () => {
+            blocked.splice(+b.dataset.ub, 1);
+            await kvSetSafe("blocked_numbers", blocked);
+            renderPanel();
+          };
+        });
+      }
+
+      /* ========== TAB 7: TRASH ========== */
+      if (activeTab === "trash") {
+        const trashed = orders.filter(o => o.deleted);
+        body.innerHTML = `
+          <div style="margin-bottom:10px;">
+            <button type="button" id="roEmptyTrash" class="ro-btn ro-btn-red">🧹 Empty Trash Forever (${trashed.length})</button>
+          </div>
+          ${trashed.length ? trashed.map(o => {
+            const i = orders.indexOf(o);
+            return `
+              <div class="ro-card">
+                <div style="display:flex;justify-content:space-between;"><b style="color:#fca5a5;">#${esc(o.id)}</b><span>${money(o.total || 0)}</span></div>
+                <div style="font-size:.78rem;color:#ccc;margin:4px 0;">${esc(o.customer?.name || "")} · ${esc(o.customer?.phone || "")}</div>
+                <button type="button" class="ro-btn ro-btn-gold" data-tr-res="${i}">♻️ Restore</button>
+                <button type="button" class="ro-btn ro-btn-red" data-tr-kill="${i}">❌ Delete Forever</button>
+              </div>
+            `;
+          }).join("") : `<p style="text-align:center;color:#9ca3af;padding:18px;">Trash is empty.</p>`}
+        `;
+        body.querySelector("#roEmptyTrash").onclick = async () => {
+          if (!trashed.length || !confirm("Permanently delete all trashed orders?")) return;
+          orders = orders.filter(o => !o.deleted);
+          await saveOrders(orders);
+          renderPanel();
+        };
+        body.querySelectorAll("[data-tr-res]").forEach(b => {
+          b.onclick = async () => {
+            const i = +b.dataset.trRes;
+            delete orders[i].deleted; delete orders[i].deletedAt;
+            await saveOrders(orders);
+            renderPanel();
+          };
+        });
+        body.querySelectorAll("[data-tr-kill]").forEach(b => {
+          b.onclick = async () => {
+            const i = +b.dataset.trKill;
+            if (!confirm("Delete permanently?")) return;
+            orders.splice(i, 1);
+            await saveOrders(orders);
+            renderPanel();
+          };
+        });
       }
     }
 
@@ -7849,16 +7947,16 @@ ${(() => {
   }
 
   function ensureOrdersFab() {
-  injectOrdersStyle();
-  if (!isAdminNow()) return;
-  if (document.getElementById("royalOrdersFab")) return;
-  const btn = document.createElement("button");
-  btn.id = "royalOrdersFab";
-  btn.type = "button";
-  btn.textContent = "📦 Orders / CODSaver";
-  btn.onclick = openOrdersPanel;
-  document.body.appendChild(btn);
-}
+    injectOrdersStyle();
+    if (!isAdminNow()) return;
+    if (document.getElementById("royalOrdersFab")) return;
+    const btn = document.createElement("button");
+    btn.id = "royalOrdersFab";
+    btn.type = "button";
+    btn.textContent = "📦 Orders / CODSaver";
+    btn.onclick = openOrdersPanel;
+    document.body.appendChild(btn);
+  }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", ensureOrdersFab);
