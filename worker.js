@@ -2117,7 +2117,7 @@ function __renderStoreSSRHtml({ settings, sections, products, reviews, activeSec
   <a class="wa-float" href="${waLink}" target="_blank" rel="noopener">WhatsApp</a>
 
   <script>
-    window.__ROYAL_STORE_DATA__ = ${JSON.stringify({ settings, sections: visibleSections, products: list })};
+    window.__ROYAL_STORE_DATA__ = ${JSON.stringify({ settings, sections: visibleSections, products: list, reviews: (typeof reviews !== "undefined" ? reviews.filter(r => r && r.published !== false) : []), ratingStats: (typeof ratingInfo !== "undefined" ? ratingInfo : { avg: 0, count: 0 }) })};
   </script>
   <script src="/app.js" defer></script>
 </body>
