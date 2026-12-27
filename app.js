@@ -6415,13 +6415,8 @@ if (!admin && prods.length === 0) return "";
         }
       });
     });
-const adminBtn2 = root.querySelector("#rmsAdminPanelBtn2");
-if (adminBtn2) adminBtn2.onclick = () => { if (typeof openAdminPanel === "function") openAdminPanel(); };
-const ordersBtn2 = root.querySelector("#rmsOrdersPanelBtn2");
-if (ordersBtn2) ordersBtn2.onclick = () => { if (typeof window.openOrdersPanel === "function") window.openOrdersPanel(); };
-if (myOrdBtn) myOrdBtn.onclick = (e) => { e.preventDefault(); window.openMyOrdersModal(); };
+      
     if (!admin) return;
-
     const addSec = root.querySelector("#rmsAddSectionBox");
     if (addSec) addSec.onclick = () => openSectionModal(null);
 
