@@ -6156,13 +6156,13 @@ if (aVal.length >= 10) {
         box-shadow: 0 18px 50px rgba(0,0,0,0.45);
         color: #e8e4d9;
       }
-    .rms-head { text-align:center; margin-bottom: 18px; }
+    .rms-head { text-align:center; margin-bottom: 18px; background: var(--rms-store-bg, #07140c); font-family: var(--rms-font-body, Arial, sans-serif); font-size: calc(1rem * var(--rms-font-scale, 1)); }
     .rms-eyebrow { color:#d4af37; letter-spacing:2px; font-size:.72rem; font-weight:700; text-transform:uppercase; }
     .rms-title { font-family: var(--heading-font, 'Playfair Display', serif); color:#d4af37; font-size: clamp(1.35rem, 4vw, 2rem); margin:6px 0 8px; }
-    .rms-tagline { color: var(--rms-text-dark, #cfc9ba); font-size:.88rem; max-width:680px; margin:0 auto 10px; }
-    .rms-quickbar { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:12px 0 18px; }
+    .rms-tagline { color: var(--rms-text-dark, #cfc9ba); font-size:.88rem; max-width:680px; margin:0 auto 10px; font-family: var(--rms-font-body, Arial, sans-serif); }
+    .rms-quickbar { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:12px 0 18px; font-family: var(--rms-font-body, Arial, sans-serif); }
     .rms-pill-btn { background:rgba(212,175,55,0.12); border:1px solid rgba(212,175,55,0.55); color:#d4af37; padding:7px 13px; border-radius:999px; font-size:.78rem; font-weight:700; cursor:pointer; text-decoration:none; }
-    .rms-block { margin: 22px 0; padding:16px; border-radius:16px; background: rgba(255,255,255,0.03); border:1px solid rgba(212,175,55,0.22); position:relative; }
+    .rms-block { margin: 22px 0; padding:16px; border-radius:16px; background: var(--rms-store-bg, #07140c); border:1px solid rgba(212,175,55,0.22); position:relative; font-family: var(--rms-font-body, Arial, sans-serif); font-size: calc(1rem * var(--rms-font-scale, 1)); }
     .rms-block-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
     .rms-block-title { color: var(--rms-gold, #d4af37); font-family: var(--rms-font, 'Playfair Display', serif); font-size:1.22rem; margin:0; }
     .rms-badge { background:#d4af37; color:#0a1810; font-size:.65rem; font-weight:800; padding:3px 8px; border-radius:6px; margin-left:6px; vertical-align:middle; }
@@ -6176,7 +6176,7 @@ if (aVal.length >= 10) {
     .rms-goldtag { position:absolute; top:8px; right:8px; background:#d4af37; color:#111; font-size:.62rem; font-weight:800; padding:3px 7px; border-radius:5px; }
     .rms-card-body { padding:10px; display:flex; flex-direction:column; gap:5px; flex:1; background: var(--rms-card-bg, #f7f3ea); color: var(--rms-text-dark, #1a1a1a); }
     .rms-card-name { font-weight:800; font-size:.86rem; line-height:1.25; color:var(--rms-text-dark, #111); }
-    .rms-card-desc { font-size:.74rem; color:var(--rms-text-dark, #555); opacity:.85; line-height:1.35; margin-top:2px; }
+    .rms-card-desc { font-size:.74rem; color:var(--rms-text-dark, #555); opacity:.85; line-height:1.35; margin-top:2px; background: var(--rms-cap-bg, transparent); padding:4px 6px; border-radius:4px; }
     .rms-sold { font-size:.7rem; color:#8a5a1f; font-weight:700; }
     .rms-price-row { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
     .rms-price-now { font-size:1.02rem; font-weight:900; color:#0b3d1f; }
