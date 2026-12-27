@@ -6226,9 +6226,26 @@ const uiT = (en, ur, zh) => langCode === "ur" ? ur : (langCode === "zh" ? zh : e
     const s = data.settings || DEFAULT_SETTINGS;
     const th = s.theme || {};
       if (container) {
-  container.style.setProperty("--rms-store-bg", "linear-gradient(180deg, " + (th.bg || "#0B0C10") + ", #0d0f12)");
-  container.style.background = "linear-gradient(180deg, " + (th.bg || "#0B0C10") + ", #0d0f12)";
+  const mode = th.mode || "dark";
+  const bgColor = th.bg || (mode === "light" ? "#f6f3ea" : "#07140c");
+  const cardColor = th.card || (mode === "light" ? "#ffffff" : "#f7f3ea");
+  const textColor = th.textDark || (mode === "light" ? "#1a1a1a" : "#e8e4d9");
+  const capBg = th.capBg || (mode === "light" ? "#e8e2d0" : "#0b1410");
+  const fontBody = th.fontBody || "'Inter',Arial,sans-serif";
+  const fontScale = th.fontScale || "1";
+  container.style.setProperty("--rms-store-bg", bgColor);
+  container.style.setProperty("--rms-card-bg", cardColor);
+  container.style.setProperty("--rms-text-dark", textColor);
+  container.style.setProperty("--rms-cap-bg", capBg);
+  container.style.setProperty("--rms-font-body", fontBody);
+  container.style.setProperty("--rms-font-scale", fontScale);
+  container.style.setProperty("--rms-gold", th.gold || "#d4af37");
+  container.style.setProperty("--rms-sale", th.sale || "#9b1b30");
+  container.style.background = bgColor;
+  container.style.color = mode === "light" ? "#1a1a1a" : "#e8e4d9";
   container.style.borderColor = "rgba(212,175,55,0.5)";
+  container.style.fontFamily = fontBody;
+  container.style.fontSize = "calc(1rem * " + fontScale + ")";
 }
     const visibleSections = (data.sections || []).filter(x => admin || x.visible !== false).sort((a, b) => (a.order || 0) - (b.order || 0));
 
