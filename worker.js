@@ -2079,36 +2079,7 @@ function __renderStoreSSRHtml({ settings, sections, products, reviews, activeSec
 
     <h2 class="section-title">${__esc(activeSection ? activeSection.name : (visibleSections[0] ? visibleSections[0].name : "All Products"))}</h2>
     <div class="grid" id="storeProductGrid">${cardsHtml}</div>
-    ${(() => {
-  const pubRevs = (typeof reviews !== "undefined" ? reviews : []).filter(r => r && r.published !== false);
-  if (!pubRevs.length) return "";
-  const rs = ratingInfo || { avg: 0, count: 0 };
-  return `
-  <div style="margin-top:26px;">
-    <h2 class="section-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      ⭐ Customer Reviews
-      ${rs.count > 0 ? `<span style="font-size:.8rem;font-weight:700;color:var(--gold);">${rs.avg}/5 · ${rs.count} Verified</span>` : ""}
-    </h2>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">
-      ${pubRevs.slice(0, 12).map(r => {
-        const rv = Math.max(1, Number(r.rating || 5));
-        const stars = "★".repeat(rv) + "☆".repeat(5 - rv);
-        const initial = String(r.name || "?").trim().charAt(0).toUpperCase();
-        return `
-        <div style="background:var(--card);color:var(--text-dark);border-radius:12px;padding:12px;border:1px solid rgba(212,175,55,.4);">
-          <div style="color:#D4AF37;font-size:1rem;letter-spacing:2px;">${stars}</div>
-          <p style="margin:6px 0;font-size:.85rem;line-height:1.45;">${__esc(r.text || "")}</p>
-          <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
-            <span style="width:28px;height:28px;border-radius:50%;background:#03140A;color:#D4AF37;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;">${__esc(initial)}</span>
-            <span style="font-size:.78rem;font-weight:700;">${__esc(r.name || "Customer")}</span>
-            ${r.country ? `<span style="font-size:.72rem;color:#6b7280;">· ${__esc(r.country)}</span>` : ""}
-          </div>
-        </div>`;
-      }).join("")}
-    </div>
-  </div>`;
-})()}
-
+    <div id="storeReviewsBox"></div>
     <div class="footer">
       Royal Chilghoza Pine Nuts · Chilas (GB) & Committee Chowk, Rawalpindi · WhatsApp: +${__esc(settings.whatsapp || ROYAL_WA_NUMBER)}
     </div>
