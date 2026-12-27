@@ -3024,12 +3024,6 @@ if (path === "/api/store/review" && request.method === "POST") {
   }
 }
 
-      return __jsonResp({ ok: true, message: "Thank you! Your review is submitted for moderation." });
-    } catch (e) {
-      return __jsonResp({ ok: false, error: e.message }, 400);
-    }
-  }
-
   // 11) Order Portal HTML Page (/order/:id?token=...)
   if (path.startsWith("/order/") && request.method === "GET") {
     const id = decodeURIComponent(path.split("/")[2] || "");
