@@ -2969,7 +2969,189 @@ Be concise, practical, and write in language: ${lang}. WhatsApp: +92 333 6665688
     const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
     return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
   }
+  // 12.1) Save Incomplete / Abandoned Checkout Lead
+  if (path === "/api/store/abandoned" && request.method === "POST") {
+    try {
+      const body = await request.json();
+      const name = String(body.name || "").trim();
+      const phone = String(body.phone || "").trim();
+      const pNorm = __normPhone(phone);
+      if (!name || pNorm.length < 9) return __jsonResp({ ok: false }, 400);
 
+      let list = await __kvGet(env, "store_abandoned", []);
+      list = Array.isArray(list) ? list : [];
+      const recentDup = list.find(x => __normPhone(x.phone) === pNorm && (Date.now() - (x.at || 0)) < 6 * 3600 * 1000);
+      if (!recentDup) {
+        list.unshift({
+          name,
+          phone,
+          city: String(body.city || "").trim(),
+          address: String(body.address || "").trim(),
+          product: String(body.product || "").trim(),
+          variant: String(body.variant || "").trim(),
+          qty: body.qty || 1,
+          total: Number(body.total || 0),
+          at: Date.now()
+        });
+        await __kvPut(env, "store_abandoned", list.slice(0, 100));
+      }
+      return __jsonResp({ ok: true });
+    } catch (e) {
+      return __jsonResp({ ok: false, error: e.message }, 400);
+    }
+  }
+
+  // 12.2) Delete Delivered Payment Slip(s) from Cloudinary (Save 25GB Free Storage)
+  if (path === "/api/admin/delete-slip" && request.method === "POST") {
+    try {
+      if (!isAuthorized(request, env)) return __jsonResp({ ok: false, error: "Unauthorized" }, 401);
+      const body = await request.json();
+      const orderId = String(body.orderId || "").trim();
+      const bulkDays = body.bulkDays !== undefined ? Number(body.bulkDays) : -1;
+
+      const cloudName = env.CLOUDINARY_CLOUD_NAME || env.CLOUDINARY_CLOUD || "agnhxdu4";
+      const apiKey = env.CLOUDINARY_API_KEY || env.CLOUDINARY_KEY || env.CLOUDINARY_KEY_ID;
+      const apiSecret = env.CLOUDINARY_API_SECRET || env.CLOUDINARY_SECRET;
+      if (!apiKey || !apiSecret) return __jsonResp({ ok: false, error: "Cloudinary secrets missing" }, 500);
+
+      let orders = await __kvGet(env, "store_orders", []);
+      orders = Array.isArray(orders) ? orders : [];
+
+      async function destroySlipUrl(slipUrl) {
+        const m = String(slipUrl || "").match(/\/upload\/(?:v\d+\/)?(.+?)\.[a-z0-9]+$/i);
+        if (!m) return false;
+        const publicId = decodeURIComponent(m[1]);
+        const ts = Math.floor(Date.now() / 1000);
+        const sig = await sha1(`public_id=${publicId}&timestamp=${ts}` + apiSecret);
+        const fd = new FormData();
+        fd.append("public_id", publicId);
+        fd.append("api_key", apiKey);
+        fd.append("timestamp", String(ts));
+        fd.append("signature", sig);
+        const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, { method: "POST", body: fd });
+        const d = await res.json();
+        return !!(d && (d.result === "ok" || d.result === "not found"));
+      }
+
+      let cleaned = 0;
+      const cutoff = bulkDays > 0 ? (Date.now() - bulkDays * 86400000) : Date.now() + 1000;
+
+      for (let i = 0; i < orders.length; i++) {
+        const o = orders[i];
+        if (!o || !o.paymentSlip) continue;
+        const matchSingle = orderId && o.id === orderId;
+        const matchBulk = !orderId && bulkDays >= 0 && /deliver/i.test(String(o.status || "")) && (o.createdAt || o.at || 0) <= cutoff;
+        if (matchSingle || matchBulk) {
+          await destroySlipUrl(o.paymentSlip);
+          o.paymentSlip = "";
+          o.slipDeleted = true;
+          o.slipDeletedAt = Date.now();
+          cleaned++;
+        }
+      }
+
+      if (cleaned > 0) await __kvPut(env, "store_orders", orders);
+      return __jsonResp({ ok: true, cleaned });
+    } catch (e) {
+      return __jsonResp({ ok: false, error: e.message }, 500);
+    }
+  }
+
+  // 12.3) Leopards Courier COD API Proxy (Track & Book)
+  if (path === "/api/courier/leopards" && request.method === "POST") {
+    try {
+      if (!isAuthorized(request, env)) return __jsonResp({ ok: false, error: "Unauthorized" }, 401);
+      const body = await request.json();
+      const action = String(body.action || "track");
+      const data = await __getStoreData(env);
+      const s = data.settings || {};
+      const apiKey = String(s.leopardsApiKey || env.LEOPARDS_API_KEY || "").trim();
+      const apiPass = String(s.leopardsApiPass || env.LEOPARDS_API_PASS || "").trim();
+
+      if (!apiKey || !apiPass) {
+        return __jsonResp({ ok: false, error: "Leopards API Key & Password missing. Add them in CODSaver -> Leopards / Sheets tab." }, 400);
+      }
+
+      if (action === "track") {
+        const cn = String(body.tracking || "").trim();
+        if (!cn) return __jsonResp({ ok: false, error: "Enter Leopards Tracking / CN number first." }, 400);
+        const r = await fetch("https://merchantapi.leopardscourier.com/api/trackBookedPacket/format/json/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ api_key: apiKey, api_password: apiPass, track_numbers: cn })
+        });
+        const res = await r.json();
+        const pkt = res?.packet_list?.[0];
+        if (!pkt) {
+          return __jsonResp({ ok: false, error: res?.error || "Packet not found on Leopards." }, 400);
+        }
+        const rawSt = String(pkt.booked_packet_status || "");
+        let mappedStatus = "Dispatched";
+        if (/deliver/i.test(rawSt)) mappedStatus = "Delivered";
+        else if (/return|cancel/i.test(rawSt)) mappedStatus = "Returned";
+        else if (/pending|hold|issue|re-attempt/i.test(rawSt)) mappedStatus = "Courier Issue";
+
+        return __jsonResp({ ok: true, tracking: cn, status: mappedStatus, message: rawSt || "Synced", raw: pkt });
+      }
+
+      if (action === "book") {
+        let orders = await __kvGet(env, "store_orders", []);
+        const o = Array.isArray(orders) ? orders.find(x => x.id === body.orderId) : null;
+        if (!o) return __jsonResp({ ok: false, error: "Order not found" }, 404);
+
+        const cityResp = await fetch("https://merchantapi.leopardscourier.com/api/getAllCities/format/json/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ api_key: apiKey, api_password: apiPass })
+        });
+        const cityData = await cityResp.json();
+        const cities = Array.isArray(cityData?.city_list) ? cityData.city_list : [];
+        const targetCity = String(o.customer?.city || o.customer?.address || "").toLowerCase();
+        const destObj = cities.find(c => targetCity.includes(String(c.name || "").toLowerCase()));
+        if (!destObj) {
+          return __jsonResp({ ok: false, error: "Could not match destination city in Leopards list. Please verify customer City name." }, 400);
+        }
+
+        const kgM = String(o.variant?.label || "").match(/(\d+(?:\.\d+)?)\s*(kg|g)/i);
+        const unitGrams = kgM ? (kgM[2].toLowerCase() === "g" ? parseFloat(kgM[1]) : parseFloat(kgM[1]) * 1000) : 1000;
+        const grams = Math.max(100, Math.round(unitGrams * Number(o.qty || 1)));
+        const collectAmt = o.paymentVerified ? 0 : Math.round(Number(o.total || 0));
+
+        const bookRes = await fetch("https://merchantapi.leopardscourier.com/api/bookPacket/format/json/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            api_key: apiKey,
+            api_password: apiPass,
+            booked_packet_weight: grams,
+            booked_packet_no_piece: 1,
+            booked_packet_collect_amount: collectAmt,
+            booked_packet_order_id: o.id,
+            origin_city: "self",
+            destination_city: destObj.id,
+            shipment_name_eng: "self",
+            shipment_email: "self",
+            shipment_phone: "self",
+            shipment_address: "self",
+            consignment_name_eng: o.customer?.name || "Customer",
+            consignment_phone: o.customer?.phone || "",
+            consignment_address: o.customer?.address || "",
+            special_instructions: `${o.product?.name || ""} (${o.variant?.label || ""}) x${o.qty || 1}`
+          })
+        });
+        const bd = await bookRes.json();
+        if (!bd || bd.status != 1 || !bd.track_number) {
+          return __jsonResp({ ok: false, error: bd?.error || "Leopards booking failed (check shipper profile in Leopards portal)." }, 400);
+        }
+        return __jsonResp({ ok: true, tracking: bd.track_number, status: "Dispatched", message: "Booked CN: " + bd.track_number });
+      }
+
+      return __jsonResp({ ok: false, error: "Unknown Leopards action" }, 400);
+    } catch (e) {
+      return __jsonResp({ ok: false, error: e.message }, 500);
+    }
+  }
+  
   // 13) Auto SSR for /store and /store/:slug
   if ((path === "/store" || path === "/store/" || path.startsWith("/store/")) && request.method === "GET") {
     const slug = path.startsWith("/store/") ? decodeURIComponent(path.split("/")[2] || "") : "";
