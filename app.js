@@ -5235,27 +5235,62 @@ function handleRoute() {
       }
 
       const aVal = addrInput.value.trim();
-      const chkAddr = modal.querySelector("#chkAddress");
-      const isFakeA = hasFakeWords(aVal);
-      const hasHouse = /(house|flat|shop|office|hotel|plot|room|floor|h\.?\s*no|#|\b\d{1,5}\b)/i.test(aVal);
-      const hasStreet = /(street|st\.?|gali|road|rd\.?|lane|sector|block|phase|chowk|main)/i.test(aVal);
-      const hasArea = /(colony|town|mohalla|abad|nagar|pur|garden|bahria|dha|gulberg|model|johar|clifton|saddar|near|masjid|school|bazar|market|stop|village|city|tehsil|dist)/i.test(aVal);
-      const partsCount = (hasHouse ? 1 : 0) + (hasStreet ? 1 : 0) + (hasArea ? 1 : 0);
+const chkAddr = modal.querySelector("#chkAddress");
+const isFakeA = hasFakeWords(aVal);
+const hasHouse = /(house|flat|shop|office|hotel|plot|room|floor|h\.?\s*no|#|\b\d{1,5}\b)/i.test(aVal);
+const hasStreet = /(street|st\.?|gali|road|rd\.?|lane|sector|block|phase|chowk|main)/i.test(aVal);
+const hasArea = /(colony|town|mohalla|abad|nagar|pur|garden|bahria|dha|gulberg|model|johar|clifton|saddar|near|masjid|school|bazar|market|stop|village|city|tehsil|dist)/i.test(aVal);
 
-      const chip = (ok, lbl) => `<span style="padding:2px 7px;border-radius:99px;border:1px solid ${ok ? '#22c55e' : 'rgba(212,175,55,0.3)'};color:${ok ? '#4ade80' : '#9ca3af'};background:${ok ? 'rgba(34,197,94,0.12)' : 'transparent'};">${ok ? '✓' : '○'} ${lbl}</span>`;
-      chkAddrWrap.innerHTML = chip(hasHouse, tt("House/No", "مکان/دکان", "门牌")) + chip(hasStreet, tt("Street/Road", "گلی/روڈ", "街道")) + chip(hasArea, tt("Area/Landmark", "علاقہ/نشان", "区域"));
+const chip = (ok, lbl) => `<span style="padding:2px 7px;border-radius:99px;border:1px solid ${ok ? '#22c55e' : 'rgba(212,175,55,0.3)'};color:${ok ? '#4ade80' : '#9ca3af'};background:${ok ? 'rgba(34,197,94,0.12)' : 'transparent'};">${ok ? '✓' : '○'} ${lbl}</span>`;
+chkAddrWrap.innerHTML = chip(hasHouse, tt("House/No", "مکان/دکان", "门牌")) + chip(hasStreet, tt("Street/Road", "گلی/روڈ", "街道")) + chip(hasArea, tt("Area/Landmark", "علاقہ/نشان", "区域"));
 
-      if (aVal.length >= 15 && !isFakeA && partsCount >= 2) {
-        chkAddr.className = "rc-chk ok"; chkAddr.textContent = "✓ " + tt("Clear Address", "بہترین پتہ", "地址清晰"); addrInput.classList.add("valid");
-      } else if (aVal.length > 0) {
+clearTimeout(window.__addrAiTimer);
+if (aVal.length >= 10) {
+  chkAddr.className = "rc-chk";
+  chkAddr.textContent = "⏳ " + tt("AI checking...", "AI چیک کر رہا ہے...", "AI 检查中...");
+  addrInput.classList.remove("valid");
+  window.__addrAiTimer = setTimeout(async () => {
+    try {
+      const r = await fetch("/api/store/address-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: (modal.querySelector("#rcName")?.value || "").trim(),
+          phone: (modal.querySelector("#rcPhone")?.value || "").trim(),
+          city: (modal.querySelector("#rcCity")?.value || "").trim(),
+          address: aVal,
+          deliveryMethod: (modal.querySelector("#rcDelivery")?.value || "COD All Pakistan")
+        })
+      });
+      const d = await r.json();
+      const ai = (d && d.ai) || {};
+      if (ai.quality === "good") {
+        chkAddr.className = "rc-chk ok";
+        chkAddr.textContent = "🤖 ✓ " + tt("AI Verified", "AI تصدیق شدہ", "AI 已验证") + (ai.reason ? " — " + ai.reason : "");
+        addrInput.classList.add("valid");
+      } else if (ai.quality === "fake") {
         chkAddr.className = "rc-chk warn";
-        chkAddr.textContent = isFakeA
-          ? tt("❌ Invalid address", "❌ غلط پتہ", "❌ 无效地址")
-          : tt("Add House, Street & Area", "مکان، گلی اور علاقہ لکھیں", "请填门牌街道区域");
+        chkAddr.textContent = "🤖 ❌ " + tt("AI Invalid Address", "AI غلط پتہ", "AI 无效地址") + (ai.reason ? ": " + ai.reason : "");
         addrInput.classList.remove("valid");
       } else {
-        chkAddr.className = "rc-chk"; chkAddr.textContent = ""; addrInput.classList.remove("valid");
+        chkAddr.className = "rc-chk warn";
+        chkAddr.textContent = "🤖 ⚠ " + tt("AI Vague Address", "AI نامکمل پتہ", "AI 地址模糊") + (ai.reason ? ": " + ai.reason : "");
+        addrInput.classList.remove("valid");
       }
+    } catch (e) {
+      chkAddr.className = "rc-chk warn";
+      chkAddr.textContent = "⚠ " + tt("AI check failed", "AI چیک ناکام", "AI 检查失败");
+    }
+  }, 800);
+} else if (aVal.length > 0) {
+  chkAddr.className = "rc-chk warn";
+  chkAddr.textContent = tt("Address too short", "پتہ بہت مختصر ہے", "地址太短");
+  addrInput.classList.remove("valid");
+} else {
+  chkAddr.className = "rc-chk";
+  chkAddr.textContent = "";
+  addrInput.classList.remove("valid");
+}
 
       if (tidInput) {
         const tVal = tidInput.value.trim();
