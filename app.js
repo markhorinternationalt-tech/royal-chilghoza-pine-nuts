@@ -4577,22 +4577,72 @@ function handleRoute() {
   }
 
   // Global store cache
-  let storeCache = { settings: null, sections: [], products: [] };
+let storeCache = { settings: null, sections: [], products: [], reviews: [], ratingStats: { avg: "0", count: 0 } };
 
-  async function loadStorePublic() {
-    if (window.__ROYAL_STORE_DATA__) {
-      storeCache = window.__ROYAL_STORE_DATA__;
-      return storeCache;
-    }
-    try {
-      const r = await fetch("/api/store/public");
-      const d = await r.json();
-      if (d.ok) {
-        storeCache = { settings: d.settings, sections: d.sections || [], products: d.products || [] };
-      }
-    } catch (e) {}
+async function loadStorePublic() {
+  if (window.__ROYAL_STORE_DATA__) {
+    storeCache = window.__ROYAL_STORE_DATA__;
+    renderStoreReviewsClient();
     return storeCache;
   }
+  try {
+    const r = await fetch("/api/store/public");
+    const d = await r.json();
+    if (d.ok) {
+      storeCache = {
+        settings: d.settings,
+        sections: d.sections || [],
+        products: d.products || [],
+        reviews: d.reviews || [],
+        ratingStats: d.ratingStats || { avg: "0", count: 0 }
+      };
+      renderStoreReviewsClient();
+    }
+  } catch (e) {}
+  return storeCache;
+}
+
+function renderStoreReviewsClient() {
+  const box = document.getElementById("storeReviewsBox");
+  if (!box) return;
+
+  const reviews = (storeCache.reviews && Array.isArray(storeCache.reviews))
+    ? storeCache.reviews.filter(r => r && r.published !== false)
+    : [];
+  const rs = storeCache.ratingStats || { avg: "0", count: 0 };
+
+  if (!reviews.length) {
+    box.innerHTML = "";
+    return;
+  }
+
+  const starStr = (rv) => "★".repeat(Math.max(1, Number(rv || 5))) + "☆".repeat(5 - Math.max(1, Number(rv || 5)));
+
+  box.innerHTML = `
+    <div style="margin-top:26px;">
+      <h2 class="section-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        ⭐ Customer Reviews
+        ${rs.count > 0 ? `<span style="font-size:.8rem;font-weight:700;color:var(--gold);">${rs.avg}/5 · ${rs.count} Verified</span>` : ""}
+      </h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">
+        ${reviews.slice(0, 12).map(r => {
+          const rv = Math.max(1, Number(r.rating || 5));
+          const initial = String(r.name || "?").trim().charAt(0).toUpperCase();
+          return `
+            <div style="background:var(--card);color:var(--text-dark);border-radius:12px;padding:12px;border:1px solid rgba(212,175,55,.4);">
+              <div style="color:#D4AF37;font-size:1rem;letter-spacing:2px;">${starStr(rv)}</div>
+              <p style="margin:6px 0;font-size:.85rem;line-height:1.45;">${esc(r.text || "")}</p>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+                <span style="width:28px;height:28px;border-radius:50%;background:#03140A;color:#D4AF37;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;">${esc(initial)}</span>
+                <span style="font-size:.78rem;font-weight:700;">${esc(r.name || "Customer")}</span>
+                ${r.country ? `<span style="font-size:.72rem;color:#6b7280;">· ${esc(r.country)}</span>` : ""}
+              </div>
+            </div>`;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
 
   /* =====================================================
      A) STORE FRONTEND: Variants + Cart + Checkout
