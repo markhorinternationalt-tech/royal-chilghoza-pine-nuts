@@ -6528,7 +6528,13 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
     });
 
     const setBtn = root.querySelector("#rmsEditSettingsBtn");
-    if (setBtn) setBtn.onclick = openSettingsModal;
+if (setBtn) setBtn.onclick = openSettingsModal;
+const adminBtn2 = root.querySelector("#rmsAdminPanelBtn2");
+if (adminBtn2) adminBtn2.onclick = () => { if (typeof openAdminPanel === "function") openAdminPanel(); };
+const ordersBtn2 = root.querySelector("#rmsOrdersPanelBtn2");
+if (ordersBtn2) ordersBtn2.onclick = () => { if (typeof window.openOrdersPanel === "function") window.openOrdersPanel(); };
+const myOrdBtn = root.querySelector("#rmsMyOrdersBtn");
+if (myOrdBtn) myOrdBtn.onclick = (e) => { e.preventDefault(); if (typeof window.openMyOrdersModal === "function") window.openMyOrdersModal(); };
   }
 
   function openModal(html, onMount) {
