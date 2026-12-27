@@ -8060,6 +8060,7 @@ window.refreshRoyalMainStore = async function() {
 
     renderPanel();
   }
+    window.openOrdersPanel = openOrdersPanel;
 
   function ensureOrdersFab() {
   // Floating button disabled - Orders panel now accessible via quickbar
