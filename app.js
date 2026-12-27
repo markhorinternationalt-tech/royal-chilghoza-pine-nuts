@@ -3947,7 +3947,7 @@ function initLanguageAnimations() {
     // 4. اوورلے کی ڈیزائن اور پوزیشننگ
     badge.style.cssText = `
         position: fixed;
-        z-index: 999999;
+        z-index: 5000;
         background: rgba(212, 175, 55, 0.25); /* گولڈن شفاف بیک گراؤنڈ */
         border: 2px solid #d4af37;
         border-radius: 6px;
