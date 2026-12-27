@@ -2374,6 +2374,29 @@ async function handleStoreAPIAndSSR(request, env) {
       }
     });
   }
+  // 0.5) Live AI Address Check (checkout form)
+if (path === "/api/store/address-ai" && request.method === "POST") {
+  try {
+    const body = await request.json();
+    const cf = request.cf || {};
+    const pseudoOrder = {
+      deliveryMethod: body.deliveryMethod || "COD All Pakistan",
+      meta: { country: cf.country || "", city: cf.city || "", region: cf.region || "", timezone: cf.timezone || "" },
+      customer: {
+        name: body.name || "",
+        phone: body.phone || "",
+        phoneNorm: __normPhone(body.phone || ""),
+        city: body.city || "",
+        address: body.address || "",
+        gps: body.gps || ""
+      }
+    };
+    const ai = await __analyzeAddressWithLlama(env, pseudoOrder);
+    return __jsonResp({ ok: true, ai });
+  } catch (e) {
+    return __jsonResp({ ok: false, error: e.message }, 400);
+  }
+}
 
   // 1) Public Slip Upload + Free Llama 3.2 Vision Receipt Inspection
   if (path === "/api/store/slip-upload" && request.method === "POST") {
