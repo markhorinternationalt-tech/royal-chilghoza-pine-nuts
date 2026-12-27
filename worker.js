@@ -1767,32 +1767,44 @@ Reply ONLY with valid JSON in this exact format:
 }
 
 async function __analyzeAddressWithLlama(env, order) {
-  if (!env.AI) return null;
-  const sys = `You validate e-commerce delivery addresses (Pakistan & International). Detect fake, gibberish, joke, or impossibly vague addresses. Reply ONLY with valid JSON: {"quality":"good"|"vague"|"fake","reason":"short explanation in 10 words max"}`;
+  if (!env.AI) return { quality: "vague", reason: "AI not configured" };
+  const meta = order.meta || {};
+  const cust = order.customer || {};
+  const sys = `You are a strict Pakistani COD address verifier. Reply ONLY valid JSON: {"quality":"good"|"vague"|"fake","reason":"short reason max 12 words"}.
+Rules:
+- Pakistan addresses often have NO house/street number; accept clear Area/Chowk/Road/Market/Hotel/Shop/Mohalla/City as "good".
+- Mark "fake" for gibberish/nonsense words, fake-sounding invented places, clearly impossible/random mixes (e.g. Xyzy, Andromeda, maras, asdf, test).
+- Mark "vague" if only city or missing area/landmark or too short.
+- If IP city/country is given and address clearly contradicts it (or foreign IP with local-only address), mark "vague" or "fake".
+- If GPS given, check plausibility with city/region.
+- Never ask for card/CVV/OTP.`;
   const usr = JSON.stringify({
-    name: order.customer?.name || "",
-    city: order.customer?.city || "",
-    address: order.customer?.address || "",
-    delivery: order.deliveryMethod || ""
+    name: cust.name || "",
+    phone: cust.phoneNorm || cust.phone || "",
+    city: cust.city || "",
+    address: cust.address || "",
+    gps: cust.gps || "",
+    delivery: order.deliveryMethod || "",
+    ipCountry: meta.country || "",
+    ipCity: meta.city || "",
+    ipRegion: meta.region || "",
+    timezone: meta.timezone || ""
   });
   const models = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct"];
   for (const m of models) {
     try {
       const res = await env.AI.run(m, {
         messages: [{ role: "system", content: sys }, { role: "user", content: usr }],
-        max_tokens: 120,
+        max_tokens: 140,
         temperature: 0.1
       });
       const parsed = __extractJsonObject(res?.response || res?.result || "");
       if (parsed && parsed.quality) {
-        return {
-          quality: String(parsed.quality).toLowerCase(),
-          reason: String(parsed.reason || "").trim()
-        };
+        return { quality: String(parsed.quality).toLowerCase(), reason: String(parsed.reason || "").trim() };
       }
-    } catch (e) { /* try next */ }
+    } catch (e) {}
   }
-  return null;
+  return { quality: "vague", reason: "AI check failed - manual verify" };
 }
 
 function __defaultStoreSettings() {
