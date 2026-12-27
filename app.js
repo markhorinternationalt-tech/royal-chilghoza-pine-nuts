@@ -5699,16 +5699,8 @@ if (aVal.length >= 10) {
      B) ADMIN STORE MANAGER (Products, Sections, Settings)
   ===================================================== */
   function ensureAdminFloatBtn() {
-    if (!isAdmin) return;
-    if (document.getElementById("royalStoreAdminFab")) return;
-    const btn = document.createElement("button");
-    btn.id = "royalStoreAdminFab";
-    btn.type = "button";
-    btn.textContent = "🛠 Store Admin";
-    btn.style.cssText = "position:fixed;left:14px;bottom:16px;z-index:9998;background:#111;color:#D4AF37;border:2px solid #D4AF37;padding:10px 14px;border-radius:999px;font-weight:900;font-size:.82rem;box-shadow:0 4px 16px rgba(0,0,0,.5);cursor:pointer;";
-    btn.onclick = openAdminPanel;
-    document.body.appendChild(btn);
-  }
+  // Floating button disabled (will move into My Orders for admin only).
+}
 
   async function openAdminPanel() {
     const existing = document.getElementById("royalAdminPanelModal");
