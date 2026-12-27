@@ -7035,52 +7035,133 @@ window.refreshRoyalMainStore = async function() {
   const old = document.getElementById("myOrdersModal");
   if (old) old.remove();
 
+  const langBadge = document.getElementById("langOverlayBadge");
+  if (langBadge) langBadge.style.display = "none";
+
   const modal = document.createElement("div");
   modal.id = "myOrdersModal";
-  modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;";
+  modal.style.cssText = "position:fixed;inset:0;background:rgba(1,10,5,0.88);backdrop-filter:blur(6px);z-index:1000001;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;";
 
-  const rows = arr.length
-  ? arr.map(o => {
-      const st = String(o.status || "New");
+  function renderOrderRows(list) {
+    if (!list || !list.length) {
+      return `<p style="color:#c8c2b2;text-align:center;padding:14px 0;font-size:.84rem;">${tt("No orders saved on this browser yet. Enter your Mobile Number above to check your orders!", "اس موبائل پر کوئی آرڈر محفوظ نہیں۔ اپنا موبائل نمبر اوپر لکھ کر آرڈر چیک کریں!", "此设备暂无订单，请在上方输入手机号查询。")}</p>`;
+    }
+    return list.map(o => {
+      const st = String(o.status || "Pending Verification");
       const stL = st.toLowerCase();
-      const stBg = (stL.includes("deliver") || stL.includes("paid")) ? "#166534" :
-                   stL.includes("dispatch") ? "#1e40af" :
-                   stL.includes("cancel") || stL.includes("return") ? "#991b1b" :
-                   stL.includes("confirm") ? "#1E7D3A" : "#92400e";
+      const stBg = stL.includes("deliver") ? "#166534" :
+                   stL.includes("dispatch") ? "#1d4ed8" :
+                   stL.includes("cancel") || stL.includes("return") || stL.includes("issue") ? "#991b1b" :
+                   stL.includes("confirm") ? "#15803d" : "#92400e";
       const dt = o.date || o.createdAt || o.at || "";
       const dtStr = dt ? new Date(dt).toLocaleDateString() : "";
       return `
-        <div style="border:1px solid #d4af37;border-radius:10px;padding:12px;margin-bottom:10px;background:rgba(255,255,255,.03);">
+        <div style="border:1px solid rgba(212,175,55,0.45);border-radius:12px;padding:12px;margin-bottom:10px;background:rgba(2,14,8,0.82);">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-            <b style="color:#d4af37;">#${esc(o.id || o.orderId || "")}</b>
-            <span style="font-size:.72rem;color:#9ca3af;">${esc(dtStr)}</span>
+            <b style="color:#f5df86;">#${esc(o.id || o.orderId || "")}</b>
+            <span style="font-size:.72rem;color:#c8c2b2;">${esc(dtStr)}</span>
           </div>
-          <div style="margin-top:4px;">
-            <span style="font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:99px;background:${stBg};color:#fff;">${esc(st.toUpperCase())}</span>
+          <div style="margin-top:5px;">
+            <span style="font-size:.68rem;font-weight:800;padding:3px 9px;border-radius:99px;background:${stBg};color:#fff;">${esc(st.toUpperCase())}</span>
+            ${o.tracking ? `<span style="font-size:.7rem;color:#4ade80;font-weight:700;margin-left:6px;" dir="ltr">Track: ${esc(o.tracking)}</span>` : ""}
           </div>
-          <div style="font-size:.82rem;margin-top:6px;color:#e5e7eb;">${esc(o.product || o.productName || "")}${o.variant ? " · " + esc(o.variant) : ""} × ${esc(o.qty || 1)}</div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+          <div style="font-size:.82rem;margin-top:6px;color:#f4f1e9;">${esc(o.product || o.productName || "")}${o.variant ? " · " + esc(o.variant) : ""} × ${esc(o.qty || 1)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px;gap:8px;flex-wrap:wrap;">
             <span style="font-size:.9rem;font-weight:800;color:#d4af37;">${money(o.total || 0)}</span>
-            ${o.portalUrl ? `<a href="${esc(o.portalUrl)}" target="_blank" style="font-size:.75rem;color:#25D366;font-weight:700;text-decoration:none;">Track / Portal →</a>` : ""}
+            ${o.portalUrl
+              ? `<a href="${esc(o.portalUrl)}" target="_blank" rel="noopener" style="font-size:.76rem;color:#4ade80;font-weight:800;text-decoration:none;">Track / Portal →</a>`
+              : `<span style="font-size:.7rem;color:#9ca3af;">${tt("Enter Order ID above to open Portal", "پورٹل کھولنے کے لیے اوپر آرڈر ID لکھیں", "输入订单号解锁门户")}</span>`}
           </div>
         </div>
       `;
-    }).join("")
-  : `<p style="color:#aaa;text-align:center;padding:10px 0;">No orders on this device yet. Place your first order.</p>`;
+    }).join("");
+  }
 
-const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
+  const savedPhone = localStorage.getItem("royalCustomerPhone") || "";
   modal.innerHTML = `
-    <div dir="${isUr ? 'rtl' : 'ltr'}" style="background:#14161a;color:#e8e4d9;width:100%;max-width:480px;border-radius:16px;padding:18px;border:2px solid #d4af37;max-height:92vh;overflow:auto;font-family:${isUr ? "'Noto Nastaliq Urdu',Arial,sans-serif" : "Arial,sans-serif"};">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <h3 style="margin:0;color:#d4af37;">📋 ${tt("My Orders", "میرے آرڈرز", "我的订单")}</h3>
-        <button type="button" id="myOrdersCloseBtn" style="border:none;background:#333;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;color:#fff;">✕</button>
+    <div dir="${isUr ? 'rtl' : 'ltr'}" style="background:linear-gradient(165deg,#062113,#03120a);color:#f4f1e9;width:100%;max-width:480px;border-radius:18px;padding:18px;border:1.5px solid rgba(212,175,55,0.65);max-height:92vh;overflow-y:auto;font-family:${isUr ? "'Noto Nastaliq Urdu',Arial,sans-serif" : "'Inter',Arial,sans-serif"};box-shadow:0 24px 60px rgba(0,0,0,.85);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid rgba(212,175,55,0.22);">
+        <h3 style="margin:0;color:#f5df86;font-size:1.1rem;">📋 ${tt("My Orders", "میرے آرڈرز", "我的订单")}</h3>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" id="moHelpBtn" style="border:1px solid rgba(212,175,55,.5);background:rgba(212,175,55,.12);color:#f5df86;border-radius:99px;padding:4px 10px;font-size:.72rem;font-weight:800;cursor:pointer;">🤖 ${tt("Help", "مدد", "帮助")}</button>
+          <button type="button" id="myOrdersCloseBtn" style="width:32px;height:32px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.1);border-radius:50%;font-weight:800;cursor:pointer;color:#d4af37;">✕</button>
+        </div>
       </div>
-<div id="myOrdersRowsBox">${rows}</div>
+
+      <div id="moHelpBox" style="display:none;margin-bottom:10px;padding:10px;border-radius:12px;background:rgba(2,14,8,.9);border:1px solid rgba(212,175,55,.45);">
+        <div style="font-size:.74rem;color:#f5df86;font-weight:800;margin-bottom:6px;">🤖 ${tt("Royal Saver Help:", "رائل سیور ہیلپ:", "订单助手:")}</div>
+        <div style="display:flex;gap:6px;">
+          <input id="moHelpInp" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid rgba(212,175,55,.35);background:#03120a;color:#fff;font-size:.8rem;" placeholder="${tt("Ask about your order...", "اپنے آرڈر کے بارے میں پوچھیں...", "询问订单问题...")}">
+          <button type="button" id="moHelpSend" style="border:none;background:#d4af37;color:#03120a;border-radius:8px;padding:0 12px;font-weight:800;font-size:.78rem;cursor:pointer;">${tt("Ask", "پوچھیں", "提问")}</button>
+        </div>
+        <div id="moHelpAns" style="margin-top:6px;font-size:.76rem;color:#bbf7d0;line-height:1.45;"></div>
+      </div>
+
+      <div style="background:rgba(255,255,255,.04);border:1px solid rgba(212,175,55,.3);border-radius:12px;padding:10px;margin-bottom:12px;">
+        <div style="font-size:.74rem;color:#d4af37;font-weight:800;margin-bottom:6px;">🔍 ${tt("Find / Recover Orders (Even if cache cleared)", "موبائل نمبر سے پرانے آرڈرز تلاش کریں", "通过手机号找回订单")}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <input id="moFindPhone" dir="ltr" value="${esc(savedPhone)}" placeholder="03XXXXXXXXX" style="padding:8px;border-radius:8px;border:1px solid rgba(212,175,55,.35);background:rgba(2,14,8,.9);color:#fff;font-size:.82rem;">
+          <input id="moFindId" dir="ltr" placeholder="${tt("Order ID (optional)", "آرڈر ID (اختیاری)", "订单号(选填)")}" style="padding:8px;border-radius:8px;border:1px solid rgba(212,175,55,.35);background:rgba(2,14,8,.9);color:#fff;font-size:.82rem;">
+        </div>
+        <button type="button" id="moFindBtn" style="width:100%;margin-top:7px;padding:8px;border:none;border-radius:9px;background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;font-weight:900;font-size:.82rem;cursor:pointer;">
+          🔍 ${tt("Find My Orders", "میرے آرڈرز تلاش کریں", "查询订单")}
+        </button>
+        <div id="moFindMsg" style="font-size:.75rem;margin-top:5px;font-weight:700;"></div>
+      </div>
+
+      <div id="myOrdersRowsBox">${renderOrderRows(arr)}</div>
     </div>
   `;
   document.body.appendChild(modal);
-  modal.querySelector("#myOrdersCloseBtn").onclick = () => modal.remove();
-  modal.addEventListener("click", e => { if (e.target === modal) modal.remove(); });
+
+  function closeMyOrders() {
+    modal.remove();
+    if (langBadge) langBadge.style.display = "flex";
+  }
+  modal.querySelector("#myOrdersCloseBtn").onclick = closeMyOrders;
+  modal.addEventListener("click", e => { if (e.target === modal) closeMyOrders(); });
+
+  modal.querySelector("#moHelpBtn").onclick = () => {
+    const hb = modal.querySelector("#moHelpBox");
+    hb.style.display = hb.style.display === "block" ? "none" : "block";
+  };
+  modal.querySelector("#moHelpSend").onclick = async () => {
+    const q = modal.querySelector("#moHelpInp").value.trim();
+    const ans = modal.querySelector("#moHelpAns");
+    if (!q) return;
+    ans.textContent = "⏳...";
+    try {
+      const r = await fetch("/api/customer-help", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: q, lang }) });
+      const d = await r.json();
+      ans.textContent = "🤖 " + (d.reply || "WhatsApp: +92 333 6665688");
+    } catch (e) { ans.textContent = "WhatsApp: +92 333 6665688"; }
+  };
+
+  modal.querySelector("#moFindBtn").onclick = async () => {
+    const ph = modal.querySelector("#moFindPhone").value.trim();
+    const oid = modal.querySelector("#moFindId").value.trim();
+    const fMsg = modal.querySelector("#moFindMsg");
+    const box = modal.querySelector("#myOrdersRowsBox");
+    if (!ph || ph.replace(/\D/g, "").length < 10) {
+      fMsg.style.color = "#f87171"; fMsg.textContent = "❌ " + tt("Enter valid mobile number", "درست موبائل نمبر لکھیں", "请输入有效手机号");
+      return;
+    }
+    fMsg.style.color = "#f5df86"; fMsg.textContent = "⏳ " + tt("Searching...", "تلاش جاری ہے...", "查询中...");
+    try {
+      const r = await fetch(`/api/my-orders?phone=${encodeURIComponent(ph)}&orderId=${encodeURIComponent(oid)}`);
+      const d = await r.json();
+      if (!d.ok) { fMsg.style.color = "#f87171"; fMsg.textContent = "❌ " + (d.error || "Not found"); return; }
+      localStorage.setItem("royalCustomerPhone", ph);
+      fMsg.style.color = "#4ade80"; fMsg.textContent = `✅ ${d.count || 0} ${tt("orders found", "آرڈرز مل گئے", "个订单")}`;
+      const merged = (d.orders || []).map(so => {
+        const loc = arr.find(x => x.id === so.id);
+        return Object.assign({}, so, { portalUrl: so.portalUrl || (loc && loc.portalUrl) || "" });
+      });
+      box.innerHTML = renderOrderRows(merged.length ? merged : arr);
+    } catch (e) {
+      fMsg.style.color = "#f87171"; fMsg.textContent = "❌ Network error";
+    }
+  };
 };
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", bootMainStore);
