@@ -1872,7 +1872,7 @@ async function __getStoreData(env) {
   let settings = await __kvGet(env, "store_settings", null);
   let sections = await __kvGet(env, "store_sections", null);
   let products = await __kvGet(env, "store_products", null);
-  let reviews = await __kvGet(env, "reviews_data", []);
+  let reviews = await __kvGet(env, "store_reviews", []);
 
   if (!settings || typeof settings !== "object") settings = __defaultStoreSettings();
   if (!Array.isArray(sections) || !sections.length) sections = __defaultSections();
@@ -2910,7 +2910,7 @@ Be concise, practical, and write in language: ${lang}. WhatsApp: +92 333 6665688
       const rating = Math.min(5, Math.max(1, parseInt(body.rating || 5, 10) || 5));
       if (!name || !text) return __jsonResp({ ok: false, error: "Name and review text required." }, 400);
 
-      const reviews = await __kvGet(env, "reviews_data", []);
+      const reviews = await __kvGet(env, "store_reviews", []);
       const arr = Array.isArray(reviews) ? reviews : [];
       arr.unshift({
         name,
@@ -2922,7 +2922,7 @@ Be concise, practical, and write in language: ${lang}. WhatsApp: +92 333 6665688
         published: false,
         createdAt: Date.now()
       });
-      await __kvPut(env, "reviews_data", arr);
+      await __kvPut(env, "store_reviews", arr);
 
       if (body.orderId && body.token) {
         const orders = await __kvGet(env, "store_orders", []);
