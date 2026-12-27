@@ -5940,7 +5940,7 @@ if (aVal.length >= 10) {
 
     renderProductsTab();
   }
-
+  window.openAdminPanel = openAdminPanel;
   // Init on DOM ready
   async function boot() {
     await loadStorePublic();
