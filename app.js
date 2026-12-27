@@ -6872,9 +6872,16 @@ if (myOrdBtn) myOrdBtn.onclick = (e) => { e.preventDefault(); if (typeof window.
         s.advanceAmount = Number(bg.querySelector("#rmsSetAdv").value || 0);
         s.onlineDiscount = Number(bg.querySelector("#rmsSetDisc").value || 0);
         s.theme = Object.assign({}, th, {
-          gold: bg.querySelector("#rmsSetGold").value,
-          sale: bg.querySelector("#rmsSetSale").value
-        });
+  gold: bg.querySelector("#rmsSetGold").value,
+  sale: bg.querySelector("#rmsSetSale").value,
+  bg: bg.querySelector("#rmsSetBg") ? bg.querySelector("#rmsSetBg").value : (th.bg || "#07140c"),
+  card: bg.querySelector("#rmsSetCard") ? bg.querySelector("#rmsSetCard").value : (th.card || "#f7f3ea"),
+  textDark: bg.querySelector("#rmsSetTextDark") ? bg.querySelector("#rmsSetTextDark").value : (th.textDark || "#1a1a1a"),
+  capBg: bg.querySelector("#rmsSetCapBg") ? bg.querySelector("#rmsSetCapBg").value : (th.capBg || "#0b1410"),
+  fontBody: bg.querySelector("#rmsSetFont") ? bg.querySelector("#rmsSetFont").value : (th.fontBody || "'Inter',Arial,sans-serif"),
+  fontScale: bg.querySelector("#rmsSetFontSize") ? bg.querySelector("#rmsSetFontSize").value : (th.fontScale || "1"),
+  mode: bg.querySelector("#rmsSetMode") ? bg.querySelector("#rmsSetMode").value : (th.mode || "dark")
+});
         await kvSetSafe("store_settings", s);
         if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
         bg.remove();
