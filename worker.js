@@ -1969,7 +1969,7 @@ function __renderProductCard(p, settings, ratingInfo) {
 
   return `
     <article class="card" data-product-id="${__esc(p.id)}">
-      <div class="card-img">
+      <div class="card-img" onclick="if(window.__royalOpenLightbox){var img=this.querySelector('img');if(img)__royalOpenLightbox(img.src);}" style="cursor:zoom-in;">
         ${hasSale ? `<span class="sale-badge">${salePct}% OFF</span>` : ""}
         ${p.badge ? `<span class="gold-badge">${__esc(p.badge)}</span>` : ""}
         <img src="${__esc(p.image || "")}" alt="" loading="lazy" onerror="this.remove()">
