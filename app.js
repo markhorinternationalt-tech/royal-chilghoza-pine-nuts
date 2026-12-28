@@ -6951,6 +6951,20 @@ if (myOrdBtn) myOrdBtn.onclick = (e) => { e.preventDefault(); if (typeof window.
       </div>
     `, bg => {
       bg.querySelector("#rmsOpenPayAccBtn").onclick = () => openPaymentAccountsModal(s);
+        const __modeSel = bg.querySelector("#rmsSetMode");
+if (__modeSel) {
+  __modeSel.onchange = () => {
+    const m = __modeSel.value;
+    const md = m === "light"
+      ? { bg: "#f6f3ea", card: "#ffffff", capBg: "#e8e2d0" }
+      : m === "forest"
+        ? { bg: "#0a2818", card: "#f7f3ea", capBg: "#0d3320" }
+        : { bg: "#07140c", card: "#f7f3ea", capBg: "#0b1410" };
+    if (bg.querySelector("#rmsSetBg")) bg.querySelector("#rmsSetBg").value = md.bg;
+    if (bg.querySelector("#rmsSetCard")) bg.querySelector("#rmsSetCard").value = md.card;
+    if (bg.querySelector("#rmsSetCapBg")) bg.querySelector("#rmsSetCapBg").value = md.capBg;
+  };
+}
       bg.querySelector("#rmsSetSave").onclick = async () => {
         s.storeName = bg.querySelector("#rmsSetName").value.trim();
         s.storeNameUr = bg.querySelector("#rmsSetNameUr").value.trim();
