@@ -6277,22 +6277,43 @@ const uiT = (en, ur, zh) => langCode === "ur" ? ur : (langCode === "zh" ? zh : e
     const th = s.theme || {};
       if (container) {
   const mode = th.mode || "dark";
-  const bgColor = th.bg || (mode === "light" ? "#f6f3ea" : "#07140c");
-  const cardColor = th.card || (mode === "light" ? "#ffffff" : "#f7f3ea");
-  const textColor = th.textDark || (mode === "light" ? "#1a1a1a" : "#e8e4d9");
-  const capBg = th.capBg || (mode === "light" ? "#e8e2d0" : "#0b1410");
+  const modeDefaults = {
+    dark:   { bg: "#07140c", card: "#f7f3ea", capBg: "#0b1410" },
+    forest: { bg: "#0a2818", card: "#f7f3ea", capBg: "#0d3320" },
+    light:  { bg: "#f6f3ea", card: "#ffffff", capBg: "#e8e2d0" }
+  };
+  const md = modeDefaults[mode] || modeDefaults.dark;
+  const bgColor = th.bg || md.bg;
+  const cardColor = th.card || md.card;
+  const capBg = th.capBg || md.capBg;
   const fontBody = th.fontBody || "'Inter',Arial,sans-serif";
   const fontScale = th.fontScale || "1";
+
+  function __contrast(hex) {
+    if (!hex) return "#ffffff";
+    let h = String(hex).replace("#","");
+    if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    const r = parseInt(h.slice(0,2),16) || 0;
+    const g = parseInt(h.slice(2,4),16) || 0;
+    const b = parseInt(h.slice(4,6),16) || 0;
+    const lum = (0.299*r + 0.587*g + 0.114*b) / 255;
+    return lum > 0.55 ? "#1a1a1a" : "#ffffff";
+  }
+
+  const storeText = __contrast(bgColor);
+  const cardText = __contrast(cardColor);
+
   container.style.setProperty("--rms-store-bg", bgColor);
   container.style.setProperty("--rms-card-bg", cardColor);
-  container.style.setProperty("--rms-text-dark", textColor);
+  container.style.setProperty("--rms-text-dark", cardText);
+  container.style.setProperty("--rms-store-text", storeText);
   container.style.setProperty("--rms-cap-bg", capBg);
   container.style.setProperty("--rms-font-body", fontBody);
   container.style.setProperty("--rms-font-scale", fontScale);
   container.style.setProperty("--rms-gold", th.gold || "#d4af37");
   container.style.setProperty("--rms-sale", th.sale || "#9b1b30");
   container.style.background = bgColor;
-  container.style.color = mode === "light" ? "#1a1a1a" : "#e8e4d9";
+  container.style.color = storeText;
   container.style.borderColor = "rgba(212,175,55,0.5)";
   container.style.fontFamily = fontBody;
   container.style.fontSize = "calc(1rem * " + fontScale + ")";
