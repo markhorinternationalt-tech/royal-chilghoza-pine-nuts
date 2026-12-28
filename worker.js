@@ -13,7 +13,7 @@ export default {
     const url = new URL(request.url);
 
     // ✅ پرانے workers.dev سے نیئے ڈومین پر permanent redirect
-    if (url.hostname === "royal-chilghoza-pine-nuts.markhor-international-t.workers.dev") {
+    if (url.hostname === "royal-chilghoza-pine-nuts.markhor-international-t.workers.dev" || url.hostname === "www.chilgozapinenuts.com") {
       const newUrl = `https://chilgozapinenuts.com${url.pathname}${url.search}`;
       return Response.redirect(newUrl, 301);
     }
