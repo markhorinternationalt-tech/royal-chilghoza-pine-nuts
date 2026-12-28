@@ -6209,7 +6209,7 @@ if (aVal.length >= 10) {
     .rms-head { text-align:center; margin-bottom: 18px; background: var(--rms-store-bg, #07140c); font-family: var(--rms-font-body, Arial, sans-serif); font-size: calc(1rem * var(--rms-font-scale, 1)); }
     .rms-eyebrow { color:#d4af37; letter-spacing:2px; font-size:.72rem; font-weight:700; text-transform:uppercase; }
     .rms-title { font-family: var(--heading-font, 'Playfair Display', serif); color:#d4af37; font-size: clamp(1.35rem, 4vw, 2rem); margin:6px 0 8px; }
-    .rms-tagline { color: var(--rms-text-dark, #cfc9ba); font-size:.88rem; max-width:680px; margin:0 auto 10px; font-family: var(--rms-font-body, Arial, sans-serif); }
+    .rms-tagline { color: var(--rms-store-text, #cfc9ba); font-size:.88rem; max-width:680px; margin:0 auto 10px; font-family: var(--rms-font-body, Arial, sans-serif); }
     .rms-quickbar { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:12px 0 18px; font-family: var(--rms-font-body, Arial, sans-serif); }
     .rms-pill-btn { background:rgba(212,175,55,0.12); border:1px solid rgba(212,175,55,0.55); color:#d4af37; padding:7px 13px; border-radius:999px; font-size:.78rem; font-weight:700; cursor:pointer; text-decoration:none; }
     .rms-block { margin: 22px 0; padding:16px; border-radius:16px; background: var(--rms-store-bg, #07140c); border:1px solid rgba(212,175,55,0.22); position:relative; font-family: var(--rms-font-body, Arial, sans-serif); font-size: calc(1rem * var(--rms-font-scale, 1)); }
