@@ -6386,7 +6386,7 @@ if (!admin && prods.length === 0) return "";
         return `
           <article class="rms-card" data-rms-product-id="${esc(p.id)}">
             ${adminProdBtns}
-            <div class="rms-card-img">
+            <div class="rms-card-img" onclick="window.location.href='/store'" style="cursor:pointer;">
               ${pct > 0 ? `<span class="rms-sale">${pct}% OFF</span>` : ""}
               ${p.badge ? `<span class="rms-goldtag">${esc(p.badge)}</span>` : ""}
               ${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
