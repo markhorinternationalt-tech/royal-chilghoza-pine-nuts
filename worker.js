@@ -2092,6 +2092,18 @@ function __renderStoreSSRHtml({ settings, sections, products, reviews, activeSec
   <script>
     window.__ROYAL_STORE_DATA__ = ${JSON.stringify({ settings, sections: visibleSections, products: list, reviews: (typeof reviews !== "undefined" ? reviews.filter(r => r && r.published !== false) : []), ratingStats: (typeof ratingInfo !== "undefined" ? ratingInfo : { avg: 0, count: 0 }) })};
   </script>
+  <div id="royalLightbox" onclick="if(event.target.id==='royalLightbox'){this.classList.remove('open');}">
+  <button type="button" id="rlbCloseBtn" onclick="document.getElementById('royalLightbox').classList.remove('open');">✕</button>
+  <img id="royalLightboxImg" alt="">
+</div>
+<script>
+  window.__royalOpenLightbox = function(src){
+    var lb = document.getElementById('royalLightbox');
+    if(!lb || !src) return;
+    document.getElementById('royalLightboxImg').src = src;
+    lb.classList.add('open');
+  };
+</script>
   <script src="/app.js" defer></script>
 </body>
 </html>`;
