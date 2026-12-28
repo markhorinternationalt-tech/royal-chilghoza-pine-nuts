@@ -6236,7 +6236,7 @@ if (aVal.length >= 10) {
     .rms-vbtn.active { background:#111; color:#d4af37; border-color:#d4af37; }
     .rms-order-btn { margin-top:auto; background:#0a1810; color:#d4af37; border:1px solid #d4af37; padding:8px; border-radius:8px; font-weight:800; font-size:.78rem; cursor:pointer; }
     .rms-admin-row { display:flex; gap:6px; justify-content:flex-end; margin-bottom:6px; }
-    .rms-admin-btn { background:#d4af37; color:#0a1810; border:none; border-radius:999px; width:30px; height:30px; font-weight:900; cursor:pointer; }
+    .rms-admin-btn { background:var(--rms-gold, #d4af37); color:#0a1810; border:none; border-radius:999px; width:30px; height:30px; font-weight:900; cursor:pointer; }
     .rms-admin-btn.danger { background:#b3263a; color:#fff; }
     .rms-create-box { border:2px dashed rgba(212,175,55,0.55); border-radius:16px; padding:22px 14px; text-align:center; color:#d4af37; cursor:pointer; margin-top:14px; background:rgba(212,175,55,0.04); }
     .rms-create-box:hover { background:rgba(212,175,55,0.1); }
