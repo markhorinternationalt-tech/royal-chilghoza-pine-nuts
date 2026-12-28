@@ -6325,7 +6325,7 @@ const uiT = (en, ur, zh) => langCode === "ur" ? ur : (langCode === "zh" ? zh : e
 
     const quickBar = `
   <div class="rms-quickbar">
-    <a class="rms-pill-btn" href="/store">🛍 ${uiT("Full Store Page (SSR)", "مکمل اسٹور صفحہ", "完整商店页面")}</a>
+    <a class="rms-pill-btn" href="/store" style="background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;border-color:#e7c655;font-weight:900;">🛍 ${uiT("Browse All Products", "تمام پروڈکٹس دیکھیں", "浏览全部商品")}</a>
     <a class="rms-pill-btn" href="https://wa.me/${esc(s.whatsapp || "923336665688")}" target="_blank" rel="noopener">💬 ${uiT("WhatsApp Order", "واٹس ایپ آرڈر", "WhatsApp 下单")}</a>
 <a class="rms-pill-btn" href="javascript:void(0)" id="rmsMyOrdersBtn">📋 ${uiT("My Orders", "میرے آرڈرز", "我的订单")}</a>
     ${admin ? `
