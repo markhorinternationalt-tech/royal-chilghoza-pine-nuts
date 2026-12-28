@@ -6941,6 +6941,7 @@ if (myOrdBtn) myOrdBtn.onclick = (e) => { e.preventDefault(); if (typeof window.
 <label>Theme Mode</label>
 <select id="rmsSetMode" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
   <option value="dark" ${(th.mode||"dark")==="dark"?"selected":""}>Royal Dark</option>
+  <option value="forest" ${th.mode==="forest"?"selected":""}>Deep Forest</option>
   <option value="light" ${th.mode==="light"?"selected":""}>Light (Comfortable)</option>
 </select>
       <label>COD Advance (PKR)</label><input type="number" id="rmsSetAdv" value="${Number(s.advanceAmount !== undefined ? s.advanceAmount : 500)}">
