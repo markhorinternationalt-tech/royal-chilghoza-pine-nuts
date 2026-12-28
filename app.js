@@ -6215,7 +6215,7 @@ if (aVal.length >= 10) {
     .rms-block { margin: 22px 0; padding:16px; border-radius:16px; background: var(--rms-store-bg, #07140c); border:1px solid rgba(212,175,55,0.22); position:relative; font-family: var(--rms-font-body, Arial, sans-serif); font-size: calc(1rem * var(--rms-font-scale, 1)); }
     .rms-block-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
     .rms-block-title { color: var(--rms-gold, #d4af37); font-family: var(--rms-font, 'Playfair Display', serif); font-size:1.22rem; margin:0; }
-    .rms-badge { background:#d4af37; color:#0a1810; font-size:.65rem; font-weight:800; padding:3px 8px; border-radius:6px; margin-left:6px; vertical-align:middle; }
+    .rms-badge { background:var(--rms-gold, #d4af37); color:#0a1810; font-size:.65rem; font-weight:800; padding:3px 8px; border-radius:6px; margin-left:6px; vertical-align:middle; }
     .rms-grid { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; padding:4px 2px 10px; scrollbar-width:none; }
     .rms-grid::-webkit-scrollbar { display:none; }
     .rms-grid .rms-card { flex:0 0 78%; max-width:78%; scroll-snap-align:start; }
