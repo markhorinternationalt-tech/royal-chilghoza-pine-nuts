@@ -906,6 +906,7 @@ Allow: /
 # SITEMAP
 # =========================================================
 Sitemap: https://chilgozapinenuts.com/sitemap.xml
+Sitemap: https://chilgozapinenuts.com/sitemap-store.xml
 `;
 
   return new Response(robotsTxt, {
