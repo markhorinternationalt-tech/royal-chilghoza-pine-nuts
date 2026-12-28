@@ -23,6 +23,14 @@
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
+  
+  <!-- ONLINE STORE -->
+  <url>
+    <loc>https://chilgozapinenuts.com/store</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+  </url>
 
   <!-- TRADE HUBS -->
   <url><loc>https://chilgozapinenuts.com/trade/global-markets</loc><lastmod>2026-10-11</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
