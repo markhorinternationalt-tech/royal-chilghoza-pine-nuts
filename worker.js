@@ -1329,7 +1329,7 @@ if (jsonLdImages.length > 0) articleSchema.image = jsonLdImages;
         .hub-figure { border: none !important; border-radius: 12px !important; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
     .hub-figure img { width: 100%; display: block; border: none !important; border-radius: 12px !important; }
   </style>
-  <link rel="stylesheet" href="/style.css?v=2026_final">
+  <link rel="stylesheet" href="/styles.css?v=2026_final">
 <script src="/app.js" defer></script>
 </head>
 <body>
@@ -1584,7 +1584,7 @@ const localBusinessSchema = {
     footer { margin-top: 60px; padding-top: 30px; border-top: 1px solid rgba(212, 175, 55, 0.2); color: #8fa89a; font-size: 0.9rem; } 
         .hub-card { transform: none !important; border: 1px solid rgba(212, 175, 55, 0.4) !important; border-radius: 12px !important; }
   </style>
-    <link rel="stylesheet" href="/style.css?v=2026_final">
+ <link rel="stylesheet" href="/styles.css?v=2026_final">
 <script src="/app.js" defer></script>
 </head>
 <body>
