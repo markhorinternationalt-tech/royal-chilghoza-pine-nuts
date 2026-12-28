@@ -6223,7 +6223,7 @@ if (aVal.length >= 10) {
     .rms-card-img { position:relative; aspect-ratio:1/1; background:radial-gradient(circle at center, rgba(212,175,55,0.18), #121418 70%); overflow:hidden; display:flex; align-items:center; justify-content:center; }
     .rms-card-img img { width:100%; height:100%; object-fit:cover; display:block; font-size:0; color:transparent; }
     .rms-sale { position:absolute; top:8px; left:8px; background: var(--rms-sale, #9b1b30); color:#fff; font-size:.66rem; font-weight:800; padding:3px 7px; border-radius:5px; }
-    .rms-goldtag { position:absolute; top:8px; right:8px; background:#d4af37; color:#111; font-size:.62rem; font-weight:800; padding:3px 7px; border-radius:5px; }
+    .rms-goldtag { position:absolute; top:8px; right:8px; background:var(--rms-gold, #d4af37); color:#111; font-size:.62rem; font-weight:800; padding:3px 7px; border-radius:5px; }
     .rms-card-body { padding:10px; display:flex; flex-direction:column; gap:5px; flex:1; background: var(--rms-card-bg, #f7f3ea); color: var(--rms-text-dark, #1a1a1a); }
     .rms-card-name { font-weight:800; font-size:.86rem; line-height:1.25; color:var(--rms-text-dark, #111); }
     .rms-card-desc { font-size:.74rem; color:var(--rms-text-dark, #555); opacity:.85; line-height:1.35; margin-top:2px; background: var(--rms-cap-bg, transparent); padding:4px 6px; border-radius:4px; }
