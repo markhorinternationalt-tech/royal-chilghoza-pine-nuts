@@ -7369,8 +7369,6 @@ window.refreshRoyalMainStore = async function() {
 
   async function kvGetSafe(key, fallback) {
     try {
-      async function kvGetSafe(key, fallback) {
-    try {
       const tk = (typeof state !== "undefined" && state && state.token) || sessionStorage.getItem("royalAdminToken") || "";
       const r = await fetch("/api/kv/get/" + encodeURIComponent(key), {
         headers: tk ? { "Authorization": "Bearer " + tk } : {}
