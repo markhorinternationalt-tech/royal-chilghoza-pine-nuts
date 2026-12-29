@@ -7454,12 +7454,28 @@ window.refreshRoyalMainStore = async function() {
     bg.addEventListener("click", e => { if (e.target === bg) bg.remove(); });
 
     let activeTab = "orders";
-    let orders = await kvGetSafe("store_orders", []);
-    let blocked = await kvGetSafe("blocked_numbers", []);
-    let storeReviews = await kvGetSafe("store_reviews", []);
-    let mainReviews = await kvGetSafe("reviews_data", []);
-    let abandoned = await kvGetSafe("store_abandoned", []);
-    let settings = await kvGetSafe("store_settings", {});
+    let orders = [], blocked = [], storeReviews = [], mainReviews = [], abandoned = [], settings = {};
+    try {
+      const bRes = await fetch("/api/admin/codsaver-bundle", {
+        headers: { "Authorization": "Bearer " + getToken() }
+      });
+      const bData = await bRes.json();
+      if (bData && bData.ok) {
+        orders = bData.orders; blocked = bData.blocked; storeReviews = bData.storeReviews;
+        mainReviews = bData.mainReviews; abandoned = bData.abandoned; settings = bData.settings;
+      } else {
+        throw new Error("fallback");
+      }
+    } catch (e) {
+      [orders, blocked, storeReviews, mainReviews, abandoned, settings] = await Promise.all([
+        kvGetSafe("store_orders", []),
+        kvGetSafe("blocked_numbers", []),
+        kvGetSafe("store_reviews", []),
+        kvGetSafe("reviews_data", []),
+        kvGetSafe("store_abandoned", []),
+        kvGetSafe("store_settings", {})
+      ]);
+    }
 
     if (!Array.isArray(orders)) orders = [];
     if (!Array.isArray(blocked)) blocked = [];
