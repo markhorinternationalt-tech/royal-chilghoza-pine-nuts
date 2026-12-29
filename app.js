@@ -6252,7 +6252,8 @@ if (aVal.length >= 10) {
 }
 
   async function loadData() {
-    if (!admin) {
+    const isAdm = (typeof isAdmin === "function" ? isAdmin() : ((typeof state !== "undefined" && state && state.admin) || sessionStorage.getItem("royalAdmin") === "1"));
+    if (!isAdm) {
       try {
         if (!window.__royalPublicStorePromise) {
           window.__royalPublicStorePromise = fetch("/api/store/public").then(r => r.json()).catch(() => null);
