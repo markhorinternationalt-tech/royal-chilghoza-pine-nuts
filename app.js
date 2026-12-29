@@ -6252,15 +6252,33 @@ if (aVal.length >= 10) {
 }
 
   async function loadData() {
-    let settings = await kvGetSafe("store_settings", null);
-    let sections = await kvGetSafe("store_sections", null);
-    let products = await kvGetSafe("store_products", null);
-
+    if (!admin) {
+      try {
+        if (!window.__royalPublicStorePromise) {
+          window.__royalPublicStorePromise = fetch("/api/store/public").then(r => r.json()).catch(() => null);
+        }
+        const d = await window.__royalPublicStorePromise;
+        if (d && d.ok) {
+          const settings = (d.settings && typeof d.settings === "object") ? d.settings : JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+          const sections = Array.isArray(d.sections) && d.sections.length ? d.sections : JSON.parse(JSON.stringify(DEFAULT_SECTIONS));
+          const products = Array.isArray(d.products) ? d.products : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+          const reviews = Array.isArray(d.reviews) ? d.reviews : [];
+          data = { settings, sections, products, reviews };
+          return data;
+        }
+      } catch (e) {}
+    }
+    let [settings, sections, products, reviews] = await Promise.all([
+      kvGetSafe("store_settings", null),
+      kvGetSafe("store_sections", null),
+      kvGetSafe("store_products", null),
+      kvGetSafe("store_reviews", [])
+    ]);
     if (!settings || typeof settings !== "object") settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
     if (!Array.isArray(sections) || !sections.length) sections = JSON.parse(JSON.stringify(DEFAULT_SECTIONS));
     if (!Array.isArray(products)) products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
-
-    data = { settings, sections, products };
+    if (!Array.isArray(reviews)) reviews = [];
+    data = { settings, sections, products, reviews };
     return data;
   }
 
