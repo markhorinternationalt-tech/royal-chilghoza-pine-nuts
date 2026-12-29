@@ -2463,20 +2463,68 @@ if (path === "/api/store/address-ai" && request.method === "POST") {
       return __jsonResp({ ok: false, error: e.message }, 400);
     }
   }
-
-  // 2) Public Store Data (with rating summary)
+  
+  // 2) Public Store Data (Edge Cached + Secrets Stripped for Speed & Security)
   if (path === "/api/store/public" && request.method === "GET") {
-    const data = await __getStoreData(env);
-    const publishedReviews = data.reviews.filter(r => r && r.published !== false);
-    const visibleSections = data.sections.filter(s => s.visible !== false);
-    const visibleProducts = data.products.filter(p => p.visible !== false);
-    return __jsonResp({
+    const [settingsRaw, sectionsRaw, productsRaw, reviewsRaw] = await Promise.all([
+      __kvGet(env, "store_settings", null),
+      __kvGet(env, "store_sections", null),
+      __kvGet(env, "store_products", null),
+      __kvGet(env, "store_reviews", [])
+    ]);
+    const settings = (settingsRaw && typeof settingsRaw === "object") ? settingsRaw : __defaultStoreSettings();
+    const sections = (Array.isArray(sectionsRaw) && sectionsRaw.length) ? sectionsRaw : __defaultSections();
+    const products = Array.isArray(productsRaw) ? productsRaw : __defaultProducts();
+    const reviews = Array.isArray(reviewsRaw) ? reviewsRaw : [];
+
+    const safeSettings = Object.assign({}, settings);
+    delete safeSettings.leopardsApiKey;
+    delete safeSettings.leopardsApiPass;
+    delete safeSettings.googleSheetWebhook;
+
+    const publishedReviews = reviews.filter(r => r && r.published !== false);
+    const visibleSections = sections.filter(s => s.visible !== false);
+    const visibleProducts = products.filter(p => p.visible !== false);
+    const cacheHdr = url.searchParams.has("fresh")
+      ? "no-store"
+      : "public, max-age=45, s-maxage=60, stale-while-revalidate=120";
+
+    return new Response(JSON.stringify({
       ok: true,
-      settings: data.settings,
+      settings: safeSettings,
       sections: visibleSections,
       products: visibleProducts,
       reviews: publishedReviews,
       ratingStats: __calcRatingStats(publishedReviews)
+    }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": cacheHdr
+      }
+    });
+  }
+
+  // 2.1) Fast Admin CODSaver Bundle (Loads all 6 lists in 1 single parallel call)
+  if (path === "/api/admin/codsaver-bundle" && request.method === "GET") {
+    if (!isAuthorized(request, env)) return __jsonResp({ ok: false, error: "Unauthorized" }, 401);
+    const [orders, blocked, storeReviews, mainReviews, abandoned, settings] = await Promise.all([
+      __kvGet(env, "store_orders", []),
+      __kvGet(env, "blocked_numbers", []),
+      __kvGet(env, "store_reviews", []),
+      __kvGet(env, "reviews_data", []),
+      __kvGet(env, "store_abandoned", []),
+      __kvGet(env, "store_settings", {})
+    ]);
+    return __jsonResp({
+      ok: true,
+      orders: Array.isArray(orders) ? orders : [],
+      blocked: Array.isArray(blocked) ? blocked : [],
+      storeReviews: Array.isArray(storeReviews) ? storeReviews : [],
+      mainReviews: Array.isArray(mainReviews) ? mainReviews : [],
+      abandoned: Array.isArray(abandoned) ? abandoned : [],
+      settings: (settings && typeof settings === "object") ? settings : {}
     });
   }
 
