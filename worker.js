@@ -2828,6 +2828,7 @@ if (path === "/api/store/address-ai" && request.method === "POST") {
 
   // 6) Upgraded Admin CODSaver AI (Vision Re-Audit + Drafts + Courier Help)
   if (path === "/api/codsaver-ai" && request.method === "POST") {
+    if (!isAuthorized(request, env)) return __jsonResp({ ok: false, error: "Unauthorized" }, 401);
     try {
       const body = await request.json();
       const task = String(body.task || "draft");
