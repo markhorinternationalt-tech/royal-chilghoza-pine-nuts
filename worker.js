@@ -314,12 +314,23 @@ Extra Note: ${extra}`;
       }
       try {
         const key = decodeURIComponent(url.pathname.slice("/api/kv/get/".length));
+        const privateKeys = new Set(["store_orders", "blocked_numbers", "store_abandoned", "total_visits", "visits_by_country", "visits_daily"]);
+        if (privateKeys.has(key) || key.startsWith("ratelimit:")) {
+          const reject = await checkAuth(request, env, cors);
+          if (reject) return reject;
+        }
         const value = await env.ROYAL_KV.get(key);
         if (value === null) {
           return json({ ok: false, error: "Not found", key }, cors, 404);
         }
         try {
-          return json({ ok: true, key, value: JSON.parse(value) }, cors);
+          const parsedVal = JSON.parse(value);
+          if (key === "store_settings" && parsedVal && typeof parsedVal === "object" && !isAuthorized(request, env)) {
+            delete parsedVal.leopardsApiKey;
+            delete parsedVal.leopardsApiPass;
+            delete parsedVal.googleSheetWebhook;
+          }
+          return json({ ok: true, key, value: parsedVal }, cors);
         } catch (e) {
           return json({ ok: true, key, value }, cors);
         }
@@ -364,6 +375,9 @@ Extra Note: ${extra}`;
     }
 
     if (url.pathname === "/api/kv/list" && request.method === "GET") {
+      const reject = await checkAuth(request, env, cors);
+      if (reject) return reject;
+
       if (!env.ROYAL_KV) {
         return json({ ok: false, error: "KV not configured" }, cors, 503);
       }
