@@ -7858,7 +7858,7 @@ window.refreshRoyalMainStore = async function() {
             b.textContent = "⏳ AI...";
             const r = await fetch("/api/codsaver-ai", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: { "Content-Type": "application/json", "Authorization": "Bearer " + getToken() },
               body: JSON.stringify({ task: "audit_slip", order: orders[i] })
             });
             const d = await r.json();
