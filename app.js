@@ -7369,11 +7369,12 @@ window.refreshRoyalMainStore = async function() {
 
   async function kvGetSafe(key, fallback) {
     try {
-      if (typeof getFromKV === "function") {
-        const v = await getFromKV(key);
-        return (v === null || v === undefined) ? fallback : v;
-      }
-      const r = await fetch("/api/kv/get/" + encodeURIComponent(key));
+      async function kvGetSafe(key, fallback) {
+    try {
+      const tk = (typeof state !== "undefined" && state && state.token) || sessionStorage.getItem("royalAdminToken") || "";
+      const r = await fetch("/api/kv/get/" + encodeURIComponent(key), {
+        headers: tk ? { "Authorization": "Bearer " + tk } : {}
+      });
       const d = await r.json();
       return (d.ok && d.value !== null) ? d.value : fallback;
     } catch (e) { return fallback; }
