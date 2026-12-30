@@ -992,6 +992,27 @@ function isAuthorized(request, env) {
   return !!env.ADMIN_TOKEN && token === env.ADMIN_TOKEN;
 }
 
+async function __hitPublicLimit(env, request, bucket, maxHits, ttlSec) {
+  if (!env.ROYAL_KV) return null;
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const key = `ratelimit:pub:${bucket}:${ip}`;
+  try {
+    const raw = await env.ROYAL_KV.get(key);
+    const count = raw ? parseInt(raw, 10) : 0;
+    if (count >= maxHits) {
+      return new Response(JSON.stringify({ ok: false, error: "Too many requests. Please wait a few minutes." }), {
+        status: 429,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Access-Control-Allow-Origin": "*",
+          "Retry-After": String(ttlSec)
+        }
+      });
+    }
+    await env.ROYAL_KV.put(key, String(count + 1), { expirationTtl: ttlSec });
+  } catch (e) {}
+  return null;
+}
 async function checkRateLimit(env, ip) {
   if (!env.ROYAL_KV) return { allowed: true, count: 0 };
   const key = `ratelimit:auth:${ip}`;
