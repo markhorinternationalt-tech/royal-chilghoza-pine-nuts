@@ -529,6 +529,48 @@ if (url.pathname === "/api/media/folder" && request.method === "POST") {
   }
 }
 
+    if (url.pathname === "/api/media/destroy-url" && request.method === "POST") {
+  const reject = await checkAuth(request, env, cors);
+  if (reject) return reject;
+  try {
+    const body = await request.json();
+    const mediaUrl = String(body.url || "").trim().split("?")[0];
+    if (!mediaUrl.includes("res.cloudinary.com/") || !mediaUrl.includes("/upload/")) {
+      return json({ ok: true, skipped: true }, cors);
+    }
+    let resourceType = "image";
+    if (mediaUrl.includes("/video/upload/")) resourceType = "video";
+    else if (mediaUrl.includes("/raw/upload/")) resourceType = "raw";
+
+    let afterUpload = mediaUrl.split("/upload/")[1] || "";
+    const vMatch = afterUpload.match(/(?:^|\/)v\d+\/(.+)$/);
+    if (vMatch) {
+      afterUpload = vMatch[1];
+    } else {
+      afterUpload = afterUpload.split("/").filter(seg => seg && !seg.includes(",") && !seg.includes(":")).join("/");
+    }
+    const publicId = decodeURIComponent(afterUpload.replace(/\.[a-z0-9]+$/i, ""));
+    if (!publicId) return json({ ok: false, error: "Invalid Cloudinary URL" }, cors, 400);
+
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = await sha1(`public_id=${publicId}&timestamp=${timestamp}` + env.CLOUDINARY_API_SECRET);
+
+    const delForm = new FormData();
+    delForm.append("public_id", publicId);
+    delForm.append("api_key", env.CLOUDINARY_API_KEY);
+    delForm.append("timestamp", String(timestamp));
+    delForm.append("signature", signature);
+
+    const resp = await fetch(
+      `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/${resourceType}/destroy`,
+      { method: "POST", body: delForm }
+    );
+    const data = await resp.json();
+    return json({ ok: data.result === "ok" || data.result === "not found", result: data.result, publicId }, cors);
+  } catch (err) {
+    return json({ ok: false, error: err.message }, cors, 500);
+  }
+}
 if (url.pathname.startsWith("/api/media/") && request.method === "DELETE") {
   const reject = await checkAuth(request, env, cors);
   if (reject) return reject;
