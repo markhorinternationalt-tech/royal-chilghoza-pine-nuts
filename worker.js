@@ -111,6 +111,10 @@ if (__royalStoreResponse) return __royalStoreResponse;
     if (url.pathname === "/api/ai" && request.method === "POST") {
       try {
         const { message = "", mode = "visitor", language = "en" } = await request.json();
+        if (mode !== "admin") {
+          const limResp = await __hitPublicLimit(env, request, "visitor_ai", 12, 900);
+          if (limResp) return limResp;
+        }
 
         if (mode === "admin") {
           const reject = await checkAuth(request, env, cors);
