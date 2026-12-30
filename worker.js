@@ -723,10 +723,7 @@ if (isBot(request) || url.searchParams.get("ssr") === "true") {
     },
   });
 }
-}
-}
-
-    // =========================================================
+// =========================================================
 // SITEMAP ROUTE — مکمل ڈائنامک
 // =========================================================
 if (url.pathname === "/sitemap.xml") {
@@ -734,27 +731,24 @@ if (url.pathname === "/sitemap.xml") {
     const base = "https://chilgozapinenuts.com";
     const today = new Date().toISOString().split("T")[0];
 
-    // ✅ تمام گیٹ ویز لاؤ (trade + research + KV سے)
-    const allGateways = ["trade", "research"];
-    try {
-      const gatewaysRaw = await env.ROYAL_KV.get("gateways_data");
-      const gatewaysData = gatewaysRaw ? JSON.parse(gatewaysRaw) : null;
-      if (Array.isArray(gatewaysData)) {
-        gatewaysData.forEach(g => {
-          const slug = g.id || g.slug;
-          if (slug && !allGateways.includes(slug)) {
-            allGateways.push(slug);
-          }
-        });
-      }
-    } catch (e) { /* ignore */ }
+    const [gatewaysData, hubsData, kvSlugsMap, storeSecs, storeProds] = await Promise.all([
+      env.ROYAL_KV.get("gateways_data", "json").catch(() => null),
+      env.ROYAL_KV.get("hubs_data", "json").catch(() => null),
+      env.ROYAL_KV.get("hub_slugs", "json").catch(() => null),
+      env.ROYAL_KV.get("store_sections", "json").catch(() => null),
+      env.ROYAL_KV.get("store_products", "json").catch(() => null)
+    ]);
 
-    // ✅ hubs_data لاؤ
-    let hubsData = null;
-    try {
-      const hubsRaw = await env.ROYAL_KV.get("hubs_data");
-      hubsData = hubsRaw ? JSON.parse(hubsRaw) : null;
-    } catch (e) { /* ignore */ }
+    const allGateways = ["trade", "research"];
+    const hiddenGateways = new Set();
+    if (Array.isArray(gatewaysData)) {
+      gatewaysData.forEach(g => {
+        const slug = g.id || g.slug;
+        if (!slug) return;
+        if (g.published === false) hiddenGateways.add(slug);
+        else if (!allGateways.includes(slug)) allGateways.push(slug);
+      });
+    }
 
     const stopWords = ["for","of","on","the","and","with","in","at","to","by","a","an"];
     function makeSlug(text) {
@@ -777,26 +771,28 @@ if (url.pathname === "/sitemap.xml") {
     xml += `  <url><loc>${base}/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>\n`;
     xml += `  <url><loc>${base}/store</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>0.95</priority></url>\n`;
 
-    // ✅ ہر گیٹ وے اور اس کے ہبز
+    if (Array.isArray(storeSecs) && Array.isArray(storeProds)) {
+      storeSecs
+        .filter(s => s && s.visible !== false && storeProds.some(p => p && p.visible !== false && p.sectionId === s.id && p.image && String(p.image).trim() !== ""))
+        .forEach(s => {
+          xml += `  <url><loc>${base}/store/${s.id}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>0.85</priority></url>\n`;
+        });
+    }
+
     for (const gw of allGateways) {
+      if (hiddenGateways.has(gw)) continue;
       xml += `  <url><loc>${base}/${gw}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.95</priority></url>\n`;
 
       let hubSlugs = [];
-
-      // ✅ پہلے hub_slugs KV سے لاؤ (routing کی طرح — SHORT slugs)
-let SITEMAP_HUB_SLUGS_MAP = null;
-try {
-  const kvSlugsRaw = await env.ROYAL_KV.get("hub_slugs");
-  if (kvSlugsRaw) SITEMAP_HUB_SLUGS_MAP = JSON.parse(kvSlugsRaw);
-} catch (e) { /* ignore */ }
-
-if (SITEMAP_HUB_SLUGS_MAP && SITEMAP_HUB_SLUGS_MAP[gw]) {
-  hubSlugs = SITEMAP_HUB_SLUGS_MAP[gw];
-} else if (gw === "trade") {
-  hubSlugs = fallbackTrade;
-} else if (gw === "research") {
-  hubSlugs = fallbackResearch;
-}
+      if (kvSlugsMap && Array.isArray(kvSlugsMap[gw]) && kvSlugsMap[gw].length) {
+        hubSlugs = kvSlugsMap[gw];
+      } else if (hubsData && hubsData.en && Array.isArray(hubsData.en[gw]) && hubsData.en[gw].length) {
+        hubSlugs = hubsData.en[gw].map(([title]) => makeSlug(title)).filter(Boolean);
+      } else if (gw === "trade") {
+        hubSlugs = fallbackTrade;
+      } else if (gw === "research") {
+        hubSlugs = fallbackResearch;
+      }
 
       for (const hubSlug of hubSlugs) {
         xml += `  <url><loc>${base}/${gw}/${hubSlug}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>\n`;
@@ -816,6 +812,7 @@ if (SITEMAP_HUB_SLUGS_MAP && SITEMAP_HUB_SLUGS_MAP[gw]) {
     return new Response("Error: " + e.message, { status: 500 });
   }
 }
+ 
 // =========================================================
 // ROBOTS.TXT ROUTE
 // =========================================================
