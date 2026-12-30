@@ -3269,10 +3269,13 @@ if (path === "/api/store/review" && request.method === "POST") {
     });
   }
 
-  // 12) Sitemap for Store Sections
+  // 12) Sitemap for Store Sections (Excludes hidden/empty draft sections)
   if (path === "/sitemap-store.xml" && request.method === "GET") {
     const data = await __getStoreData(env);
-    const secs = data.sections.filter(s => s.visible !== false);
+    const secs = data.sections.filter(s =>
+      s.visible !== false &&
+      data.products.some(p => p.visible !== false && p.sectionId === s.id && p.image && String(p.image).trim() !== "")
+    );
     const urls = [`${ROYAL_STORE_BASE}/store`]
       .concat(secs.map(s => `${ROYAL_STORE_BASE}/store/${s.id}`))
       .map(u => `<url><loc>${u}</loc><changefreq>daily</changefreq><priority>0.8</priority></url>`)
@@ -3280,6 +3283,7 @@ if (path === "/api/store/review" && request.method === "POST") {
     const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
     return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
   }
+  
   // 12.1) Save Incomplete / Abandoned Checkout Lead
   if (path === "/api/store/abandoned" && request.method === "POST") {
     try {
