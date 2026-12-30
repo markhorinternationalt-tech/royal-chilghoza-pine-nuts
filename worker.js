@@ -2473,6 +2473,23 @@ async function handleStoreAPIAndSSR(request, env) {
       }
     });
   }
+  // Global Public Anti-Bot Rate Limiter
+  if (request.method === "POST" && !isAuthorized(request, env)) {
+    const pubLimits = {
+      "/api/store/order": [6, 900],
+      "/api/store/slip-upload": [10, 900],
+      "/api/store/address-ai": [15, 600],
+      "/api/store/abandoned": [6, 900],
+      "/api/customer-help": [12, 600],
+      "/api/store/review": [5, 1800],
+      "/api/order/action": [8, 900]
+    };
+    const lim = pubLimits[path];
+    if (lim) {
+      const blockedResp = await __hitPublicLimit(env, request, path.replace(/\W+/g, "_"), lim[0], lim[1]);
+      if (blockedResp) return blockedResp;
+    }
+  }
   // 0.5) Live AI Address Check (checkout form)
 if (path === "/api/store/address-ai" && request.method === "POST") {
   try {
