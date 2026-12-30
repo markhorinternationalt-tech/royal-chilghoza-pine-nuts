@@ -2852,36 +2852,40 @@ if (path === "/api/store/address-ai" && request.method === "POST") {
     }
   }
 
-  // 4) Customer Safe My Orders Sync (Phone + Optional Order ID for full Portal unlock)
+  // 4) Customer Safe My Orders Sync (Phone + Order ID Required for Privacy)
   if (path === "/api/my-orders" && request.method === "GET") {
     try {
+      const limResp = await __hitPublicLimit(env, request, "my_orders", 15, 600);
+      if (limResp) return limResp;
+
       const rawPhone = url.searchParams.get("phone") || "";
       const qOrderId = String(url.searchParams.get("orderId") || "").trim().toUpperCase();
       const qPhone = __normPhone(rawPhone);
       if (!qPhone || qPhone.length < 10) {
         return __jsonResp({ ok: false, error: "Valid mobile number required (e.g. 03xxxxxxxxx)." }, 400);
       }
+      if (!qOrderId || qOrderId.length < 4) {
+        return __jsonResp({ ok: false, error: "Please also enter your Order ID (or last 4 characters) for privacy." }, 400);
+      }
 
       const allOrders = await __kvGet(env, "store_orders", []);
       const arr = Array.isArray(allOrders) ? allOrders : [];
       const matched = arr
         .filter(o => !o.deleted && __normPhone(o.customer?.phoneNorm || o.customer?.phone || "") === qPhone)
+        .filter(o => String(o.id || "").toUpperCase() === qOrderId || String(o.id || "").toUpperCase().endsWith(qOrderId))
         .sort((a, b) => (b.createdAt || b.at || 0) - (a.createdAt || a.at || 0));
 
-      const myOrders = matched.slice(0, 15).map(o => {
-        const unlocked = qOrderId && (o.id.toUpperCase() === qOrderId || o.id.toUpperCase().endsWith(qOrderId));
-        return {
-          id: o.id,
-          createdAt: o.createdAt || o.at || 0,
-          status: o.status || "Pending Verification",
-          product: o.product?.name || "",
-          variant: o.variant?.label || "",
-          qty: o.qty || 1,
-          total: o.total || 0,
-          tracking: o.tracking || "",
-          portalUrl: unlocked ? `${ROYAL_STORE_BASE}/order/${o.id}?token=${o.token || ""}` : ""
-        };
-      });
+      const myOrders = matched.slice(0, 10).map(o => ({
+        id: o.id,
+        createdAt: o.createdAt || o.at || 0,
+        status: o.status || "Pending Verification",
+        product: o.product?.name || "",
+        variant: o.variant?.label || "",
+        qty: o.qty || 1,
+        total: o.total || 0,
+        tracking: o.tracking || "",
+        portalUrl: `${ROYAL_STORE_BASE}/order/${o.id}?token=${o.token || ""}`
+      }));
 
       return __jsonResp({
         ok: true,
