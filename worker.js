@@ -2626,6 +2626,43 @@ if (path === "/api/store/address-ai" && request.method === "POST") {
     });
   }
 
+  // 2.2) Fast Public Website Bundle (1 Edge-Cached Call instead of 12 KV Calls)
+  if (path === "/api/website-bundle" && request.method === "GET") {
+    const [
+      siteTheme, heroImage, profileImage, galleryData, offices,
+      hubsData, gatewaysData, gt, gx, rt, rx, reviewsData
+    ] = await Promise.all([
+      __kvGet(env, "site_theme", null),
+      __kvGet(env, "hero_image", null),
+      __kvGet(env, "profile_image", null),
+      __kvGet(env, "gallery_data", null),
+      __kvGet(env, "offices", null),
+      __kvGet(env, "hubs_data", null),
+      __kvGet(env, "gateways_data", null),
+      __kvGet(env, "gateway_trade_title", null),
+      __kvGet(env, "gateway_trade_text", null),
+      __kvGet(env, "gateway_research_title", null),
+      __kvGet(env, "gateway_research_text", null),
+      __kvGet(env, "reviews_data", [])
+    ]);
+    const cacheHdr = url.searchParams.has("fresh")
+      ? "no-store"
+      : "public, max-age=45, s-maxage=60, stale-while-revalidate=120";
+    return new Response(JSON.stringify({
+      ok: true,
+      siteTheme, heroImage, profileImage, galleryData, offices,
+      hubsData, gatewaysData, gt, gx, rt, rx,
+      reviewsData: Array.isArray(reviewsData) ? reviewsData : []
+    }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": cacheHdr
+      }
+    });
+  }
+  
   // 3) Place Order (Llama AI Address + Receipt Fraud Check + Admin-Only Confirmation)
   if (path === "/api/store/order" && request.method === "POST") {
     try {
