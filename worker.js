@@ -1022,7 +1022,8 @@ if (!staticExtTest.test(path) && !path.startsWith("/api/")) {
       }
     }
 
-return new Response("Not Found", { status: 404, headers: cors });
+    return new Response("Not Found", { status: 404, headers: cors });
+}
 
 // =========================================================
 // HELPERS
