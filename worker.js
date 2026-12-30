@@ -1234,62 +1234,14 @@ const shortCaption = altText;
   }
 
   const productSchema = {
-  "@context": "https://schema.org",
-  "@type": "Product",
-  "name": "Royal Chilghoza Pine Nuts",
-  "description": hubDesc,
-  "image": jsonLdImages.length > 0 ? jsonLdImages : ["https://chilgozapinenuts.com/royal-profile-pic.jpg"],
-  "brand": {
-    "@type": "Brand",
-    "name": "Royal Chilghoza Pine Nuts"
-  },
-  "category": "Chilghoza Pine Nuts",
-  "countryOfOrigin": {
-    "@type": "Country",
-    "name": "Pakistan"
-  },
-  "manufacturer": {
-    "@type": "Organization",
-    "name": "Markhor Global SMC Pvt Ltd",
-    "url": "https://chilgozapinenuts.com",
-    "logo": "https://chilgozapinenuts.com/royal-profile-pic.jpg"
-  },
-  "offers": {
-  "@type": "AggregateOffer",
-  "url": fullUrl,
-  "priceCurrency": "USD",
-  "lowPrice": "20",
-  "highPrice": "45",
-  "offerCount": "4",
-  "availability": "https://schema.org/InStock",
-  "itemCondition": "https://schema.org/NewCondition",
-  "areaServed": ["US", "CN", "HK", "DE", "AE", "SA", "GB", "PK"],
-  "seller": {
-    "@type": "Organization",
-    "name": "Royal Chilghoza Pine Nuts"
-  }
-},
-"review": {
-  "@type": "Review",
-  "reviewRating": {
-    "@type": "Rating",
-    "ratingValue": "5",
-    "bestRating": "5"
-  },
-  "author": {
-    "@type": "Person",
-    "name": "International Buyer"
-  },
-  "reviewBody": "Premium quality Chilghoza Pine Nuts from Chilas — excellent for export."
-},
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": "4.9",
-    "reviewCount": "5",
-    "bestRating": "5",
-    "worstRating": "1"
-  }
-};
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Royal Chilghoza Pine Nuts", "item": "https://chilgozapinenuts.com/" },
+      { "@type": "ListItem", "position": 2, "name": gatewayName, "item": `https://chilgozapinenuts.com/${gateway}` },
+      { "@type": "ListItem", "position": 3, "name": hubTitle, "item": fullUrl }
+    ]
+  };
 
 const articleSchema = {
   "@context": "https://schema.org",
