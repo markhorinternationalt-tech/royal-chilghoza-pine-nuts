@@ -2095,24 +2095,60 @@ function __renderStoreSSRHtml({ settings, sections, products, reviews, activeSec
     ? `Buy ${activeSection.name} online in Pakistan with COD. Hand-harvested from Diamer, Chilas, Gilgit-Baltistan.`
     : `Royal Chilgoza Pine Nuts, Shilajit and premium Dry Fruits. COD all over Pakistan, By-Hand Rawalpindi, Overseas via Pakistan Post.`;
 
-  const jsonLdProducts = list.slice(0, 10).map(p => {
-    const v = (Array.isArray(p.variants) && p.variants[0]) ? p.variants[0] : { price: 0 };
-    return {
-      "@context": "https://schema.org",
-      "@type": "Product",
-      "name": p.name,
-      "image": p.image || undefined,
-      "description": p.desc || desc,
-      "brand": { "@type": "Brand", "name": "Royal Chilghoza Pine Nuts" },
-      "offers": {
-        "@type": "Offer",
-        "priceCurrency": "PKR",
-        "price": String(v.price || 0),
-        "availability": "https://schema.org/InStock",
-        "url": `${ROYAL_STORE_BASE}/store/${activeSection ? activeSection.id : ""}`
+  const jsonLdProducts = list
+    .filter(p => p && p.image && String(p.image).trim() !== "")
+    .slice(0, 10)
+    .map(p => {
+      const v = (Array.isArray(p.variants) && p.variants[0]) ? p.variants[0] : { price: 0 };
+      const imgUrl = String(p.image).trim().startsWith("http")
+        ? String(p.image).trim()
+        : `${ROYAL_STORE_BASE}/${String(p.image).trim().replace(/^\/+/, "")}`;
+      const prodObj = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": p.name,
+        "image": [imgUrl],
+        "description": p.desc || desc,
+        "brand": { "@type": "Brand", "name": "Royal Chilghoza Pine Nuts" },
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "PKR",
+          "price": String(v.price || 0),
+          "priceValidUntil": "2027-12-31",
+          "availability": "https://schema.org/InStock",
+          "url": `${ROYAL_STORE_BASE}/store/${activeSection ? activeSection.id : ""}`,
+          "shippingDetails": {
+            "@type": "OfferShippingDetails",
+            "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "PKR" },
+            "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "PK" },
+            "deliveryTime": {
+              "@type": "ShippingDeliveryTime",
+              "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 1, "unitCode": "DAY" },
+              "transitTime": { "@type": "QuantitativeValue", "minValue": 2, "maxValue": 5, "unitCode": "DAY" }
+            }
+          },
+          "hasMerchantReturnPolicy": {
+            "@type": "MerchantReturnPolicy",
+            "applicableCountry": "PK",
+            "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+            "merchantReturnDays": 7,
+            "returnMethod": "https://schema.org/ReturnByMail",
+            "returnFees": "https://schema.org/FreeReturn"
+          }
+        }
+      };
+      
+      if (ratingInfo && ratingInfo.count > 0) {
+        prodObj.aggregateRating = {
+          "@type": "AggregateRating",
+          "ratingValue": String(ratingInfo.avg),
+          "reviewCount": String(ratingInfo.count),
+          "bestRating": "5",
+          "worstRating": "1"
+        };
       }
-    };
-  });
+      return prodObj;
+    });
 
   const catTabs = visibleSections.map(s => `
     <a class="pill" href="/store/${__esc(s.id)}" style="${s.id === activeId ? 'background:var(--gold);color:#03140A;font-weight:800;' : ''}">${__esc(s.name)}</a>
