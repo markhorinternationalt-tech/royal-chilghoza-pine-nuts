@@ -2639,6 +2639,19 @@ if (path === "/api/store/address-ai" && request.method === "POST") {
         return __jsonResp({ ok: false, error: "Name, phone and address are required." }, 400);
       }
 
+      const cleanName = String(body.name || "").trim();
+      const cleanAddr = String(body.address || "").trim();
+      const pDigits = phoneRaw.replace(/\D/g, "");
+      if (cleanName.length < 3 || pDigits.length < 8 || pDigits.length > 15 || cleanAddr.length < 10) {
+        return __jsonResp({ ok: false, error: "Valid name, mobile number and complete address are required." }, 400);
+      }
+      if (/\b(xyz|abc|abcd|test|fake|dummy|asdf|qwerty|andromeda|maras)\b/i.test(cleanName + " " + cleanAddr)) {
+        return __jsonResp({ ok: false, error: "Please enter genuine customer details." }, 400);
+      }
+      if (Number(body.qty || 1) > 50) {
+        return __jsonResp({ ok: false, error: "For bulk orders above 50 KG, please contact WhatsApp trade desk." }, 400);
+      }
+      
       const blocked = await __kvGet(env, "blocked_numbers", []);
       if (Array.isArray(blocked) && blocked.some(b => __normPhone(b.phone || b) === phoneNorm)) {
         return __jsonResp({ ok: false, error: "This phone number is blocked. Please contact us on WhatsApp." }, 403);
