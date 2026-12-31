@@ -3632,6 +3632,10 @@ function editGalleryItem(index) {
 
       if (ok) {
         renderGallery();
+        if (newSrc && currentSrc && newSrc !== currentSrc) {
+          window.destroyCloudinaryUrl(currentSrc);
+        }
+        window.royalToast("✅ گیلری آئٹم محفوظ ہو گیا!", "success");
         setEditStatus("✅ Gallery item saved!", "success");
         setTimeout(closeEditModal, 1000);
       } else {
