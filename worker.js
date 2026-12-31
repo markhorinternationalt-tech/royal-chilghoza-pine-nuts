@@ -2447,7 +2447,7 @@ async function handleStoreAPIAndSSR(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
 
-  if (request.method === "OPTIONS" && path.startsWith("/api/")) {
+    if (request.method === "OPTIONS" && path.startsWith("/api/")) {
     return new Response(null, {
       status: 204,
       headers: {
