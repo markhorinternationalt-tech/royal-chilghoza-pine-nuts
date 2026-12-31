@@ -3201,6 +3201,41 @@ if (path === "/api/store/review" && request.method === "POST") {
   }
 }
 
+  // 10.5) Public Main Website Review Submit (Max 9 words, No phones/links, Admin Moderation)
+  if (path === "/api/reviews/public-submit" && request.method === "POST") {
+    try {
+      const limResp = await __hitPublicLimit(env, request, "main_review", 3, 3600);
+      if (limResp) return limResp;
+
+      const body = await request.json();
+      const name = String(body.name || "").trim();
+      const country = String(body.country || "").trim();
+      const role = String(body.role || "Client / Trade Partner").trim();
+      const text = String(body.text || "").trim();
+      const rating = Math.min(5, Math.max(1, parseInt(body.rating || 5, 10) || 5));
+
+      if (name.length < 3 || text.length < 3) {
+        return __jsonResp({ ok: false, error: "Name and short feedback are required." }, 400);
+      }
+      if (/\d{5,}|https?:\/\/|www\.|wa\.me|\.com|\.pk|\.cn/i.test(text + " " + name)) {
+        return __jsonResp({ ok: false, error: "Phone numbers and website links are not allowed in reviews." }, 400);
+      }
+      const words = text.split(/\s+/).filter(Boolean);
+      if (words.length > 9 || text.length > 90) {
+        return __jsonResp({ ok: false, error: "Maximum 9 words allowed in feedback." }, 400);
+      }
+
+      let arr = await __kvGet(env, "reviews_data", []);
+      arr = Array.isArray(arr) ? arr : [];
+      arr.unshift({ name, country, role, rating, text, published: false, createdAt: Date.now() });
+      await __kvPut(env, "reviews_data", arr.slice(0, 100));
+
+      return __jsonResp({ ok: true, message: "Thank you! Your review has been sent to Admin for approval." });
+    } catch (e) {
+      return __jsonResp({ ok: false, error: e.message }, 400);
+    }
+  }
+  
   // 11) Order Portal HTML Page (/order/:id?token=...)
   if (path.startsWith("/order/") && request.method === "GET") {
     const id = decodeURIComponent(path.split("/")[2] || "");
