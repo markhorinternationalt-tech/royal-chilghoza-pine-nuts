@@ -7063,11 +7063,15 @@ if (myOrdBtn) myOrdBtn.onclick = (e) => { e.preventDefault(); if (typeof window.
       bg.querySelectorAll("[data-pa-del]").forEach(b => {
         b.onclick = async () => {
           const i = +b.dataset.paDel;
-          if (!confirm(`Delete "${list[i].name}"?`)) return;
+          const delAcc = list[i];
+          if (!confirm(`Delete "${delAcc.name}" and its Logo/QR?`)) return;
+          if (delAcc.logo) await window.destroyCloudinaryUrl(delAcc.logo);
+          if (delAcc.qr) await window.destroyCloudinaryUrl(delAcc.qr);
           list.splice(i, 1);
           s.paymentAccounts = list;
           await kvSetSafe("store_settings", s);
           if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
+          window.royalToast("🗑️ اکاؤنٹ اور کلاؤڈنری فائلیں مستقل ڈیلیٹ ہو گئیں!", "success");
           openPaymentAccountsModal(s);
         };
       });
