@@ -3442,5 +3442,3 @@ if (path === "/api/store/review" && request.method === "POST") {
     });
   }
     return null;
-  }
-};
