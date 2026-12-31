@@ -1372,67 +1372,24 @@ function createGalleryItem() {
 async function deleteGalleryItem(index) {
   const item = galleryItems[index];
   if (!item) return;
+  const oldSrc = item[0] || "";
   const type = item[2] || "image";
-  
-  // Bilingual caption — object or string
   let capText = "item";
-  if (typeof item[1] === "string") {
-    capText = item[1] || "item";
-  } else if (item[1] && typeof item[1] === "object") {
-    capText = item[1].en || item[1].zh || "item";
-  }
-  
+  if (typeof item[1] === "string") capText = item[1] || "item";
+  else if (item[1] && typeof item[1] === "object") capText = item[1].en || item[1].zh || "item";
   const typeLabel = type === "video" ? "video" : type === "pdf" ? "PDF" : "image";
-  
-  if (!confirm(`🗑 Delete this ${typeLabel}?\n\n"${capText}"\n\nThis action cannot be undone.`)) return;
-  
+
+  if (!confirm(`🗑 Delete this ${typeLabel} permanently?\n\n"${capText}"\n\nIt will also be removed from Cloudinary.`)) return;
+
+  if (oldSrc) await window.destroyCloudinaryUrl(oldSrc);
   galleryItems.splice(index, 1);
   const ok = await saveToKV("gallery_data", galleryItems);
   if (ok) {
     renderGallery();
+    window.royalToast("🗑️ گیلری آئٹم کلاؤڈنری سے مستقل ڈیلیٹ ہو گیا!", "success");
   } else {
-    alert("❌ Delete failed.");
+    window.royalToast("❌ ڈیلیٹ ناکام رہا!", "error");
   }
-}
-/* =========================================================
-   MOVE: GALLERY ITEM (Up / Down)
-========================================================= */
-async function moveGalleryItem(index, direction) {
-  const newIndex = index + direction;
-  if (newIndex < 0 || newIndex >= galleryItems.length) return;
-  
-  [galleryItems[index], galleryItems[newIndex]] = [galleryItems[newIndex], galleryItems[index]];
-  
-  const ok = await saveToKV("gallery_data", galleryItems);
-  if (ok) {
-    renderGallery();
-  }
-}
-/* =========================================================
-   RENDER: GALLERY CREATE BUTTON (Admin Only)
-========================================================= */
-function renderGalleryCreateButton() {
-  const grid = document.getElementById("galleryGrid");
-  if (!grid) return;
-  
-  const oldBtn = document.getElementById("createGalleryBtn");
-  if (oldBtn) oldBtn.remove();
-  
-  if (!state.admin) return;
-  
-  const btn = document.createElement("button");
-  btn.id = "createGalleryBtn";
-  btn.type = "button";
-  btn.className = "gallery-create-btn";
-  btn.innerHTML = `
-    <span>➕</span>
-    <b>Create New Gallery Item</b>
-    <small>Add image, video, or PDF to the gallery</small>
-  `;
-  btn.onclick = createGalleryItem;
-  
-  // Grid کے اوپر insert کریں
-  grid.parentNode.insertBefore(btn, grid);
 }
 /* =========================================================
    RENDER GATEWAYS — Main Page Dynamic
