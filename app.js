@@ -1,3 +1,35 @@
+window.royalToast = function(msg, type = "success") {
+  let wrap = document.getElementById("royalToastWrap");
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.id = "royalToastWrap";
+    wrap.style.cssText = "position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999999;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px);pointer-events:none;";
+    document.body.appendChild(wrap);
+  }
+  const el = document.createElement("div");
+  const isErr = type === "error";
+  const isWarn = type === "warn";
+  const bd = isErr ? "#ef4444" : (isWarn ? "#f59e0b" : "#d4af37");
+  const bg = isErr ? "linear-gradient(135deg,#450a0a,#7f1d1d)" : "linear-gradient(135deg,#072817,#03140a)";
+  el.style.cssText = `pointer-events:auto;padding:12px 16px;border-radius:14px;background:${bg};color:#f5df86;border:1.5px solid ${bd};box-shadow:0 14px 36px rgba(0,0,0,.75);font-weight:800;font-size:.86rem;text-align:center;line-height:1.45;cursor:pointer;transition:opacity .3s ease;`;
+  el.textContent = msg;
+  el.onclick = () => el.remove();
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 3200);
+};
+
+window.destroyCloudinaryUrl = async function(mediaUrl) {
+  try {
+    if (!mediaUrl || !String(mediaUrl).includes("res.cloudinary.com/")) return;
+    const tk = (typeof state !== "undefined" && state && state.token) || sessionStorage.getItem("royalAdminToken") || "";
+    if (!tk) return;
+    await fetch("/api/media/destroy-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tk },
+      body: JSON.stringify({ url: mediaUrl })
+    });
+  } catch (e) {}
+};
 const WHATSAPP_NUMBER = "923336665688";
 
 // ===== See More والا HTML بنانے کا فنکشن (FIXED v3) =====
