@@ -289,7 +289,7 @@ async function trackVisit() {
 }
 
 /* =========================================================
-   TESTIMONIALS / REVIEWS
+   TESTIMONIALS / REVIEWS (9-Word Safe Form + Clickable Dropdown)
 ========================================================= */
 let reviewsData = [];
 
@@ -302,24 +302,171 @@ async function loadReviews() {
   }
 }
 
+window.toggleReviewDropdown = function(btn) {
+  const card = btn.closest(".review-card");
+  if (!card) return;
+  const body = card.querySelector(".rev-drop-body");
+  if (!body) return;
+  const isOpen = body.style.display === "block";
+  body.style.display = isOpen ? "none" : "block";
+  const openLbl = btn.dataset.openLbl || "▾ Read Review";
+  const closeLbl = btn.dataset.closeLbl || "▴ Hide Review";
+  btn.textContent = isOpen ? openLbl : closeLbl;
+};
+
+function openPublicReviewModal() {
+  const old = document.getElementById("publicReviewModal");
+  if (old) old.remove();
+
+  const lang = (typeof state !== "undefined" && state && state.lang) ? state.lang : "en";
+  const isUr = (lang === "ur" || lang === "ar");
+  const tt = (en, ur, zh) => lang === "ur" ? ur : (lang === "zh" ? zh : en);
+
+  const modal = document.createElement("div");
+  modal.id = "publicReviewModal";
+  modal.style.cssText = "position:fixed;inset:0;background:rgba(1,10,5,0.88);backdrop-filter:blur(6px);z-index:1000001;display:flex;align-items:center;justify-content:center;padding:14px;";
+
+  let starsChosen = 5;
+  modal.innerHTML = `
+    <div dir="${isUr ? "rtl" : "ltr"}" style="width:100%;max-width:440px;background:linear-gradient(165deg,#062113,#03120a);color:#f4f1e9;border:1.5px solid rgba(212,175,55,.65);border-radius:18px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.85);font-family:${isUr ? "'Noto Nastaliq Urdu',Arial,sans-serif" : "'Inter',Arial,sans-serif"};">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid rgba(212,175,55,.22);padding-bottom:8px;">
+        <h3 style="margin:0;color:#f5df86;font-size:1.1rem;">⭐ ${tt("Share Your Feedback", "اپنی رائے دیں", "发表您的评价")}</h3>
+        <button type="button" id="prClose" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.1);color:#d4af37;font-weight:800;cursor:pointer;">✕</button>
+      </div>
+
+      <label style="display:block;font-size:.76rem;color:#d4af37;font-weight:700;margin-bottom:4px;">${tt("Star Rating", "اسٹار ریٹنگ", "星级评分")}</label>
+      <div id="prStars" style="margin-bottom:10px;">
+        ${[1,2,3,4,5].map(n => `<button type="button" data-pr-s="${n}" style="background:none;border:none;font-size:1.7rem;cursor:pointer;color:#facc15;padding:2px 4px;">★</button>`).join("")}
+      </div>
+
+      <label style="display:block;font-size:.76rem;color:#d4af37;font-weight:700;margin:6px 0 4px;">${tt("Your Name *", "آپ کا نام *", "您的姓名 *")}</label>
+      <input id="prName" style="width:100%;padding:9px 11px;border-radius:9px;border:1px solid rgba(212,175,55,.35);background:rgba(2,14,8,.9);color:#fff;font-size:.88rem;" placeholder="${tt("Full Name", "مکمل نام", "姓名")}">
+
+      <label style="display:block;font-size:.76rem;color:#d4af37;font-weight:700;margin:8px 0 4px;">${tt("Country / City", "ملک / شہر", "国家/城市")}</label>
+      <input id="prCountry" style="width:100%;padding:9px 11px;border-radius:9px;border:1px solid rgba(212,175,55,.35);background:rgba(2,14,8,.9);color:#fff;font-size:.88rem;" placeholder="${tt("e.g. Pakistan, China, UAE", "مثلاً پاکستان، دبئی، چین", "例如：中国 / 巴基斯坦")}">
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px;">
+        <label style="font-size:.76rem;color:#d4af37;font-weight:700;">${tt("Short Review (Max 9 words) *", "مختصر رائے (زیادہ سے زیادہ 9 الفاظ) *", "简短评价 (最多9个词) *")}</label>
+        <span id="prWordCnt" style="font-size:.7rem;color:#86efac;font-weight:700;">0 / 9</span>
+      </div>
+      <textarea id="prText" rows="2" maxlength="90" style="width:100%;padding:9px 11px;border-radius:9px;border:1px solid rgba(212,175,55,.35);background:rgba(2,14,8,.9);color:#fff;font-size:.88rem;" placeholder="${tt("No phone numbers or links allowed", "نمبر یا لنک لکھنے کی اجازت نہیں", "请勿输入电话或网址")}"></textarea>
+
+      <div id="prMsg" style="margin-top:8px;font-size:.78rem;font-weight:700;min-height:18px;"></div>
+      <button type="button" id="prSubmit" style="width:100%;margin-top:8px;padding:11px;border:none;border-radius:10px;background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;font-weight:900;font-size:.9rem;cursor:pointer;">
+        ⭐ ${tt("Submit Review", "ریویو بھیجیں", "提交评价")}
+      </button>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  modal.querySelector("#prClose").onclick = () => modal.remove();
+  modal.addEventListener("click", e => { if (e.target === modal) modal.remove(); });
+
+  modal.querySelectorAll("[data-pr-s]").forEach(b => {
+    b.onclick = () => {
+      starsChosen = +b.dataset.prS;
+      modal.querySelectorAll("[data-pr-s]").forEach(x => {
+        x.style.color = (+x.dataset.prS <= starsChosen) ? "#facc15" : "#4b5563";
+      });
+    };
+  });
+
+  const textEl = modal.querySelector("#prText");
+  const cntEl = modal.querySelector("#prWordCnt");
+  const msgEl = modal.querySelector("#prMsg");
+
+  textEl.oninput = () => {
+    const w = textEl.value.trim().split(/\s+/).filter(Boolean);
+    cntEl.textContent = `${w.length} / 9`;
+    cntEl.style.color = w.length > 9 ? "#f87171" : "#86efac";
+  };
+
+  modal.querySelector("#prSubmit").onclick = async () => {
+    const name = modal.querySelector("#prName").value.trim();
+    const country = modal.querySelector("#prCountry").value.trim();
+    const text = textEl.value.trim();
+    const words = text.split(/\s+/).filter(Boolean);
+
+    if (name.length < 3 || !text) {
+      msgEl.style.color = "#f87171";
+      msgEl.textContent = "❌ " + tt("Name and short review are required.", "نام اور رائے لکھنا لازمی ہے۔", "请填写姓名和评价。");
+      return;
+    }
+    if (/\d{5,}|https?:\/\/|www\.|wa\.me|\.com|\.pk|\.cn/i.test(text + " " + name)) {
+      msgEl.style.color = "#f87171";
+      msgEl.textContent = "❌ " + tt("Phone numbers and links are blocked.", "موبائل نمبر اور لنکس کی اجازت نہیں ہے۔", "禁止输入电话或链接。");
+      return;
+    }
+    if (words.length > 9) {
+      msgEl.style.color = "#f87171";
+      msgEl.textContent = "❌ " + tt("Maximum 9 words allowed.", "زیادہ سے زیادہ 9 الفاظ لکھ سکتے ہیں۔", "最多只能输入9个词。");
+      return;
+    }
+
+    const btn = modal.querySelector("#prSubmit");
+    btn.disabled = true;
+    msgEl.style.color = "#f5df86";
+    msgEl.textContent = "⏳ " + tt("Submitting...", "بھیجا جا رہا ہے...", "提交中...");
+
+    try {
+      const r = await fetch("/api/reviews/public-submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, country, rating: starsChosen, text })
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        msgEl.style.color = "#f87171";
+        msgEl.textContent = "❌ " + (d.error || "Failed");
+        btn.disabled = false;
+        return;
+      }
+      msgEl.style.color = "#86efac";
+      msgEl.textContent = "✅ " + tt("Submitted! It will appear after Admin approval.", "شکریہ! آپ کی رائے ایڈمن منظوری کے بعد ظاہر ہوگی۔", "感谢！审核通过后将显示。");
+      setTimeout(() => modal.remove(), 1600);
+    } catch (e) {
+      msgEl.style.color = "#f87171";
+      msgEl.textContent = "❌ Network error";
+      btn.disabled = false;
+    }
+  };
+}
+
 function renderReviews() {
   const grid = document.getElementById("reviewsGrid");
   if (!grid) return;
 
-  // Only show published reviews to visitors
+  const lang = (typeof state !== "undefined" && state && state.lang) ? state.lang : "en";
+  const tt = (en, ur, zh) => lang === "ur" ? ur : (lang === "zh" ? zh : en);
+
+  let writeWrap = document.getElementById("publicReviewActionWrap");
+  if (!writeWrap) {
+    writeWrap = document.createElement("div");
+    writeWrap.id = "publicReviewActionWrap";
+    writeWrap.style.cssText = "text-align:center;margin:18px 0 6px;";
+    grid.insertAdjacentElement("beforebegin", writeWrap);
+  }
+  writeWrap.innerHTML = `<button type="button" id="openPublicReviewBtn" class="btn btn-gold" style="padding:10px 20px;font-size:.86rem;">⭐ ${tt("Give Website Review", "ویب سائٹ کے بارے میں رائے دیں", "发表网站评价")}</button>`;
+  const pubBtn = document.getElementById("openPublicReviewBtn");
+  if (pubBtn) pubBtn.onclick = openPublicReviewModal;
+
   const visible = state.admin ? reviewsData : reviewsData.filter(r => r.published !== false);
 
   if (visible.length === 0) {
-    grid.innerHTML = `<p class="review-empty">No reviews yet. Check back soon.</p>`;
+    grid.innerHTML = `<p class="review-empty">${tt("No reviews yet. Be the first to share your experience!", "ابھی کوئی ریویو نہیں۔ پہلی رائے آپ دیں!", "暂无评价。")}</p>`;
     return;
   }
 
-  grid.innerHTML = visible.map((r, i) => {
+  const openLbl = tt("▾ Read Review", "▾ رائے پڑھیں", "▾ 查看评价");
+  const closeLbl = tt("▴ Hide Review", "▴ بند کریں", "▴ 收起评价");
+
+  grid.innerHTML = visible.map((r) => {
     const realIndex = reviewsData.findIndex(x => x === r);
     const initial = (r.name || "?").trim().charAt(0).toUpperCase();
     const stars = "★".repeat(r.rating || 5) + "☆".repeat(5 - (r.rating || 5));
-    const hiddenBadge = (state.admin && r.published === false) ?
-      `<div class="gateway-hidden-badge" style="top:8px;left:8px;font-size:0.55rem;padding:4px 8px;">🌫 HIDDEN</div>` : "";
+    const hiddenBadge = (state.admin && r.published === false)
+      ? `<div class="gateway-hidden-badge" style="top:8px;left:8px;font-size:0.55rem;padding:4px 8px;">🌫 HIDDEN</div>`
+      : "";
 
     const adminBtns = state.admin ? `
       <div class="hub-media-item-actions">
@@ -333,19 +480,23 @@ function renderReviews() {
         ${hiddenBadge}
         ${adminBtns}
         <div class="review-stars">${stars}</div>
-        <p class="review-text">${escapeHtml(r.text || "").replace(/\n/g, '<br>')}</p>
-        <div class="review-author">
+        <div class="review-author" style="border-top:none;padding-top:4px;margin-bottom:10px;">
           <div class="review-avatar">${escapeHtml(initial)}</div>
           <div class="review-author-info">
             <span class="review-author-name">${escapeHtml(r.name || "Anonymous")}</span>
             <span class="review-author-meta">${escapeHtml(r.country || "")}${r.role ? " · " + escapeHtml(r.role) : ""}</span>
           </div>
         </div>
+        <button type="button" onclick="toggleReviewDropdown(this)" data-open-lbl="${escapeHtml(openLbl)}" data-close-lbl="${escapeHtml(closeLbl)}" style="width:100%;text-align:center;padding:8px 12px;border-radius:10px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.1);color:#f2d77a;font-weight:700;font-size:.82rem;cursor:pointer;">
+          ${escapeHtml(openLbl)}
+        </button>
+        <div class="rev-drop-body" style="display:none;margin-top:10px;padding:12px;border-radius:10px;background:rgba(3,20,10,.65);border:1px solid rgba(212,175,55,.25);">
+          <p class="review-text" style="margin:0;">${escapeHtml(r.text || "").replace(/\n/g, '<br>')}</p>
+        </div>
       </article>
     `;
   }).join("");
 
-  // Attach admin buttons
   if (state.admin) {
     grid.querySelectorAll("[data-review-edit]").forEach((b) =>
       (b.onclick = (e) => { e.stopPropagation(); editReview(+b.dataset.reviewEdit); })
@@ -385,8 +536,8 @@ function editReview(index) {
       <option value="1" ${r.rating === 1 ? "selected" : ""}>★☆☆☆☆ (1)</option>
     </select>
 
-    <label>Review Text: <span style="color:#ff6b6b">*</span></label>
-    <textarea id="revText" rows="4" placeholder="Write the client's feedback...">${escapeHtml(r.text || "")}</textarea>
+    <label>Review Text (Max 9 words recommended): <span style="color:#ff6b6b">*</span></label>
+    <textarea id="revText" rows="3" placeholder="Write the client's feedback...">${escapeHtml(r.text || "")}</textarea>
 
     <label style="margin-top:18px;">Visibility:</label>
     <div class="gw-visibility-options">
@@ -407,12 +558,8 @@ function editReview(index) {
       if (!text) { setEditStatus("❌ Review text required", "error"); return; }
 
       const newReview = { name, country, role, rating, text, published };
-
-      if (index === -1) {
-        reviewsData.push(newReview);
-      } else {
-        reviewsData[index] = newReview;
-      }
+      if (index === -1) reviewsData.unshift(newReview);
+      else reviewsData[index] = newReview;
 
       setEditStatus("Saving...", "");
       const ok = await saveReviewsKV();
@@ -430,18 +577,16 @@ function editReview(index) {
 async function deleteReview(index) {
   const r = reviewsData[index];
   if (!r) return;
-
-  if (!confirm(`🗑 Delete review from "${r.name}"?\n\nThis action cannot be undone.`)) return;
-
+  if (!confirm(`🗑 Delete review from "${r.name}"?`)) return;
   reviewsData.splice(index, 1);
   const ok = await saveReviewsKV();
-  if (ok) {
-    renderReviews();
-  } else {
-    alert("❌ Delete failed.");
-  }
+  if (ok) renderReviews();
+  else alert("❌ Delete failed.");
 }
 
+function addNewReview() {
+  editReview(-1);
+}
 function addNewReview() {
   editReview(-1);
 }
