@@ -977,7 +977,7 @@ Sitemap: https://chilgozapinenuts.com/sitemap-store.xml
   });
 }  
 
-    // =========================================================
+        // =========================================================
     // STATIC ASSETS (index.html for home, CSS, JS, images)
     // =========================================================
     if (env.ASSETS) {
@@ -993,11 +993,12 @@ Sitemap: https://chilgozapinenuts.com/sitemap-store.xml
 
     let path = url.pathname;
     if (path === "/") path = "/index.html";
-// ✅ SPA fallback: صارفین کے لیے کسی بھی URL پر index.html دیں
-const staticExtTest = /\.(html|css|js|jpg|jpeg|png|gif|webp|svg|ico|json|woff|woff2|ttf)$/i;
-if (!staticExtTest.test(path) && !path.startsWith("/api/")) {
-  path = "/index.html";
-}
+
+    // ✅ SPA fallback: صارفین کے لیے کسی بھی URL پر index.html دیں
+    const staticExtTest = /\.(html|css|js|jpg|jpeg|png|gif|webp|svg|ico|json|woff|woff2|ttf)$/i;
+    if (!staticExtTest.test(path) && !path.startsWith("/api/")) {
+      path = "/index.html";
+    }
 
     const staticExtensions = /\.(html|css|js|jpg|jpeg|png|gif|webp|svg|ico|json|woff|woff2|ttf)$/i;
     if (staticExtensions.test(path)) {
@@ -1012,21 +1013,20 @@ if (!staticExtTest.test(path) && !path.startsWith("/api/")) {
         const contentType = getContentType(path);
         const body = await response.arrayBuffer();
         return new Response(body, {
-  headers: {
-    ...cors,
-    "Content-Type": contentType,
-    "Cache-Control": "public, max-age=3600",
-    "Vary": "User-Agent"
-  },
-});
+          headers: {
+            ...cors,
+            "Content-Type": contentType,
+            "Cache-Control": "public, max-age=3600",
+            "Vary": "User-Agent"
+          }
+        });
       } catch (err) {
         return new Response(`Error: ${err.message}`, { status: 500, headers: cors });
       }
     }
     return new Response("Not Found", { status: 404, headers: cors });
   }
-  }
-}
+};
 
 // =========================================================
 // HELPERS
