@@ -712,17 +712,21 @@ if (isBot(request) || url.searchParams.get("ssr") === "true") {
   }
 
   if (isGateway) {
-  // ✅ صرف بوٹس کے لیے SSR
-if (isBot(request) || url.searchParams.get("ssr") === "true") {
-  return new Response(await renderGatewaySSR(gateway, env), {
-    status: 200,
-    headers: {
-      "Content-Type": "text/html;charset=UTF-8",
-      "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
-      "Vary": "User-Agent"
-    },
-  });
+    // ✅ صرف بوٹس کے لیے SSR
+    if (isBot(request) || url.searchParams.get("ssr") === "true") {
+      return new Response(await renderGatewaySSR(gateway, env), {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html;charset=UTF-8",
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
+          "Vary": "User-Agent"
+        },
+      });
+    }
+  }
 }
+
+// =========================================================
 // SITEMAP ROUTE — مکمل ڈائنامک
 // =========================================================
 if (url.pathname === "/sitemap.xml") {
@@ -811,7 +815,6 @@ if (url.pathname === "/sitemap.xml") {
     return new Response("Error: " + e.message, { status: 500 });
   }
 }
-// =========================================================
 // =========================================================
 // ROBOTS.TXT ROUTE
 // =========================================================
