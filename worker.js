@@ -3441,6 +3441,6 @@ if (path === "/api/store/review" && request.method === "POST") {
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" }
     });
   }
-
-  return null;
-}
+    return null;
+  }
+};
