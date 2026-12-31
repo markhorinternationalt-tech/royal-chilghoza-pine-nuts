@@ -6737,9 +6737,12 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
     root.querySelectorAll("[data-rms-del-prod]").forEach(b => {
       b.onclick = async () => {
         const id = b.dataset.rmsDelProd;
-        if (!confirm("Delete this product?")) return;
+        const prodObj = data.products.find(x => x.id === id);
+        if (!confirm("Delete this product and its image from Cloudinary?")) return;
+        if (prodObj && prodObj.image) await window.destroyCloudinaryUrl(prodObj.image);
         data.products = data.products.filter(x => x.id !== id);
         await kvSetSafe("store_products", data.products);
+        window.royalToast("🗑️ پروڈکٹ اور تصویر کلاؤڈنری سے مستقل ڈیلیٹ ہو گئیں!", "success");
         render();
       };
     });
