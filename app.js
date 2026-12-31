@@ -6697,9 +6697,12 @@ root.querySelectorAll("[data-rms-toggle-prod]").forEach(b => {
     root.querySelectorAll("[data-rms-del-sec]").forEach(b => {
       b.onclick = async () => {
         const id = b.dataset.rmsDelSec;
-        if (!confirm("Delete this store section?")) return;
+        const secObj = data.sections.find(x => x.id === id);
+        if (!confirm("Delete this store section and its banner from Cloudinary?")) return;
+        if (secObj && secObj.banner) await window.destroyCloudinaryUrl(secObj.banner);
         data.sections = data.sections.filter(x => x.id !== id);
         await kvSetSafe("store_sections", data.sections);
+        window.royalToast("🗑️ اسٹور سیکشن مستقل ڈیلیٹ ہو گیا!", "success");
         render();
       };
     });
