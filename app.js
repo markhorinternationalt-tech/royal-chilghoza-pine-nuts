@@ -6953,6 +6953,8 @@ if (myOrdBtn) myOrdBtn.onclick = (e) => { e.preventDefault(); if (typeof window.
           qr = url;
         }
 
+        const oldAccLogo = !isNew ? (list[idx].logo || "") : "";
+        const oldAccQr = !isNew ? (list[idx].qr || "") : "";
         acc.name = name;
         acc.badge = bg.querySelector("#paBadge").value.trim();
         acc.title = title;
@@ -6969,7 +6971,10 @@ if (myOrdBtn) myOrdBtn.onclick = (e) => { e.preventDefault(); if (typeof window.
         msg.style.color = "#d4af37";
         msg.textContent = "⏳ Saving...";
         await kvSetSafe("store_settings", s);
+        if (oldAccLogo && oldAccLogo !== logo) window.destroyCloudinaryUrl(oldAccLogo);
+        if (oldAccQr && oldAccQr !== qr) window.destroyCloudinaryUrl(oldAccQr);
         if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
+        window.royalToast("✅ بینک اکاؤنٹ اور لوگو محفوظ ہو گئے!", "success");
         render();
         openPaymentAccountsModal(s);
       };
