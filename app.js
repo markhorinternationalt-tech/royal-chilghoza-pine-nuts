@@ -1392,6 +1392,45 @@ async function deleteGalleryItem(index) {
   }
 }
 /* =========================================================
+   MOVE: GALLERY ITEM (Up / Down)
+========================================================= */
+async function moveGalleryItem(index, direction) {
+  const newIndex = index + direction;
+  if (newIndex < 0 || newIndex >= galleryItems.length) return;
+  
+  [galleryItems[index], galleryItems[newIndex]] = [galleryItems[newIndex], galleryItems[index]];
+  
+  const ok = await saveToKV("gallery_data", galleryItems);
+  if (ok) {
+    renderGallery();
+  }
+}
+/* =========================================================
+   RENDER: GALLERY CREATE BUTTON (Admin Only)
+========================================================= */
+function renderGalleryCreateButton() {
+  const grid = document.getElementById("galleryGrid");
+  if (!grid) return;
+  
+  const oldBtn = document.getElementById("createGalleryBtn");
+  if (oldBtn) oldBtn.remove();
+  
+  if (!state.admin) return;
+  
+  const btn = document.createElement("button");
+  btn.id = "createGalleryBtn";
+  btn.type = "button";
+  btn.className = "gallery-create-btn";
+  btn.innerHTML = `
+    <span>➕</span>
+    <b>Create New Gallery Item</b>
+    <small>Add image, video, or PDF to the gallery</small>
+  `;
+  btn.onclick = createGalleryItem;
+  
+  grid.parentNode.insertBefore(btn, grid);
+}
+/* =========================================================
    RENDER GATEWAYS — Main Page Dynamic
 ========================================================= */
 
