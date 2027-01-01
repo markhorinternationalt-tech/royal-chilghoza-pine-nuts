@@ -321,7 +321,7 @@ async function trackVisit() {
 }
 
 /* =========================================================
-   TESTIMONIALS / REVIEWS (9-Word Safe Form + Clickable Dropdown)
+   TESTIMONIALS / REVIEWS (Luxury Rating Bar + Dropdown List + Anti-Bot)
 ========================================================= */
 let reviewsData = [];
 
@@ -334,16 +334,13 @@ async function loadReviews() {
   }
 }
 
-window.toggleReviewDropdown = function(btn) {
-  const card = btn.closest(".review-card");
-  if (!card) return;
-  const body = card.querySelector(".rev-drop-body");
-  if (!body) return;
-  const isOpen = body.style.display === "block";
-  body.style.display = isOpen ? "none" : "block";
-  const openLbl = btn.dataset.openLbl || "▾ Read Review";
-  const closeLbl = btn.dataset.closeLbl || "▴ Hide Review";
-  btn.textContent = isOpen ? openLbl : closeLbl;
+window.toggleMainReviewsList = function() {
+  const list = document.getElementById("mainReviewsDropList");
+  const btn = document.getElementById("toggleMainReviewsBtn");
+  if (!list || !btn) return;
+  const isOpen = list.style.display === "grid";
+  list.style.display = isOpen ? "none" : "grid";
+  btn.textContent = isOpen ? (btn.dataset.openTxt || "▾ View All Reviews") : (btn.dataset.closeTxt || "▴ Hide Reviews");
 };
 
 function openPublicReviewModal() {
@@ -354,17 +351,23 @@ function openPublicReviewModal() {
   const isUr = (lang === "ur" || lang === "ar");
   const tt = (en, ur, zh) => lang === "ur" ? ur : (lang === "zh" ? zh : en);
 
+  const n1 = Math.floor(2 + Math.random() * 6);
+  const n2 = Math.floor(1 + Math.random() * 5);
+  const mathAns = n1 + n2;
+
   const modal = document.createElement("div");
   modal.id = "publicReviewModal";
   modal.style.cssText = "position:fixed;inset:0;background:rgba(1,10,5,0.88);backdrop-filter:blur(6px);z-index:1000001;display:flex;align-items:center;justify-content:center;padding:14px;";
 
   let starsChosen = 5;
   modal.innerHTML = `
-    <div dir="${isUr ? "rtl" : "ltr"}" style="width:100%;max-width:440px;background:linear-gradient(165deg,#062113,#03120a);color:#f4f1e9;border:1.5px solid rgba(212,175,55,.65);border-radius:18px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.85);font-family:${isUr ? "'Noto Nastaliq Urdu',Arial,sans-serif" : "'Inter',Arial,sans-serif"};">
+    <div dir="${isUr ? "rtl" : "ltr"}" style="width:100%;max-width:440px;max-height:86dvh;overflow-y:auto;background:linear-gradient(165deg,#062113,#03120a);color:#f4f1e9;border:1.5px solid rgba(212,175,55,.65);border-radius:18px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.85);font-family:${isUr ? "'Noto Nastaliq Urdu',Arial,sans-serif" : "'Inter',Arial,sans-serif"};">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid rgba(212,175,55,.22);padding-bottom:8px;">
         <h3 style="margin:0;color:#f5df86;font-size:1.1rem;">⭐ ${tt("Share Your Feedback", "اپنی رائے دیں", "发表您的评价")}</h3>
         <button type="button" id="prClose" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.1);color:#d4af37;font-weight:800;cursor:pointer;">✕</button>
       </div>
+
+      <input type="text" id="prTrap" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;">
 
       <label style="display:block;font-size:.76rem;color:#d4af37;font-weight:700;margin-bottom:4px;">${tt("Star Rating", "اسٹار ریٹنگ", "星级评分")}</label>
       <div id="prStars" style="margin-bottom:10px;">
@@ -372,7 +375,7 @@ function openPublicReviewModal() {
       </div>
 
       <label style="display:block;font-size:.76rem;color:#d4af37;font-weight:700;margin:6px 0 4px;">${tt("Your Name *", "آپ کا نام *", "您的姓名 *")}</label>
-      <input id="prName" style="width:100%;padding:9px 11px;border-radius:9px;border:1px solid rgba(212,175,55,.35);background:rgba(2,14,8,.9);color:#fff;font-size:.88rem;" placeholder="${tt("Full Name", "مکمل نام", "姓名")}">
+      <input id="prName" style="width:100%;padding:9px 11px;border-radius:9px;border:1px solid rgba(212,175,55,.35);background:rgba(2,14,8,.9);color:#fff;font-size:.88rem;" placeholder="${tt("Full Name", "ممل نام", "姓名")}">
 
       <label style="display:block;font-size:.76rem;color:#d4af37;font-weight:700;margin:8px 0 4px;">${tt("Country / City", "ملک / شہر", "国家/城市")}</label>
       <input id="prCountry" style="width:100%;padding:9px 11px;border-radius:9px;border:1px solid rgba(212,175,55,.35);background:rgba(2,14,8,.9);color:#fff;font-size:.88rem;" placeholder="${tt("e.g. Pakistan, China, UAE", "مثلاً پاکستان، دبئی، چین", "例如：中国 / 巴基斯坦")}">
@@ -382,6 +385,9 @@ function openPublicReviewModal() {
         <span id="prWordCnt" style="font-size:.7rem;color:#86efac;font-weight:700;">0 / 9</span>
       </div>
       <textarea id="prText" rows="2" maxlength="90" style="width:100%;padding:9px 11px;border-radius:9px;border:1px solid rgba(212,175,55,.35);background:rgba(2,14,8,.9);color:#fff;font-size:.88rem;" placeholder="${tt("No phone numbers or links allowed", "نمبر یا لنک لکھنے کی اجازت نہیں", "请勿输入电话或网址")}"></textarea>
+
+      <label style="display:block;font-size:.76rem;color:#d4af37;font-weight:700;margin:8px 0 4px;">🛡️ ${tt("Human Check:", "انسانی تصدیق:", "人机验证:")} <span dir="ltr">${n1} + ${n2} = ?</span></label>
+      <input id="prHuman" type="number" dir="ltr" style="width:100%;padding:8px 11px;border-radius:9px;border:1px solid rgba(212,175,55,.35);background:rgba(2,14,8,.9);color:#fff;font-size:.88rem;" placeholder="${tt("Enter answer", "جواب لکھیں", "请输入答案")}">
 
       <div id="prMsg" style="margin-top:8px;font-size:.78rem;font-weight:700;min-height:18px;"></div>
       <button type="button" id="prSubmit" style="width:100%;margin-top:8px;padding:11px;border:none;border-radius:10px;background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;font-weight:900;font-size:.9rem;cursor:pointer;">
@@ -417,14 +423,21 @@ function openPublicReviewModal() {
     const name = modal.querySelector("#prName").value.trim();
     const country = modal.querySelector("#prCountry").value.trim();
     const text = textEl.value.trim();
+    const humanVal = Number(modal.querySelector("#prHuman").value);
+    const trapWebsite = modal.querySelector("#prTrap").value;
     const words = text.split(/\s+/).filter(Boolean);
 
+    if (humanVal !== mathAns) {
+      msgEl.style.color = "#f87171";
+      msgEl.textContent = "❌ " + tt("Please solve the simple math check correctly.", "براہ کرم جمع کا درست جواب لکھیں۔", "请正确填写验证答案。");
+      return;
+    }
     if (name.length < 3 || !text) {
       msgEl.style.color = "#f87171";
       msgEl.textContent = "❌ " + tt("Name and short review are required.", "نام اور رائے لکھنا لازمی ہے۔", "请填写姓名和评价。");
       return;
     }
-    if (/\d{5,}|https?:\/\/|www\.|wa\.me|\.com|\.pk|\.cn/i.test(text + " " + name)) {
+    if (/\d{5,}|https?:\/\/|www\.|wa\.me|\.com|\.pk|\.cn|<|>/i.test(text + " " + name)) {
       msgEl.style.color = "#f87171";
       msgEl.textContent = "❌ " + tt("Phone numbers and links are blocked.", "موبائل نمبر اور لنکس کی اجازت نہیں ہے۔", "禁止输入电话或链接。");
       return;
@@ -441,10 +454,12 @@ function openPublicReviewModal() {
     msgEl.textContent = "⏳ " + tt("Submitting...", "بھیجا جا رہا ہے...", "提交中...");
 
     try {
+      const hdrs = { "Content-Type": "application/json" };
+      if (state && state.admin && state.token) hdrs.Authorization = "Bearer " + state.token;
       const r = await fetch("/api/reviews/public-submit", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, country, rating: starsChosen, text })
+        headers: hdrs,
+        body: JSON.stringify({ name, country, rating: starsChosen, text, trapWebsite })
       });
       const d = await r.json();
       if (!d.ok) {
@@ -455,7 +470,8 @@ function openPublicReviewModal() {
       }
       msgEl.style.color = "#86efac";
       msgEl.textContent = "✅ " + tt("Submitted! It will appear after Admin approval.", "شکریہ! آپ کی رائے ایڈمن منظوری کے بعد ظاہر ہوگی۔", "感谢！审核通过后将显示。");
-      setTimeout(() => modal.remove(), 1600);
+      if (state && state.admin) { await loadReviews(); renderReviews(); }
+      setTimeout(() => modal.remove(), 1400);
     } catch (e) {
       msgEl.style.color = "#f87171";
       msgEl.textContent = "❌ Network error";
@@ -471,28 +487,23 @@ function renderReviews() {
   const lang = (typeof state !== "undefined" && state && state.lang) ? state.lang : "en";
   const tt = (en, ur, zh) => lang === "ur" ? ur : (lang === "zh" ? zh : en);
 
-  let writeWrap = document.getElementById("publicReviewActionWrap");
-  if (!writeWrap) {
-    writeWrap = document.createElement("div");
-    writeWrap.id = "publicReviewActionWrap";
-    writeWrap.style.cssText = "text-align:center;margin:18px 0 6px;";
-    grid.insertAdjacentElement("beforebegin", writeWrap);
-  }
-  writeWrap.innerHTML = `<button type="button" id="openPublicReviewBtn" class="btn btn-gold" style="padding:10px 20px;font-size:.86rem;">⭐ ${tt("Give Website Review", "ویب سائٹ کے بارے میں رائے دیں", "发表网站评价")}</button>`;
-  const pubBtn = document.getElementById("openPublicReviewBtn");
-  if (pubBtn) pubBtn.onclick = openPublicReviewModal;
+  const oldWrap = document.getElementById("publicReviewActionWrap");
+  if (oldWrap) oldWrap.remove();
 
-  const visible = state.admin ? reviewsData : reviewsData.filter(r => r.published !== false);
+  const publishedOnly = reviewsData.filter(r => r && r.published !== false);
+  const pendingCount = reviewsData.filter(r => r && r.published === false).length;
+  const visible = state.admin ? reviewsData : publishedOnly;
 
-  if (visible.length === 0) {
-    grid.innerHTML = `<p class="review-empty">${tt("No reviews yet. Be the first to share your experience!", "ابھی کوئی ریویو نہیں۔ پہلی رائے آپ دیں!", "暂无评价。")}</p>`;
-    return;
-  }
+  const avgNum = publishedOnly.length
+    ? (publishedOnly.reduce((a, b) => a + (Number(b.rating) || 5), 0) / publishedOnly.length).toFixed(1)
+    : "5.0";
+  const filledStars = Math.round(Number(avgNum));
+  const summaryStars = "★".repeat(filledStars) + "☆".repeat(5 - filledStars);
 
-  const openLbl = tt("▾ Read Review", "▾ رائے پڑھیں", "▾ 查看评价");
-  const closeLbl = tt("▴ Hide Review", "▴ بند کریں", "▴ 收起评价");
+  const openTxt = tt(`▾ View All Reviews (${visible.length})`, `▾ تمام ریویوز دیکھیں (${visible.length})`, `▾ 查看全部评价 (${visible.length})`);
+  const closeTxt = tt("▴ Hide Reviews List", "▴ ریویو لسٹ بند کریں", "▴ 收起评价列表");
 
-  grid.innerHTML = visible.map((r) => {
+  const cardsHtml = visible.length ? visible.map((r) => {
     const realIndex = reviewsData.findIndex(x => x === r);
     const initial = (r.name || "?").trim().charAt(0).toUpperCase();
     const stars = "★".repeat(r.rating || 5) + "☆".repeat(5 - (r.rating || 5));
@@ -512,22 +523,51 @@ function renderReviews() {
         ${hiddenBadge}
         ${adminBtns}
         <div class="review-stars">${stars}</div>
-        <div class="review-author" style="border-top:none;padding-top:4px;margin-bottom:10px;">
+        <p class="review-text">${escapeHtml(r.text || "").replace(/\n/g, '<br>')}</p>
+        <div class="review-author">
           <div class="review-avatar">${escapeHtml(initial)}</div>
           <div class="review-author-info">
             <span class="review-author-name">${escapeHtml(r.name || "Anonymous")}</span>
             <span class="review-author-meta">${escapeHtml(r.country || "")}${r.role ? " · " + escapeHtml(r.role) : ""}</span>
           </div>
         </div>
-        <button type="button" onclick="toggleReviewDropdown(this)" data-open-lbl="${escapeHtml(openLbl)}" data-close-lbl="${escapeHtml(closeLbl)}" style="width:100%;text-align:center;padding:8px 12px;border-radius:10px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.1);color:#f2d77a;font-weight:700;font-size:.82rem;cursor:pointer;">
-          ${escapeHtml(openLbl)}
-        </button>
-        <div class="rev-drop-body" style="display:none;margin-top:10px;padding:12px;border-radius:10px;background:rgba(3,20,10,.65);border:1px solid rgba(212,175,55,.25);">
-          <p class="review-text" style="margin:0;">${escapeHtml(r.text || "").replace(/\n/g, '<br>')}</p>
-        </div>
       </article>
     `;
-  }).join("");
+  }).join("") : `<p class="review-empty">${tt("No reviews yet. Be the first to share your experience!", "ابھی کوئی ریویو نہیں۔ پہلی رائے آپ دیں!", "暂无评价。")}</p>`;
+
+  grid.style.display = "block";
+  grid.innerHTML = `
+    <div class="glass-card" style="border-radius:18px;padding:18px 20px;border:1px solid rgba(212,175,55,.42);background:linear-gradient(145deg,rgba(10,47,30,.75),rgba(3,20,10,.92));display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span style="color:#facc15;font-size:1.35rem;letter-spacing:2px;text-shadow:0 0 12px rgba(250,204,21,.45);">${summaryStars}</span>
+          <b style="font-size:1.35rem;color:#f5df86;">${publishedOnly.length ? avgNum + " / 5.0" : tt("Verified Reviews", "تصدیق شدہ ریویوز", "认证评价")}</b>
+        </div>
+        <div style="font-size:.82rem;color:#c8c2b2;margin-top:4px;">
+          ${publishedOnly.length} ${tt("Published Global Reviews", "عالمی خریداروں کی آراء", "条真实评价")}
+          ${(state.admin && pendingCount > 0) ? ` · <span style="color:#fbbf24;font-weight:800;">🔔 ${pendingCount} Pending</span>` : ""}
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        ${visible.length ? `
+          <button type="button" id="toggleMainReviewsBtn" onclick="toggleMainReviewsList()" data-open-txt="${escapeHtml(openTxt)}" data-close-txt="${escapeHtml(closeTxt)}" class="btn btn-glass" style="padding:10px 16px;font-size:.84rem;border-color:rgba(212,175,55,.55);color:#f2d77a;">
+            ${escapeHtml(openTxt)}
+          </button>
+        ` : ""}
+        <button type="button" id="openPublicReviewBtn" class="btn btn-gold" style="padding:10px 18px;font-size:.84rem;">
+          ⭐ ${tt("Give Website Review", "رائے دیں", "发表评价")}
+        </button>
+      </div>
+    </div>
+
+    <div id="mainReviewsDropList" class="reviews-grid" style="display:none;margin-top:18px;">
+      ${cardsHtml}
+    </div>
+  `;
+
+  const pubBtn = document.getElementById("openPublicReviewBtn");
+  if (pubBtn) pubBtn.onclick = openPublicReviewModal;
 
   if (state.admin) {
     grid.querySelectorAll("[data-review-edit]").forEach((b) =>
@@ -597,8 +637,9 @@ function editReview(index) {
       const ok = await saveReviewsKV();
       if (ok) {
         renderReviews();
+        if (typeof window.royalToast === "function") window.royalToast("✅ ریویو محفوظ ہو گیا!", "success");
         setEditStatus("✅ Review saved!", "success");
-        setTimeout(closeEditModal, 1000);
+        setTimeout(closeEditModal, 900);
       } else {
         setEditStatus("❌ Save failed.", "error");
       }
@@ -612,16 +653,18 @@ async function deleteReview(index) {
   if (!confirm(`🗑 Delete review from "${r.name}"?`)) return;
   reviewsData.splice(index, 1);
   const ok = await saveReviewsKV();
-  if (ok) renderReviews();
-  else alert("❌ Delete failed.");
+  if (ok) {
+    renderReviews();
+    if (typeof window.royalToast === "function") window.royalToast("🗑️ ریویو مستقل ڈیلیٹ ہو گیا!", "success");
+  } else {
+    alert("❌ Delete failed.");
+  }
 }
 
 function addNewReview() {
   editReview(-1);
 }
-function addNewReview() {
-  editReview(-1);
-}
+
 const DEFAULT_GALLERY = [
   ["01-chilghoza-lot.jpg", "Chilghoza Pine Nuts Lot Inspection & Grading"],
   ["02-chilghoza-cones.jpg", "Harvested Cones of Chilghoza Pine Nuts"],
