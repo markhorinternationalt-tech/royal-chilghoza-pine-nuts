@@ -4207,20 +4207,25 @@ function initLanguageAnimations() {
     document.body.appendChild(badge);
 
     // 5. اوورلے کو بالکل لینگویج سوئچ کے خانے پر فٹ کریں
+    let rafId = null;
     const positionBadge = () => {
-        const rect = langSelect.getBoundingClientRect();
-        badge.style.top = rect.top + "px";
-        badge.style.left = rect.left + "px";
-        badge.style.width = rect.width + "px";
-        badge.style.height = rect.height + "px";
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+            rafId = null;
+            const rect = langSelect.getBoundingClientRect();
+            badge.style.top = rect.top + "px";
+            badge.style.left = rect.left + "px";
+            badge.style.width = rect.width + "px";
+            badge.style.height = rect.height + "px";
+        });
     };
-    
-    positionBadge(); // فوراً پوزیشن سیٹ کریں
-    window.addEventListener("scroll", positionBadge); // سکرول کرنے پر پوزیشن اپڈیٹ کریں
-    window.addEventListener("resize", positionBadge); // سکرین سائز بدلنے پر پوزیشن اپڈیٹ کریں
 
-    // 6. ہر 3 سیکنڈ بعد الفاظ بدلیں (فلپ اینیمیشن)
+    positionBadge();
+    window.addEventListener("scroll", positionBadge, { passive: true });
+    window.addEventListener("resize", positionBadge, { passive: true });
+
     const flipInterval = setInterval(() => {
+        if (document.hidden || badge.style.display === "none") return;
         isEn = !isEn;
         badge.style.opacity = '0';
         badge.style.transform = 'scale(0.95)';
