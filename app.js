@@ -7160,67 +7160,133 @@ if (myOrdBtn) myOrdBtn.onclick = (e) => { e.preventDefault(); if (typeof window.
     });
   }
 
+function ensureLuxuryModalCss() {
+    if (document.getElementById("rmsLuxuryModalCss")) return;
+    const st = document.createElement("style");
+    st.id = "rmsLuxuryModalCss";
+    st.textContent = `
+      .rms-modal{background:linear-gradient(165deg,#062113 0%,#03120a 100%) !important;color:#f4f1e9 !important;border:1.5px solid rgba(212,175,55,0.65) !important;border-radius:20px !important;box-shadow:0 24px 60px rgba(0,0,0,0.88),0 0 30px rgba(212,175,55,0.14) !important;}
+      .rms-modal input,.rms-modal textarea,.rms-modal select{background:rgba(2,14,8,0.88) !important;border:1px solid rgba(212,175,55,0.34) !important;color:#fff !important;border-radius:9px !important;padding:9px 11px !important;box-sizing:border-box !important;}
+      .rms-modal input:focus,.rms-modal textarea:focus,.rms-modal select:focus{border-color:#d4af37 !important;outline:none !important;box-shadow:0 0 0 2px rgba(212,175,55,0.2) !important;}
+      .rms-fcard{background:rgba(255,255,255,0.035);border:1px solid rgba(212,175,55,0.25);border-radius:14px;padding:12px;margin-bottom:10px;}
+      .rms-fhead{font-size:.72rem;letter-spacing:1.2px;text-transform:uppercase;color:#f5df86;font-weight:800;margin-bottom:8px;padding-bottom:5px;border-bottom:1px dashed rgba(212,175,55,0.25);}
+      .rms-fgrid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+      @media(max-width:420px){.rms-fgrid2{grid-template-columns:1fr;}}
+      .rms-color-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(2,14,8,0.85);border:1px solid rgba(212,175,55,0.28);border-radius:9px;padding:6px 10px;}
+      .rms-color-item span{font-size:.76rem;color:#e5e1d5;font-weight:700;}
+      .rms-color-item input[type="color"]{width:38px !important;height:28px !important;padding:2px !important;border-radius:6px !important;cursor:pointer !important;flex-shrink:0 !important;}
+    `;
+    document.head.appendChild(st);
+  }
+
   function openSettingsModal() {
+    ensureLuxuryModalCss();
     const s = data.settings || DEFAULT_SETTINGS;
     const th = s.theme || {};
     openModal(`
-      <h3 style="margin:0 0 8px;color:#d4af37;">⚙ Store Theme &amp; Settings</h3>
-      <button type="button" id="rmsOpenPayAccBtn" style="width:100%;background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;border:none;padding:11px;border-radius:10px;font-weight:900;margin-bottom:10px;cursor:pointer;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(212,175,55,.25);">
+        <div>
+          <div style="font-size:.64rem;letter-spacing:2px;color:#d4af37;font-weight:800;">ROYAL STORE ADMIN</div>
+          <h3 style="margin:2px 0 0;color:#f5df86;font-size:1.12rem;">⚙ Store Theme &amp; Settings</h3>
+        </div>
+        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.1);color:#d4af37;font-weight:800;cursor:pointer;">✕</button>
+      </div>
+
+      <button type="button" id="rmsOpenPayAccBtn" style="width:100%;background:linear-gradient(135deg,#e7c655,#c69626);color:#03120a;border:none;padding:11px;border-radius:11px;font-weight:900;margin-bottom:11px;cursor:pointer;box-shadow:0 6px 18px rgba(212,175,55,.25);">
         💳 Manage Bank / Wallet Accounts, Logos &amp; QR
       </button>
-      <label>Store Name (EN)</label><input id="rmsSetName" value="${esc(s.storeName || "")}">
-      <label>Store Name (UR)</label><input id="rmsSetNameUr" value="${esc(s.storeNameUr || "")}">
-      <label>Store Name (ZH)</label><input id="rmsSetNameZh" value="${esc(s.storeNameZh || "")}">
-      <label>Tagline (EN)</label><textarea id="rmsSetTag" rows="2">${esc(s.storeTagline || "")}</textarea>
-      <label>WhatsApp Number</label><input id="rmsSetWa" value="${esc(s.whatsapp || "923336665688")}">
-      <label>Gold Color</label><input type="color" id="rmsSetGold" value="${esc(th.gold || "#d4af37")}">
-      <label>Sale Badge Color</label><input type="color" id="rmsSetSale" value="${esc(th.sale || "#9b1b30")}">
-      <label>Store Background</label><input type="color" id="rmsSetBg" value="${esc(th.bg || "#07140c")}">
-<label>Card Background</label><input type="color" id="rmsSetCard" value="${esc(th.card || "#f7f3ea")}">
-<label>Card Text Color</label><input type="color" id="rmsSetTextDark" value="${esc(th.textDark || "#1a1a1a")}">
-<label>Caption Background (dim)</label><input type="color" id="rmsSetCapBg" value="${esc(th.capBg || "#0b1410")}">
-<label>Font Family</label>
-<select id="rmsSetFont" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
-  <option value="'Inter',Arial,sans-serif" ${(th.fontBody||"").includes("Inter")?"selected":""}>Inter (Modern)</option>
-  <option value="'Playfair Display',serif" ${(th.fontBody||"").includes("Playfair")?"selected":""}>Playfair Display (Classic)</option>
-  <option value="'Noto Nastaliq Urdu',serif" ${(th.fontBody||"").includes("Nastaliq")?"selected":""}>Noto Nastaliq Urdu (اردو)</option>
-  <option value="'Noto Sans SC',sans-serif" ${(th.fontBody||"").includes("Noto Sans SC")?"selected":""}>Noto Sans SC (中文)</option>
-</select>
-<label>Font Size Scale</label>
-<select id="rmsSetFontSize" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
-  <option value="0.9" ${th.fontScale=="0.9"?"selected":""}>Small</option>
-  <option value="1" ${(!th.fontScale||th.fontScale=="1")?"selected":""}>Normal</option>
-  <option value="1.15" ${th.fontScale=="1.15"?"selected":""}>Large</option>
-</select>
-<label>Theme Mode</label>
-<select id="rmsSetMode" style="width:100%;padding:8px;margin:4px 0 8px;border-radius:6px;border:1px solid #444;background:#111;color:#fff;">
-  <option value="dark" ${(th.mode||"dark")==="dark"?"selected":""}>Royal Dark</option>
-  <option value="forest" ${th.mode==="forest"?"selected":""}>Deep Forest</option>
-  <option value="light" ${th.mode==="light"?"selected":""}>Light (Comfortable)</option>
-</select>
-      <label>COD Advance (PKR)</label><input type="number" id="rmsSetAdv" value="${Number(s.advanceAmount !== undefined ? s.advanceAmount : 500)}">
-      <label>Online / Advance Payment Discount (PKR)</label><input type="number" id="rmsSetDisc" value="${Number(s.onlineDiscount !== undefined ? s.onlineDiscount : 200)}">
-      <div class="rms-modal-actions">
-        <button type="button" id="rmsSetSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;cursor:pointer;">Save</button>
-        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;">Close</button>
+
+      <div class="rms-fcard">
+        <div class="rms-fhead">🏪 Store Identity</div>
+        <label>Store Name (EN)</label><input id="rmsSetName" value="${esc(s.storeName || "")}">
+        <div class="rms-fgrid2">
+          <div><label>Store Name (UR)</label><input id="rmsSetNameUr" value="${esc(s.storeNameUr || "")}"></div>
+          <div><label>Store Name (ZH)</label><input id="rmsSetNameZh" value="${esc(s.storeNameZh || "")}"></div>
+        </div>
+        <label>Tagline (EN)</label><textarea id="rmsSetTag" rows="2">${esc(s.storeTagline || "")}</textarea>
+        <label>WhatsApp Number</label><input id="rmsSetWa" dir="ltr" value="${esc(s.whatsapp || "923336665688")}">
+      </div>
+
+      <div class="rms-fcard">
+        <div class="rms-fhead">🎨 Luxury Colors &amp; Typography</div>
+        <div class="rms-fgrid2">
+          <div class="rms-color-item"><span>Gold</span><input type="color" id="rmsSetGold" value="${esc(th.gold || "#d4af37")}"></div>
+          <div class="rms-color-item"><span>Sale Badge</span><input type="color" id="rmsSetSale" value="${esc(th.sale || "#9b1b30")}"></div>
+          <div class="rms-color-item"><span>Store BG</span><input type="color" id="rmsSetBg" value="${esc(th.bg || "#07140c")}"></div>
+          <div class="rms-color-item"><span>Card BG</span><input type="color" id="rmsSetCard" value="${esc(th.card || "#f7f3ea")}"></div>
+          <div class="rms-color-item"><span>Card Text</span><input type="color" id="rmsSetTextDark" value="${esc(th.textDark || "#1a1a1a")}"></div>
+          <div class="rms-color-item"><span>Caption BG</span><input type="color" id="rmsSetCapBg" value="${esc(th.capBg || "#0b1410")}"></div>
+        </div>
+        <div class="rms-fgrid2" style="margin-top:6px;">
+          <div>
+            <label>Font Family</label>
+            <select id="rmsSetFont">
+              <option value="'Inter',Arial,sans-serif" ${(th.fontBody||"").includes("Inter")?"selected":""}>Inter (Modern)</option>
+              <option value="'Playfair Display',serif" ${(th.fontBody||"").includes("Playfair")?"selected":""}>Playfair (Classic)</option>
+              <option value="'Noto Nastaliq Urdu',serif" ${(th.fontBody||"").includes("Nastaliq")?"selected":""}>Urdu Nastaliq</option>
+              <option value="'Noto Sans SC',sans-serif" ${(th.fontBody||"").includes("Noto Sans SC")?"selected":""}>Chinese Sans</option>
+            </select>
+          </div>
+          <div>
+            <label>Theme Mode</label>
+            <select id="rmsSetMode">
+              <option value="dark" ${(th.mode||"dark")==="dark"?"selected":""}>Royal Dark</option>
+              <option value="forest" ${th.mode==="forest"?"selected":""}>Deep Forest</option>
+              <option value="light" ${th.mode==="light"?"selected":""}>Light</option>
+            </select>
+          </div>
+        </div>
+        <label>Font Size Scale</label>
+        <select id="rmsSetFontSize">
+          <option value="0.9" ${th.fontScale=="0.9"?"selected":""}>Small</option>
+          <option value="1" ${(!th.fontScale||th.fontScale=="1")?"selected":""}>Normal</option>
+          <option value="1.15" ${th.fontScale=="1.15"?"selected":""}>Large</option>
+        </select>
+      </div>
+
+      <div class="rms-fcard">
+        <div class="rms-fhead">💰 Advance &amp; Discount Rules</div>
+        <div class="rms-fgrid2">
+          <div><label>COD Advance (PKR)</label><input type="number" id="rmsSetAdv" value="${Number(s.advanceAmount !== undefined ? s.advanceAmount : 500)}"></div>
+          <div><label>Online Discount (PKR)</label><input type="number" id="rmsSetDisc" value="${Number(s.onlineDiscount !== undefined ? s.onlineDiscount : 200)}"></div>
+        </div>
+      </div>
+
+      <div class="rms-modal-actions" style="flex-wrap:wrap;">
+        <button type="button" id="rmsSetSave" style="flex:1;min-width:130px;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;border:none;padding:11px;border-radius:10px;font-weight:900;cursor:pointer;">💾 Save Settings</button>
+        <button type="button" id="rmsSetResetTheme" style="background:rgba(212,175,55,0.14);color:#f5df86;border:1px solid #d4af37;padding:11px 12px;border-radius:10px;font-weight:800;cursor:pointer;">↺ Reset Theme</button>
+        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#374151;color:#fff;border:none;padding:11px 14px;border-radius:10px;font-weight:700;cursor:pointer;">Close</button>
       </div>
     `, bg => {
       bg.querySelector("#rmsOpenPayAccBtn").onclick = () => openPaymentAccountsModal(s);
-        const __modeSel = bg.querySelector("#rmsSetMode");
-if (__modeSel) {
-  __modeSel.onchange = () => {
-    const m = __modeSel.value;
-    const md = m === "light"
-      ? { bg: "#f6f3ea", card: "#ffffff", capBg: "#e8e2d0" }
-      : m === "forest"
-        ? { bg: "#0a2818", card: "#f7f3ea", capBg: "#0d3320" }
-        : { bg: "#07140c", card: "#f7f3ea", capBg: "#0b1410" };
-    if (bg.querySelector("#rmsSetBg")) bg.querySelector("#rmsSetBg").value = md.bg;
-    if (bg.querySelector("#rmsSetCard")) bg.querySelector("#rmsSetCard").value = md.card;
-    if (bg.querySelector("#rmsSetCapBg")) bg.querySelector("#rmsSetCapBg").value = md.capBg;
-  };
-}
+      const __modeSel = bg.querySelector("#rmsSetMode");
+      if (__modeSel) {
+        __modeSel.onchange = () => {
+          const m = __modeSel.value;
+          const md = m === "light"
+            ? { bg: "#f6f3ea", card: "#ffffff", capBg: "#e8e2d0" }
+            : m === "forest"
+              ? { bg: "#0a2818", card: "#f7f3ea", capBg: "#0d3320" }
+              : { bg: "#07140c", card: "#f7f3ea", capBg: "#0b1410" };
+          bg.querySelector("#rmsSetBg").value = md.bg;
+          bg.querySelector("#rmsSetCard").value = md.card;
+          bg.querySelector("#rmsSetCapBg").value = md.capBg;
+        };
+      }
+      bg.querySelector("#rmsSetResetTheme").onclick = async () => {
+        if (!confirm("Reset Store Colors & Fonts back to Royal Dark Green & Gold?")) return;
+        s.theme = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.theme));
+        s.theme.mode = "dark";
+        s.theme.fontScale = "1";
+        await kvSetSafe("store_settings", s);
+        if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
+        if (typeof window.royalToast === "function") window.royalToast("↺ اسٹور تھیم ڈیفالٹ پر ری سیٹ ہو گیا!", "success");
+        bg.remove();
+        render();
+      };
       bg.querySelector("#rmsSetSave").onclick = async () => {
+        const btn = bg.querySelector("#rmsSetSave");
+        btn.disabled = true; btn.textContent = "⏳ Saving...";
         s.storeName = bg.querySelector("#rmsSetName").value.trim();
         s.storeNameUr = bg.querySelector("#rmsSetNameUr").value.trim();
         s.storeNameZh = bg.querySelector("#rmsSetNameZh").value.trim();
@@ -7229,18 +7295,19 @@ if (__modeSel) {
         s.advanceAmount = Number(bg.querySelector("#rmsSetAdv").value || 0);
         s.onlineDiscount = Number(bg.querySelector("#rmsSetDisc").value || 0);
         s.theme = Object.assign({}, th, {
-  gold: bg.querySelector("#rmsSetGold").value,
-  sale: bg.querySelector("#rmsSetSale").value,
-  bg: bg.querySelector("#rmsSetBg") ? bg.querySelector("#rmsSetBg").value : (th.bg || "#07140c"),
-  card: bg.querySelector("#rmsSetCard") ? bg.querySelector("#rmsSetCard").value : (th.card || "#f7f3ea"),
-  textDark: bg.querySelector("#rmsSetTextDark") ? bg.querySelector("#rmsSetTextDark").value : (th.textDark || "#1a1a1a"),
-  capBg: bg.querySelector("#rmsSetCapBg") ? bg.querySelector("#rmsSetCapBg").value : (th.capBg || "#0b1410"),
-  fontBody: bg.querySelector("#rmsSetFont") ? bg.querySelector("#rmsSetFont").value : (th.fontBody || "'Inter',Arial,sans-serif"),
-  fontScale: bg.querySelector("#rmsSetFontSize") ? bg.querySelector("#rmsSetFontSize").value : (th.fontScale || "1"),
-  mode: bg.querySelector("#rmsSetMode") ? bg.querySelector("#rmsSetMode").value : (th.mode || "dark")
-});
+          gold: bg.querySelector("#rmsSetGold").value,
+          sale: bg.querySelector("#rmsSetSale").value,
+          bg: bg.querySelector("#rmsSetBg").value,
+          card: bg.querySelector("#rmsSetCard").value,
+          textDark: bg.querySelector("#rmsSetTextDark").value,
+          capBg: bg.querySelector("#rmsSetCapBg").value,
+          fontBody: bg.querySelector("#rmsSetFont").value,
+          fontScale: bg.querySelector("#rmsSetFontSize").value,
+          mode: bg.querySelector("#rmsSetMode").value
+        });
         await kvSetSafe("store_settings", s);
         if (typeof window.__royalSyncStoreSettings === "function") window.__royalSyncStoreSettings(s);
+        if (typeof window.royalToast === "function") window.royalToast("✅ اسٹور سیٹنگز اور تھیم محفوظ ہو گئیں!", "success");
         bg.remove();
         render();
       };
@@ -7248,31 +7315,50 @@ if (__modeSel) {
   }
 
   function openSectionModal(secId) {
+    ensureLuxuryModalCss();
     const isNew = !secId;
     const sec = isNew ? { id: "sec_" + Date.now().toString(36), name: "", nameUr: "", nameZh: "", badge: "NEW", visible: true, order: (data.sections.length + 1), style: {} } : JSON.parse(JSON.stringify(data.sections.find(x => x.id === secId) || {}));
     const st = sec.style || {};
+    const oldBanner = sec.banner || "";
     openModal(`
-      <h3 style="margin:0 0 8px;color:#d4af37;">${isNew ? "➕ Create New Store Section" : "✏️ Edit Store Section"}</h3>
-      <label>Section Name (EN)</label><input id="rmsSecName" value="${esc(sec.name || "")}">
-      <label>Section Name (UR)</label><input id="rmsSecNameUr" value="${esc(sec.nameUr || "")}">
-      <label>Section Name (ZH)</label><input id="rmsSecNameZh" value="${esc(sec.nameZh || "")}">
-      <label>Badge (BEST SELLING / PREMIUM)</label><input id="rmsSecBadge" value="${esc(sec.badge || "")}">
-      <label>Banner Image Upload</label><input type="file" id="rmsSecFile" accept="image/*">
-      <label>OR Banner URL</label><input id="rmsSecBanner" value="${esc(sec.banner || "")}">
-      <label>Section Font (CSS font-family)</label><input id="rmsSecFont" value="${esc(st.font || "")}" placeholder="'Playfair Display', serif">
-      <label>Section Gold/Heading Color</label><input type="color" id="rmsSecGold" value="${esc(st.gold || "#d4af37")}">
-      <label>Card Background Color</label><input type="color" id="rmsSecCardBg" value="${esc(st.cardBg || "#f7f3ea")}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(212,175,55,.25);">
+        <h3 style="margin:0;color:#f5df86;">${isNew ? "➕ Create New Store Section" : "✏️ Edit Store Section"}</h3>
+        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.1);color:#d4af37;font-weight:800;cursor:pointer;">✕</button>
+      </div>
+      <div class="rms-fcard">
+        <div class="rms-fhead">📂 Section Details</div>
+        <label>Section Name (EN) *</label><input id="rmsSecName" value="${esc(sec.name || "")}">
+        <div class="rms-fgrid2">
+          <div><label>Name (UR)</label><input id="rmsSecNameUr" value="${esc(sec.nameUr || "")}"></div>
+          <div><label>Name (ZH)</label><input id="rmsSecNameZh" value="${esc(sec.nameZh || "")}"></div>
+        </div>
+        <label>Badge (BEST SELLING / PREMIUM)</label><input id="rmsSecBadge" value="${esc(sec.badge || "")}">
+      </div>
+      <div class="rms-fcard">
+        <div class="rms-fhead">🖼️ Banner &amp; Colors</div>
+        ${sec.banner ? `<img src="${esc(sec.banner)}" style="width:100%;max-height:110px;object-fit:cover;border-radius:10px;border:1px solid #d4af37;margin-bottom:6px;">` : ""}
+        <label>Banner Image Upload (Cloudinary)</label><input type="file" id="rmsSecFile" accept="image/*">
+        <label>OR Banner URL</label><input id="rmsSecBanner" dir="ltr" value="${esc(sec.banner || "")}">
+        <label>Section Font</label><input id="rmsSecFont" value="${esc(st.font || "")}" placeholder="'Playfair Display', serif">
+        <div class="rms-fgrid2" style="margin-top:8px;">
+          <div class="rms-color-item"><span>Gold</span><input type="color" id="rmsSecGold" value="${esc(st.gold || "#d4af37")}"></div>
+          <div class="rms-color-item"><span>Card BG</span><input type="color" id="rmsSecCardBg" value="${esc(st.cardBg || "#f7f3ea")}"></div>
+        </div>
+      </div>
       <div class="rms-modal-actions">
-        <button type="button" id="rmsSecSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;">Save Section</button>
-        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;">Close</button>
+        <button type="button" id="rmsSecSave" style="flex:1;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;border:none;padding:11px;border-radius:10px;font-weight:900;cursor:pointer;">💾 Save Section</button>
+        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#374151;color:#fff;border:none;padding:11px 14px;border-radius:10px;cursor:pointer;">Close</button>
       </div>
     `, bg => {
       bg.querySelector("#rmsSecSave").onclick = async () => {
         const name = bg.querySelector("#rmsSecName").value.trim();
         if (!name) { alert("Section name required"); return; }
+        const btn = bg.querySelector("#rmsSecSave");
+        btn.disabled = true; btn.textContent = "⏳ Saving...";
         let banner = bg.querySelector("#rmsSecBanner").value.trim();
         const file = bg.querySelector("#rmsSecFile").files[0];
         if (file) {
+          btn.textContent = "⏳ Uploading banner...";
           const url = await uploadMediaFile(file, "store_sections");
           if (url) banner = url;
         }
@@ -7292,6 +7378,10 @@ if (__modeSel) {
           if (i >= 0) data.sections[i] = sec;
         }
         await kvSetSafe("store_sections", data.sections);
+        if (oldBanner && oldBanner !== banner && typeof window.destroyCloudinaryUrl === "function") {
+          window.destroyCloudinaryUrl(oldBanner);
+        }
+        if (typeof window.royalToast === "function") window.royalToast("✅ اسٹور سیکشن محفوظ ہو گیا!", "success");
         bg.remove();
         render();
       };
@@ -7299,6 +7389,7 @@ if (__modeSel) {
   }
 
   function openProductModal(prodId, defaultSectionId) {
+    ensureLuxuryModalCss();
     const isNew = !prodId;
     const p = isNew ? {
       id: "prod_" + Date.now().toString(36),
@@ -7308,37 +7399,71 @@ if (__modeSel) {
       variants: [{ label: "1 KG", price: 7000, oldPrice: 8500 }],
       visible: true, order: 99
     } : JSON.parse(JSON.stringify(data.products.find(x => x.id === prodId) || {}));
-
+    const oldImage = p.image || "";
     const varStr = (p.variants || []).map(v => `${v.label}|${v.price}|${v.oldPrice || 0}|${v.onlinePrice || ""}`).join("\n");
 
     openModal(`
-      <h3 style="margin:0 0 8px;color:#d4af37;">${isNew ? "➕ Add New Product" : "✏️ Edit Product"}</h3>
-      <label>Product Name (EN) *</label><input id="rmsPName" value="${esc(p.name || "")}">
-      <label>Product Name (UR)</label><input id="rmsPNameUr" value="${esc(p.nameUr || "")}">
-      <label>Product Name (ZH)</label><input id="rmsPNameZh" value="${esc(p.nameZh || "")}">
-      <label>Section</label>
-      <select id="rmsPSec">${(data.sections || []).map(s => `<option value="${esc(s.id)}" ${s.id === p.sectionId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
-      <label>Short Description (English)</label><textarea id="rmsPDesc" rows="2">${esc(p.desc || "")}</textarea>
-<label>مختصر تفصیل (اردو)</label><textarea id="rmsPDescUr" rows="2">${esc(p.descUr || "")}</textarea>
-<label>简短描述 (中文)</label><textarea id="rmsPDescZh" rows="2">${esc(p.descZh || "")}</textarea>
-      <label>Badge (BEST SELLING / SALE / PREMIUM)</label><input id="rmsPBadge" value="${esc(p.badge || "")}">
-      <label>Sold Count (e.g. 1250+)</label><input id="rmsPSold" value="${esc(p.soldCount || "")}">
-      <label>Image Upload (Cloudinary)</label><input type="file" id="rmsPFile" accept="image/*">
-      <label>OR Image URL</label><input id="rmsPImage" value="${esc(p.image || "")}">
-      <label>PDF / Catalog URL (optional)</label><input id="rmsPPdf" value="${esc(p.pdfUrl || "")}">
-      <label>Variants (each line: Label|COD Price|Old Price|Online/Advance Price)</label>
-      <textarea id="rmsPVars" rows="4">${esc(varStr)}</textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(212,175,55,.25);">
+        <div>
+          <div style="font-size:.64rem;letter-spacing:2px;color:#d4af37;font-weight:800;">ROYAL STORE PRODUCT</div>
+          <h3 style="margin:2px 0 0;color:#f5df86;">${isNew ? "➕ Add New Product" : "✏️ Edit Product"}</h3>
+        </div>
+        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.1);color:#d4af37;font-weight:800;cursor:pointer;">✕</button>
+      </div>
+
+      <div class="rms-fcard">
+        <div class="rms-fhead">🌰 Names &amp; Category</div>
+        <label>Product Name (EN) *</label><input id="rmsPName" value="${esc(p.name || "")}" placeholder="e.g. Premium Roasted Chilgoza">
+        <div class="rms-fgrid2">
+          <div><label>Name (UR)</label><input id="rmsPNameUr" value="${esc(p.nameUr || "")}"></div>
+          <div><label>Name (ZH)</label><input id="rmsPNameZh" value="${esc(p.nameZh || "")}"></div>
+        </div>
+        <div class="rms-fgrid2">
+          <div>
+            <label>Section</label>
+            <select id="rmsPSec">${(data.sections || []).map(s => `<option value="${esc(s.id)}" ${s.id === p.sectionId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
+          </div>
+          <div><label>Badge (SALE / BEST)</label><input id="rmsPBadge" value="${esc(p.badge || "")}"></div>
+        </div>
+        <label>Sold Count (e.g. 1250+)</label><input id="rmsPSold" dir="ltr" value="${esc(p.soldCount || "")}">
+      </div>
+
+      <div class="rms-fcard">
+        <div class="rms-fhead">📝 Descriptions</div>
+        <label>English</label><textarea id="rmsPDesc" rows="2">${esc(p.desc || "")}</textarea>
+        <label>اردو</label><textarea id="rmsPDescUr" dir="rtl" rows="2">${esc(p.descUr || "")}</textarea>
+        <label>中文</label><textarea id="rmsPDescZh" rows="2">${esc(p.descZh || "")}</textarea>
+      </div>
+
+      <div class="rms-fcard">
+        <div class="rms-fhead">📸 Product Photo &amp; Catalog</div>
+        ${p.image ? `<img src="${esc(p.image)}" style="width:90px;height:90px;object-fit:cover;border-radius:10px;border:1.5px solid #d4af37;margin-bottom:6px;display:block;">` : ""}
+        <label>Upload Photo (Cloudinary)</label><input type="file" id="rmsPFile" accept="image/*">
+        <label>OR Image URL</label><input id="rmsPImage" dir="ltr" value="${esc(p.image || "")}">
+        <label>PDF / Catalog URL (optional)</label><input id="rmsPPdf" dir="ltr" value="${esc(p.pdfUrl || "")}">
+      </div>
+
+      <div class="rms-fcard">
+        <div class="rms-fhead">💵 Weights &amp; Pricing</div>
+        <label>Format: Label|COD Price|Old Price|Online Price</label>
+        <textarea id="rmsPVars" dir="ltr" rows="3" placeholder="1 KG|7000|8500|6800">${esc(varStr)}</textarea>
+      </div>
+
       <div class="rms-modal-actions">
-        <button type="button" id="rmsPSave" style="flex:1;background:#1e7d3a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:800;">Save Product</button>
-        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#444;color:#fff;border:none;padding:10px 14px;border-radius:8px;">Close</button>
+        <button type="button" id="rmsPSave" style="flex:1;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;border:none;padding:11px;border-radius:10px;font-weight:900;cursor:pointer;">💾 Save Product</button>
+        <button type="button" onclick="document.getElementById('rmsModalBg').remove()" style="background:#374151;color:#fff;border:none;padding:11px 14px;border-radius:10px;cursor:pointer;">Close</button>
       </div>
     `, bg => {
       bg.querySelector("#rmsPSave").onclick = async () => {
         const name = bg.querySelector("#rmsPName").value.trim();
-        if (!name) { alert("Name required"); return; }
+        if (!name) { alert("Product Name required"); return; }
+        const btn = bg.querySelector("#rmsPSave");
+        btn.disabled = true; btn.textContent = "⏳ Saving...";
+
         let image = bg.querySelector("#rmsPImage").value.trim();
         const file = bg.querySelector("#rmsPFile").files[0];
         if (file) {
+          btn.textContent = "⏳ Uploading image...";
           const url = await uploadMediaFile(file, "store_products");
           if (url) image = url;
         }
@@ -7352,9 +7477,9 @@ if (__modeSel) {
         p.nameZh = bg.querySelector("#rmsPNameZh").value.trim();
         p.sectionId = bg.querySelector("#rmsPSec").value;
         p.desc = bg.querySelector("#rmsPDesc").value.trim();
+        p.descUr = bg.querySelector("#rmsPDescUr").value.trim();
+        p.descZh = bg.querySelector("#rmsPDescZh").value.trim();
         p.badge = bg.querySelector("#rmsPBadge").value.trim();
-          p.descUr = bg.querySelector("#rmsPDescUr").value.trim();
-p.descZh = bg.querySelector("#rmsPDescZh").value.trim();
         p.soldCount = bg.querySelector("#rmsPSold").value.trim();
         p.image = image;
         p.pdfUrl = bg.querySelector("#rmsPPdf").value.trim();
@@ -7366,12 +7491,15 @@ p.descZh = bg.querySelector("#rmsPDescZh").value.trim();
           if (i >= 0) data.products[i] = p;
         }
         await kvSetSafe("store_products", data.products);
+        if (oldImage && oldImage !== image && typeof window.destroyCloudinaryUrl === "function") {
+          window.destroyCloudinaryUrl(oldImage);
+        }
+        if (typeof window.royalToast === "function") window.royalToast("✅ پروڈکٹ کامیابی سے محفوظ ہو گئی!", "success");
         bg.remove();
         render();
       };
     });
   }
-
   async function bootMainStore() {
     if (!document.getElementById("mainPage")) return;
     await loadData();
