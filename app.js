@@ -3732,43 +3732,63 @@ function editGalleryItem(index) {
 ========================================================= */
 
 async function loadAllKVContent() {
-  // ✅ ایک ساتھ تمام ڈیٹا لوڈ کریں (Parallel Loading)
   try {
     const localTheme = localStorage.getItem("royalGlobalTheme");
     if (localTheme) applyFullTheme(JSON.parse(localTheme));
-    
-    const [siteTheme, heroVal, profileVal, gal, off, customHubs, gwData, gt, gx, rt, rx] = await Promise.all([
-      loadThemeGlobal(),
-      getFromKV("hero_image"),
-      getFromKV("profile_image"),
-      getFromKV("gallery_data"),
-      getFromKV("offices"),
-      getFromKV("hubs_data"),
-      getFromKV("gateways_data"),
-      getFromKV("gateway_trade_title"),
-      getFromKV("gateway_trade_text"),
-      getFromKV("gateway_research_title"),
-      getFromKV("gateway_research_text")
-    ]);
 
-    // تھیم اپلائی کریں
+    let siteTheme = null, heroVal = null, profileVal = null, gal = null, off = null;
+    let customHubs = null, gwData = null, gt = null, gx = null, rt = null, rx = null;
+
+    let usedBundle = false;
+    try {
+      const qs = state.admin ? "?fresh=1" : "";
+      if (!window.__royalWebsiteBundlePromise || state.admin) {
+        window.__royalWebsiteBundlePromise = fetch("/api/website-bundle" + qs).then(r => r.json()).catch(() => null);
+      }
+      const b = await window.__royalWebsiteBundlePromise;
+      if (b && b.ok) {
+        usedBundle = true;
+        siteTheme = b.siteTheme; heroVal = b.heroImage; profileVal = b.profileImage;
+        gal = b.galleryData; off = b.offices; customHubs = b.hubsData; gwData = b.gatewaysData;
+        gt = b.gt; gx = b.gx; rt = b.rt; rx = b.rx;
+        if (Array.isArray(b.reviewsData)) {
+          reviewsData = b.reviewsData;
+          if (typeof renderReviews === "function") renderReviews();
+        }
+      }
+    } catch (e) {}
+
+    if (!usedBundle) {
+      [siteTheme, heroVal, profileVal, gal, off, customHubs, gwData, gt, gx, rt, rx] = await Promise.all([
+        loadThemeGlobal(),
+        getFromKV("hero_image"),
+        getFromKV("profile_image"),
+        getFromKV("gallery_data"),
+        getFromKV("offices"),
+        getFromKV("hubs_data"),
+        getFromKV("gateways_data"),
+        getFromKV("gateway_trade_title"),
+        getFromKV("gateway_trade_text"),
+        getFromKV("gateway_research_title"),
+        getFromKV("gateway_research_text")
+      ]);
+    }
+
     if (siteTheme) {
       applyFullTheme(siteTheme);
       localStorage.setItem("royalGlobalTheme", JSON.stringify(siteTheme));
       localStorage.setItem(THEME_KEY, JSON.stringify(siteTheme));
     }
-    
-    // باقی ڈیٹا اپلائی کریں
     if (heroVal) { heroImageUrl = heroVal; applyHeroImage(); }
     if (profileVal) { profileImageUrl = profileVal; applyProfileImage(); }
     if (gal && Array.isArray(gal) && gal.length > 0) { galleryItems = gal; renderGallery(); }
-    
+
     if (off && Array.isArray(off) && off.length === 4) {
       offices = off; renderOffices();
     } else if (state.admin && state.token) {
       await saveToKV("offices", DEFAULT_OFFICES);
     }
-    
+
     if (customHubs && typeof customHubs === "object" && !Array.isArray(customHubs)) { customHubData = customHubs; }
     if (gwData && Array.isArray(gwData) && gwData.length >= 2) { gateways = gwData; }
 
@@ -3779,11 +3799,9 @@ async function loadAllKVContent() {
 
     applyGatewayContent();
     renderGateways();
-
   } catch (e) { /* silent */ }
 
-  // ✅ ریفریش پر URL کے مطابق صفحہ کھولیں (تاخیر کم کر دی)
-  setTimeout(handleRoute, 100);
+  setTimeout(handleRoute, 80);
 }
 
 /* =========================================================
